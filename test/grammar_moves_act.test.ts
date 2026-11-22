@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { Reader } from "../src/builders/EnglishReader/engine.js";
 import { GRAMMAR } from "../src/builders/EnglishReader/grammar.js";
 import { konamiReader } from "../src/builders/EnglishReader/konamiReader.js";
-import { TextStop } from "../src/builders/EnglishReader/parts.js";
 import type { MoveDraft } from "../src/builders/EnglishReader/phrases.js";
 import type { EffectSchema, Move } from "../src/lib/cardSchema.js";
 import { openLibrary } from "../src/lib/library.js";
@@ -242,13 +241,7 @@ test('Kewl Tune Cue\'s "also for the rest of this turn you cannot Special Summon
       cards: { none: [{ types: ["TUNER"] }] },
     },
   ]);
-  // The card still stops, but at its excavation's "the top or bottom of the Deck", past the lock
-  try {
-    konamiReader(library, 16387555, "test");
-    assert.fail("Kewl Tune Cue reads");
-  } catch (error) {
-    assert.ok(error instanceof TextStop);
-    const text = error.parts[error.part].replaced!;
-    assert.ok(error.at > text.indexOf("sent to the GY as Synchro Material"));
-  }
+  // The card reads whole, its excavation too (test/grammar_w2_moves_act.test.ts), with the lock after its Special Summon
+  const [, after] = konamiReader(library, 16387555, "test").effects![1].does!;
+  assert.deepEqual(after.moves![0].effect?.applies, lock.effect?.applies);
 });

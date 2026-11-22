@@ -577,6 +577,12 @@ export type MoveName =
   | "NORMAL_SUMMON"
   | "SET"
   | "PLACE"
+  /**
+   * A Spell or Trap put in its zone as an activation, from where it is ("activate 1 X directly from your Deck"): unlike
+   * PLACE, its activation's legality, cost and the events of activating it (a Field Spell's too) apply (Springans Booty,
+   * Vampire Takeover).
+   */
+  | "ACTIVATE_CARD"
   | "RETURN_TO_FIELD"
   | "TO_HAND"
   | "TO_GRAVE"
@@ -727,7 +733,10 @@ export interface Move {
   ignoring?: ("SUMMON_CONDITIONS" | "REVIVE_LIMIT")[];
   /** SPECIAL_SUMMON: done at the same time as the other Special Summons marked together, once SUMMONS_COMPLETE comes (Duel.SpecialSummonStep). */
   together?: true;
-  /** TO_DECK: DECKSHUFFLE, DECKTOP or DECKBOT. */
+  /**
+   * TO_DECK: DECKSHUFFLE, DECKTOP or DECKBOT. Two values (DECKTOP and DECKBOT) are a choice its player makes as the move
+   * resolves ("place it on the top or bottom of the Deck"), as two positions are.
+   */
   deckPlace?: string[];
   counter?: string;
   /** GIVE_EFFECT and PLAYER_EFFECT (Mirrorjade's End Phase destruction): the effect, read the same way, and how long it lasts. */

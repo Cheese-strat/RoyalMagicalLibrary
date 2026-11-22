@@ -118,12 +118,36 @@ function giving(moved: Moved, rules: Rule[], until: string[]): MoveDraft[] {
   ];
 }
 
+/**
+ * "the first time it would be destroyed by battle, it is not destroyed", given to a card mentioned before: for as long as
+ * it stays face-up on the field, its count never given back (EFFECT_FLAG_NO_TURN_RESET: Tyrant Dino Fusion, Hundred
+ * Dragon), or for this turn only. A pick isn't a card mentioned before.
+ */
+function notDestroyedOnce(moved: Moved, cause: Condition[], thisTurn: boolean): MoveDraft[] | undefined {
+  if (moved.picked) return undefined;
+  return [
+    moving("GIVE_EFFECT", moved, {
+      effect: given([
+        {
+          effect: "INDESTRUCTABLE_COUNT",
+          to: "THIS_CARD",
+          value: 1,
+          requires: cause,
+          ...(thisTurn ? {} : { noTurnReset: true as const }),
+        },
+      ]),
+      until: thisTurn ? UNTIL_END_OF_TURN : ["LEAVES_FIELD_OR_FLIPS"],
+    }),
+  ];
+}
+
 export const MOVES: Grammar = {
   moves: [
     ["{m:move}", ({ m }) => m],
     // Done together, as one part
     ["{a:move} and {b:move}", ({ a, b }) => [...a, ...b]],
     ["{a:move} , and {b:move}", ({ a, b }) => [...a, ...b]],
+    ["{a:move} , {b:move} , and {c:move}", ({ a, b, c }) => [...a, ...b, ...c]],
     // What the cards it moved get ("Special Summon it, but negate its effects"): the move's own cards, or its pick, which
     // the pronoun refers back to once the pick has its id (finish.ts). A move of this card isn't a mention there, as a
     // cost that discards this card isn't what a later "that card" means
@@ -409,6 +433,8 @@ export const MOVES: Grammar = {
       "destroy that card on the field",
       () => [back("DESTROY", { card: { places: ["ONFIELD"] } })],
     ],
+    // Not destroyed the first time, while it stays face-up on the field: NO_TURN_RESET unless the count lasts only this turn
+    ["{r:firstTimeMoveRule}", ({ r }) => r],
     // drawn, discarded
     [
       "draw {n:number} card",
@@ -497,10 +523,20 @@ export const MOVES: Grammar = {
           }),
         ),
     ],
-    [
-      "excavate the top {n:number} cards of your Deck",
-      ({ n }) => [take("REVEAL", deckTop(n, "own"), { player: "BOTH" })],
-    ],
+    ...(
+      [
+        ["your", "own"],
+        ["your opponent's", "opponent"],
+      ] as const
+    ).flatMap(([whose, side]) =>
+      [
+        `excavate the top {n:number} cards of ${whose} Deck`,
+        `excavate {n:number} cards from the top of ${whose} Deck`,
+      ].map((words): Pattern => [
+        words,
+        ({ n }) => [take("REVEAL", deckTop(n, side), { player: "BOTH" })],
+      ]),
+    ),
     // As many as a number, its player choosing which and their order
     [
       "place {x:cardPhrase} {at:fromOrInPlaces} on the bottom of the Deck in any order , equal to {v:amount}",
@@ -511,17 +547,23 @@ export const MOVES: Grammar = {
       ],
     ],
     // On top of, or on the bottom of, its owner's Deck ("their Deck": the opponent's cards'), in an order its player
-    // chooses when there are several
+    // chooses when there are several; or on whichever of the two its player chooses as it resolves
     ...(
       [
-        ["on the bottom of", "DECKBOT"],
-        ["on top of", "DECKTOP"],
+        ["place {m:moved} on the bottom of", ["DECKBOT"]],
+        ["place {m:moved} on top of", ["DECKTOP"]],
+        ...[
+          "place {m:moved} on the top or bottom of",
+          "place {m:moved} on either the top or bottom of",
+          "return {m:moved} to the top or bottom of",
+          "return {m:moved} to either the top or bottom of",
+        ].map((words) => [words, ["DECKTOP", "DECKBOT"]] as const),
       ] as const
-    ).flatMap(([words, place]) =>
+    ).flatMap(([words, deckPlace]) =>
       ["the Deck", "your Deck", "their Deck"].flatMap((deck) =>
         ["", " in any order"].map((order): Pattern => [
-          `place {m:moved} ${words} ${deck}${order}`,
-          ({ m }) => [moving("TO_DECK", m, { deckPlace: [place] })],
+          `${words} ${deck}${order}`,
+          ({ m }) => [moving("TO_DECK", m, { deckPlace: [...deckPlace] })],
         ]),
       ),
     ),
@@ -568,6 +610,13 @@ export const MOVES: Grammar = {
       "Set {s:quantifiedCardsOr} directly from your {l:placeList}",
       ({ s, l }) => [take("SET", pickOf(s.count, s.noun, where("OWN", l.places)))],
     ],
+    // Activated from where it is, "directly" or not: put in its zone as its activation, which PLACE isn't
+    ...["activate {s:quantifiedCardsOr} from your {l:placeList}", "activate {s:quantifiedCardsOr} directly from your {l:placeList}"].map(
+      (words): Pattern => [
+        words,
+        ({ s, l }) => [take("ACTIVATE_CARD", pickOf(s.count, s.noun, where("OWN", l.places)))],
+      ],
+    ),
     // negated
     [
       "negate that effect",
@@ -691,17 +740,25 @@ export const MOVES: Grammar = {
       ],
     ],
     // Levels, ATK
-    [
-      "increase its Level by {n:number} {u:cardEffectDuration}",
-      ({ n, u }) => [
-        back("GIVE_EFFECT", {
-          effect: given([
-            { effect: "UPDATE_LEVEL", to: "THIS_CARD", value: n },
-          ]),
-          until: u,
-        }),
-      ],
-    ],
+    // A card's Level, for a while or for as long as it stays face-up on the field ("increase that target's Level by 1")
+    ...(
+      [
+        ["increase", 1],
+        ["reduce", -1],
+      ] as const
+    ).flatMap(([verb, sign]) =>
+      ["", " {u:cardEffectDuration}"].map((duration): Pattern => [
+        `${verb} {r:numberedCard} Level by {n:number}${duration}`,
+        ({ r, n, u }) => [
+          {
+            move: "GIVE_EFFECT",
+            cards: r,
+            effect: given([{ effect: "UPDATE_LEVEL", to: "THIS_CARD", value: sign * n }]),
+            until: u ?? ["LEAVES_FIELD_OR_FLIPS"],
+          },
+        ],
+      ]),
+    ),
     [
       "reduce the Levels of {p:pick} by {n:number} {u:cardEffectDuration}",
       ({ p, n, u }) => [
@@ -758,6 +815,18 @@ export const MOVES: Grammar = {
       "pay {n:number} Life Points",
       ({ n }) => [{ move: "PAY_LP", amount: n, player: "OWN" }],
     ],
+    // What is halved is the LP its player keeps, rounded up as a halving is, so the half paid is rounded down: from 125,
+    // 62 is paid and 63 kept (ruling: fractions-round-up)
+    [
+      "pay half your LP",
+      () => [
+        {
+          move: "PAY_LP",
+          amount: { divide: [{ lifePoints: "OWN" }, 2], round: "DOWN" },
+          player: "OWN",
+        },
+      ],
+    ],
     [
       "detach {n:number} {w:xyzMaterial} from this card",
       ({ n }) => [
@@ -770,6 +839,22 @@ export const MOVES: Grammar = {
       ],
     ],
   ],
+  /**
+   * Not destroyed the first time, a card mentioned before: "that face-up monster (on the field)" says no more than "that
+   * monster", as what it is given ends once it leaves the field or is flipped face-down.
+   */
+  firstTimeMoveRule: (
+    [
+      ["{m:moved}", ({ m }: { m: Moved }) => m],
+      ["that face-up monster", (): Moved => ({ cards: BACK_MONSTER })],
+      ["that face-up monster on the field", (): Moved => ({ cards: BACK_MONSTER })],
+    ] as const
+  ).flatMap(([subject, moved]) =>
+    ([false, true] as const).map((thisTurn): Pattern => [
+      `the first time ${subject} would be destroyed {c:indestructableCause}${thisTurn ? " this turn" : ""} , it is not destroyed`,
+      (slots) => notDestroyedOnce(moved(slots), slots.c, thisTurn),
+    ]),
+  ),
   /** How a Special Summon is made, after what it Summons, one way after another ("to your opponent's field in Attack Position"). */
   specialSummonMods: [
     ["{a:specialSummonMod}", ({ a }) => a],
@@ -1028,6 +1113,15 @@ export const MOVES: Grammar = {
     ["that target", (): Moved => ({ cards: BACK_TARGET })],
     ["that monster", (): Moved => ({ cards: BACK_MONSTER })],
     ["those targets", (): Moved => ({ cards: BACK_TARGET })],
+    // "them", said to be monsters (Berserk Archfiend's "target up to 2 face-up monsters ...; Special Summon this card ...,
+    // and if you do, destroy those monsters")
+    ["those monsters", (): Moved => ({ cards: BACK })],
+    // Some of the cards mentioned last, its player choosing which ("excavate 2 cards ..., banish 1 of them")
+    [
+      "{n:number} of them",
+      ({ n }): Moved =>
+        picked({ pick: "CHOSEN", count: exactly(n), from: {}, card: { among: [BACK] } }),
+    ],
     // What the effect excavated: all of it, cards picked among it, or the rest, which are the excavated cards still in
     // the Deck once the others have gone ("add 1 excavated card to your hand, also shuffle the rest into the Deck")
     ["the excavated cards", (): Moved => ({ cards: backTo("REVEAL") })],
@@ -1040,7 +1134,7 @@ export const MOVES: Grammar = {
         },
       ],
     ),
-    ...["the rest", "the remaining cards", "the other cards"].map((words): Pattern => [
+    ...["the rest", "the remaining cards", "the other cards", "the other"].map((words): Pattern => [
       words,
       (): Moved =>
         picked({

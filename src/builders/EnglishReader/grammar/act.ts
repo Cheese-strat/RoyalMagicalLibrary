@@ -7,7 +7,7 @@ import type {
   Value,
 } from "../../../lib/cardSchema.js";
 import { holds } from "../../../lib/ruled.js";
-import type { Grammar } from "../../EnglishReader/engine.js";
+import type { Grammar, Pattern } from "../../EnglishReader/engine.js";
 import {
   allBy,
   back,
@@ -74,6 +74,54 @@ function chosen(choice: ModeChoice, modes: ModeDraft[]): Fragment {
       }
     : fragment;
 }
+
+/**
+ * Moves made later, at this turn's End Phase ("add 1 ... to your hand during the End Phase of this turn"): an effect on
+ * its player that makes them once then, as the scripts' EVENT_PHASE+PHASE_END effect with a count limit of 1, reset at
+ * that End Phase. Its moves are that effect's own, whose words referring back would mean its End Phase's cards, not
+ * this effect's: those ("destroy it during the End Phase of this turn") don't read.
+ */
+function atEndPhase(moves: MoveDraft[]): Clause | undefined {
+  if (/"\?(back|all:)/.test(JSON.stringify(moves))) return undefined;
+  return {
+    moves: [
+      {
+        move: "PLAYER_EFFECT",
+        player: "OWN",
+        effect: {
+          kind: "AUTO",
+          events: ["PHASE_END"],
+          eventOf: "ANY",
+          limit: { count: 1, per: "TURN", shared: "COPY", counter: 0, oath: false },
+          does: [{ moves, optional: false }],
+        },
+        until: ["END_PHASE"],
+      },
+    ],
+    optional: false,
+  };
+}
+/**
+ * A resolution's parts, unless "it", "its", "that card" or "them" come after a move of this card ("Special Summon this
+ * card from your hand, then increase its Level by 1"): they mean this card, but finish.ts's References counts no move of
+ * this card as a mention (a cost's discard of it isn't what a later "that card" means), so they would mean a card
+ * mentioned before. "That monster" after one can't mean this card ("Special Summon this card, and if you do, attach that
+ * monster to this card"), so reads.
+ */
+function unmentioned(parts: PartDraft[]): PartDraft[] | undefined {
+  const moves = parts.flatMap((part) => part.moves);
+  const self = moves.findIndex(
+    (move) => (move.cards as { who?: string } | undefined)?.who === "THIS_CARD",
+  );
+  return self >= 0 &&
+    moves.slice(self + 1).some((move) => /"\?back(-one)?"/.test(JSON.stringify(move)))
+    ? undefined
+    : parts;
+}
+const END_PHASE_CLAUSES: Pattern[] = [
+  "{m:moves} during the End Phase of this turn",
+  "during the End Phase of this turn , {m:moves}",
+].map((words): Pattern => [words, ({ m }) => atEndPhase(m)]);
 
 export const ACT: Grammar = {
   // ---- after the colon: what it costs, targets and does ----
@@ -157,6 +205,24 @@ export const ACT: Grammar = {
       "{c:moves} , then {x:modeChoice} ; {m:●mode}",
       ({ c, x, m }): Fragment => ({ cost: c, ...chosen(x, m) }),
     ],
+    // After a target the modes are about ("target 1 face-up monster, then activate 1 of these effects; ● Increase that
+    // target's Level by 1."): the target first, then any of the modes' own
+    ...(
+      [
+        ["You can target", true],
+        ["Target", false],
+      ] as const
+    ).map(([words, optional]): Pattern => [
+      `${words} {t:target} , then {x:modeChoice} ; {m:●mode}`,
+      ({ t, x, m }): Fragment => {
+        const modes = chosen(x, m);
+        return {
+          ...(optional ? { optional } : {}),
+          ...modes,
+          targets: [t, ...(modes.targets ?? [])],
+        };
+      },
+    ]),
     // Parts that need the number revealed to be at least, or exactly, a number, each after the one before
     [
       "You can {c:moves} ; apply all of these effects in sequence , based on {v:amount} , also {t:lingeringPlayerMove} . {l:●threshold}",
@@ -381,7 +447,7 @@ export const ACT: Grammar = {
       }),
     ],
     // One of a card's numbers ("its original ATK", "that target's Level x 200"), or half of an amount, rounded up as the
-    // rules halve ("half the destroyed monster's original ATK")
+    // rules halve ("half the destroyed monster's original ATK"; ruling: fractions-round-up)
     ["{r:numberedCard} {k:cardStat}", ({ r, k }): Value => ({ number: k, of: r })],
     [
       "{r:numberedCard} {k:cardStat} x {n:number}",
@@ -533,8 +599,8 @@ export const ACT: Grammar = {
 
   // ---- resolutions: parts, joined ----
   resolution: [
-    ["{c:firstClause}", ({ c }) => partsOf(c)],
-    ["{c:firstClause} {l:links}", ({ c, l }) => [...partsOf(c), ...l]],
+    ["{c:firstClause}", ({ c }) => unmentioned(partsOf(c))],
+    ["{c:firstClause} {l:links}", ({ c, l }) => unmentioned([...partsOf(c), ...l])],
   ],
   links: [
     [
@@ -553,6 +619,8 @@ export const ACT: Grammar = {
   ],
   link: [
     [", and if you do ,", () => ({ link: "AND_IF_YOU_DO" })],
+    // A sentence of its own, still of the resolution before it (Tyrant Dino Fusion's "Fusion Summon 1 ... . If you do, ...")
+    [". If you do ,", () => ({ link: "AND_IF_YOU_DO" })],
     [", then", () => ({ link: "THEN" })],
     [", then ,", () => ({ link: "THEN" })],
     [
@@ -580,9 +648,11 @@ export const ACT: Grammar = {
       "immediately after this effect resolves , {m:moves}",
       ({ m }): Clause => ({ moves: m, optional: false }),
     ],
+    ...END_PHASE_CLAUSES,
   ],
   clause: [
     ["{m:moves}", ({ m }): Clause => ({ moves: m, optional: false })],
+    ...END_PHASE_CLAUSES,
     ["{m:afterCardResolves}", ({ m }): Clause => ({ moves: m, optional: false })],
     ["you can {m:moves}", ({ m }): Clause => ({ moves: m, optional: true })],
     [
