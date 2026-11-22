@@ -4,7 +4,7 @@
  * the predicate what applies to each of them ("gains 500 ATK", "cannot be destroyed by battle"). A predicate is written
  * once, in the singular, and read in the plural too.
  */
-import type { Applied, CardFilter, Condition, Per } from "../../../lib/cardSchema.js";
+import type { Applied, CardFilter, Condition, Per, Side } from "../../../lib/cardSchema.js";
 import { type Grammar, NoReading, type Pattern } from "../engine.js";
 import {
   affected,
@@ -18,6 +18,7 @@ import {
   withoutMonster,
 } from "../phrases.js";
 import {
+  ATTRIBUTES,
   FIELD,
   attackLock,
   specialSummonLock,
@@ -192,6 +193,51 @@ function causeOf(card: CardFilter): Condition[] {
       : []),
   ];
 }
+/**
+ * "card effects" or "your opponent's card effects" (effectSourceFilter) as the cause of a destruction, as
+ * destructionCause writes it; what kind of effect it is isn't a reason a destruction has.
+ */
+function destroyedBy({ player, ...rest }: { player?: Side }): CardFilter {
+  if (Object.keys(rest).length) throw new NoReading();
+  return { reasons: ["EFFECT"], ...(player ? { reasonPlayer: player } : {}) };
+}
+/** "battle or card effects": one reason or the other, as destructionCause's "battle or card effect" is. */
+function battleOr(effects: { player?: Side }): CardFilter {
+  const effect = destroyedBy(effects);
+  return effect.reasonPlayer
+    ? { anyOf: [{ reasons: ["BATTLE"] }, effect] }
+    : { reasons: ["BATTLE", "EFFECT"] };
+}
+
+/** "Once per turn, this card cannot be destroyed by battle", with its subject's count and the causes it is safe from. */
+const oncePerTurnProof = (): Pattern[] =>
+  (
+    [
+      ["by battle", () => [{ reasons: ["BATTLE"] }]],
+      ["by {e:effectSourceFilter}", ({ e }) => causeOf(destroyedBy(e))],
+      ["by battle or {e:effectSourceFilter}", ({ e }) => causeOf(battleOr(e))],
+      ["by battle or by {e:effectSourceFilter}", ({ e }) => causeOf(battleOr(e))],
+    ] as [string, (slots: any) => Condition[]][]
+  ).map(([by, cause]): Pattern => [
+    `Once per turn , {s:firstTimeSubject} cannot be destroyed ${by}`,
+    (slots) => (slots.s.single ? notDestroyed(slots.s, 1, cause(slots), true) : undefined),
+  ]);
+
+/** EFFECT_ADD_ATTRIBUTE: an Attribute this card has as well as its own. */
+const alsoAttribute = (attribute: string): Rule => ({
+  effect: "ADD_ATTRIBUTE",
+  value: `ATTRIBUTE_${attribute}`,
+});
+
+/**
+ * Cards of an archetype its player can activate from the hand: Traps (EFFECT_TRAP_ACT_IN_HAND), and Quick-Play Spells
+ * during the opponent's turn (EFFECT_QP_ACT_IN_NTPHAND). Every other Spell is activated from the hand anyway.
+ */
+const fromHand = (effect: string, card: CardFilter): Applied => ({
+  effect,
+  ...affected({ card, monster: false }, where("OWN", ["HAND"])),
+});
+const QP_FROM_HAND = "QP_ACT_IN_NTPHAND";
 
 /** What a rule does to each card it reaches, as a verb phrase after them, in the singular ("this card gains 500 ATK"). */
 const PREDICATES: Pattern[] = [
@@ -235,6 +281,7 @@ const PREDICATES: Pattern[] = [
     ],
   ],
   ["is unaffected by {e:effectSourceFilter}", ({ e }): Rule[] => [immune(e)]],
+  ["is also {r:alsoAttributeTypeRule}", ({ r }): Rule[] => r],
   // What it is treated as: a card type it has as well as its own
   ...["is treated as a Tuner", "is treated as a Tuner monster"].map(
     (words): Pattern => [
@@ -424,6 +471,15 @@ export const RULES: Grammar = {
           onCards(a, [{ effect: "UPDATE_LEVEL", value: sign * n }]),
       ],
     ),
+    // Cards its player can activate from the hand. "During either player's turn" says no more: a Trap from the hand can be
+    // activated in either, and a Quick-Play Spell in its player's own turn anyway (the "Magical Musket" monsters' scripts
+    // give the same two effects); "during your opponent's turn" is all a Quick-Play Spell needs (Runick Fountain's)
+    ["you can activate {h:handActivateRule} from your hand", ({ h }) => h],
+    ["during either player's turn , you can activate {h:handActivateRule} from your hand", ({ h }) => h],
+    [
+      "you can activate {h:handActivateRule} from your hand during your opponent's turn",
+      ({ h }: { h: Applied[] }) => (h.every((applied) => applied.effect === QP_FROM_HAND) ? h : undefined),
+    ],
     // What its player (or both) can't Special Summon, or Pendulum Summon, and what they still can
     ...summonLocks(),
     [
@@ -496,6 +552,16 @@ export const RULES: Grammar = {
     ],
     // Not destroyed the first times: one card that bears it (cards in places are a rule)
     ...firstTimes((s) => s.single),
+    // "Once per turn, this card cannot be destroyed by battle" is the first time each turn: its script is Dark Resonator's
+    // ("The first time this card would be destroyed by battle each turn"), INDESTRUCTABLE_COUNT with a count limit of 1,
+    // and the count of an effect on one card is that card's. Cards in places share one: sharedFirstTimeRule
+    ...oncePerTurnProof(),
+    // A continuous effect applies only while its card is face-up on the field, so this says no more (Dark Simorgh)
+    ["While face-up on the field , {a:applied}", ({ a }) => a],
+    // The monster this card equips is there only while it equips one (Infernoble Knight Ogier)
+    ...["While this card is equipped to a monster", "While this card is an Equip Card"].map(
+      (words): Pattern => [`${words} , {r:equippedConditionRule}`, ({ r }) => r],
+    ),
     ...battleDamage("{a:singleSubject}"),
     // Piercing: the damage a monster attacking a Defense Position monster inflicts, of its ATK over that DEF
     [
@@ -579,6 +645,60 @@ export const RULES: Grammar = {
   indestructableCause: [
     ["by battle", (): Condition[] => [{ reasons: ["BATTLE"] }]],
     ["by {c:destructionCause}", ({ c }): Condition[] => causeOf(c.card)],
+  ],
+  /**
+   * What "Once per turn," or "Once per opponent's turn," limits to one count shared by the cards it reaches: the effect's
+   * limit, which the sentence gives it (EffectSchema.limit), where each card's own count of 1 comes back each turn. Gem-Knight
+   * Lady Rose Diamond's "the first time a "Gem-Knight" monster(s) you control would be destroyed by card effect, it is not
+   * destroyed": its script's INDESTRUCTABLE_COUNT reaches the monsters with one count limit of 1 (Witchcrafter
+   * Bystreet's, with none, counts each one's).
+   */
+  sharedFirstTimeRule: [
+    "{a:singularAffectedSubject}",
+    "a {x:cardNoun} ( s ) {at:fromOrInPlaces}",
+    "an {x:cardNoun} ( s ) {at:fromOrInPlaces}",
+  ].map((subject): Pattern => [
+    `the first time ${subject} would be destroyed {c:indestructableCause} , it is not destroyed`,
+    ({ x, at, a, c }) => notDestroyed({ reached: a ?? affected(x, at), single: false }, 1, c, true),
+  ]),
+  /**
+   * What applies "while this card is equipped to a monster" or "while this card is an Equip Card": a rule on that monster
+   * ("the equipped monster", "that monster"). It works from wherever this card equips it (finish.ts fromOf).
+   */
+  equippedConditionRule: [
+    [
+      "{a:applied}",
+      ({ a }: { a: Applied[] }) => (a.every((applied) => applied.to === "EQUIPPED_MONSTER") ? a : undefined),
+    ],
+    ["that monster {p:predicate}", ({ p }) => onCards({ to: "EQUIPPED_MONSTER" }, p)],
+  ],
+  /**
+   * What "this card is also": an Attribute, or several listed ("WIND, WATER, FIRE, and EARTH-Attribute"), with
+   * "-Attribute" on the last. A list of two or more has "and" before its last.
+   */
+  alsoAttributeTypeRule: [
+    ...ATTRIBUTES.flatMap((attribute): Pattern[] => [
+      [`${attribute}-Attribute`, (): Rule[] => [alsoAttribute(attribute)]],
+      [`{a:attribute} , and ${attribute}-Attribute`, ({ a }): Rule[] => [alsoAttribute(a), alsoAttribute(attribute)]],
+    ]),
+    [
+      "{a:attribute} , {rest:alsoAttributeTypeRule}",
+      ({ a, rest }: { a: string; rest: Rule[] }) => (rest.length > 1 ? [alsoAttribute(a), ...rest] : undefined),
+    ],
+  ],
+  /** What "you can activate ... from your hand": an archetype's Spells/Traps, Traps, Normal Traps or Quick-Play Spells. */
+  handActivateRule: [
+    [
+      "{x:archetype} Spell / Trap Cards",
+      ({ x }): Applied[] => [fromHand(QP_FROM_HAND, { archetypes: x }), fromHand("TRAP_ACT_IN_HAND", { archetypes: x })],
+    ],
+    ["{x:archetype} Trap Cards", ({ x }): Applied[] => [fromHand("TRAP_ACT_IN_HAND", { archetypes: x })]],
+    // A Normal Trap is a Trap and nothing more (its script's c:GetType()==TYPE_TRAP)
+    [
+      "{x:archetype} Normal Trap Cards",
+      ({ x }): Applied[] => [fromHand("TRAP_ACT_IN_HAND", { archetypes: x, exactTypes: ["TRAP"] })],
+    ],
+    ["{x:archetype} Quick-Play Spell Cards", ({ x }): Applied[] => [fromHand(QP_FROM_HAND, { archetypes: x })]],
   ],
   /** Who takes no battle damage from a battle involving the cards: its controller, the opponent, or neither. */
   battleDamageSide: [
