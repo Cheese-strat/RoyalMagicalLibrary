@@ -1,14 +1,17 @@
 /** Cards: how many, of what, from where. */
-import type { CardFilter } from "../../../lib/cardSchema.js";
+import type { CardFilter, Value } from "../../../lib/cardSchema.js";
 import type { Codes, Grammar, Pattern } from "../engine.js";
 import {
   BACK,
+  BACK_MONSTER,
+  BACK_ONE,
   both,
   center,
   exactly,
   type Noun,
   one,
   pickOf,
+  THIS,
   type Where,
 } from "../phrases.js";
 import {
@@ -29,6 +32,25 @@ import {
   pointedTo,
   type MakePick,
 } from "./shared.js";
+
+/** The numbers a card is compared by, in words and as CardNumbers. */
+const STATS = [
+  ["ATK", "ATTACK"],
+  ["DEF", "DEFENSE"],
+  ["original ATK", "BASE_ATTACK"],
+  ["original DEF", "BASE_DEFENSE"],
+] as const;
+/** The Continuous cards a monster placed in a Spell & Trap Zone can be treated as, with their CHANGE_TYPE values. */
+const CONTINUOUS = [
+  ["Spell", "TYPE_SPELL+TYPE_CONTINUOUS"],
+  ["Trap", "TYPE_TRAP+TYPE_CONTINUOUS"],
+] as const;
+/** A PLACE in a Spell & Trap Zone, face-up, and what a monster placed there becomes (szoneAsCardMod). */
+const placedInSzone = (becomes?: string) => ({
+  position: ["FACEUP"],
+  zones: ["SZONE"],
+  ...(becomes ? { becomes } : {}),
+});
 
 /**
  * What a pick says after its place, which a noun's postmodifier says before it ("1 monster in your GY that mentions X",
@@ -146,6 +168,7 @@ export const CARDS: Grammar = {
     ],
     ["{m:cardSummonOriginMod}", ({ m }) => m],
     ["{m:cardMentionMod}", ({ m }) => m],
+    ["{m:atkCompareMod}", ({ m }) => m],
     ...["a", "an"].map((article): Pattern => [
       `that is not ${article} {x:cardNoun}`,
       ({ x }): CardFilter => ({ none: [x.card] }),
@@ -155,25 +178,37 @@ export const CARDS: Grammar = {
       "other than {x:cardName}",
       ({ x }): CardFilter => ({ none: [{ names: x }] }),
     ],
-    // ATK and DEF, as they are or as the card's own (original: GetBaseAttack, which its own effects can change)
-    ...(
-      [
-        ["ATK", "ATTACK"],
-        ["DEF", "DEFENSE"],
-        ["original ATK", "BASE_ATTACK"],
-        ["original DEF", "BASE_DEFENSE"],
-      ] as const
-    ).flatMap(([words, number]): Pattern[] => [
+  ],
+  /**
+   * Its ATK or DEF compared with a number: a printed one ("with 2000 or more ATK"), or one worked out as the effect
+   * resolves ("with ATK less than or equal to that monster's ATK"). As they are, or as the card's own (original:
+   * GetBaseAttack, which its own effects can change).
+   */
+  atkCompareMod: STATS.flatMap(([words, number]): Pattern[] => {
+    const atMost = (max: Value): CardFilter => ({ numbers: { [number]: { max } } });
+    return [
       [
         `with {n:number} or more ${words}`,
         ({ n }): CardFilter => ({ numbers: { [number]: { min: n } } }),
       ],
-      [
-        `with {n:number} or less ${words}`,
-        ({ n }): CardFilter => ({ numbers: { [number]: { max: n } } }),
-      ],
-    ]),
-  ],
+      [`with {n:number} or less ${words}`, ({ n }) => atMost(n)],
+      [`with ${words} less than or equal to {v:amount}`, ({ v }) => atMost(v)],
+      [`whose ${words} is less than or equal to {v:amount}`, ({ v }) => atMost(v)],
+      // The same number of another card, which the words leave out ("with ATK less than or equal to that monster",
+      // "... to this card's"): "it" and "that monster" mean what they do as a move's cards (moved), the cards mentioned
+      // before this pick
+      ...(
+        [
+          ["it", BACK_ONE],
+          ["that monster", BACK_MONSTER],
+          ["this card's", THIS],
+        ] as const
+      ).map(([card, of]): Pattern => [
+        `with ${words} less than or equal to ${card}`,
+        () => atMost({ number, of }),
+      ]),
+    ];
+  }),
   /** "that was Special Summoned from the Extra Deck", "that was Tribute, Ritual, or Fusion Summoned". */
   cardSummonOriginMod: ["that was", "that were"].flatMap((words): Pattern[] => [
     [
@@ -431,7 +466,30 @@ export const CARDS: Grammar = {
       (): Where => ({ ...where("OWN", ["MZONE"]), card: center() }),
     ],
     ["in the GYs", () => where("BOTH", ["GRAVE"])],
+    ["in either GY", () => where("BOTH", ["GRAVE"])],
+    ["from either GY", () => where("BOTH", ["GRAVE"])],
+    ["on the field and in the GYs", () => where("BOTH", ["ONFIELD", "GRAVE"])],
     ["on your field or in your GY", () => where("OWN", ["ONFIELD", "GRAVE"])],
+    // A side's field and its other places: "you control or in your GY", "your opponent controls and/or in their GY"
+    ...(
+      [
+        ["you control", "OWN", "your"],
+        ["your opponent controls", "OPPONENT", "their"],
+      ] as const
+    ).flatMap(([controls, side, whose]) =>
+      ["or", "and", "and / or"].map((conjunction): Pattern => [
+        `${controls} ${conjunction} in ${whose} {l:placeList}`,
+        ({ l }): Where => ({ side, ...places({ places: ["ONFIELD"], faceUp: [] }, l) }),
+      ]),
+    ),
+    ["{at:theyControlPlace}", ({ at }) => at],
+    // Either player's Spell & Trap Zones
+    ...[
+      "in the Spell & Trap Zone",
+      "in the Spell & Trap Zones",
+      "in either player's Spell & Trap Zone",
+      "in any Spell & Trap Zone",
+    ].map((words): Pattern => [words, () => where("BOTH", ["SZONE"])]),
     // The monsters in the zones this card's Link Arrows point to: Monster Zones, the only zones a Link Arrow points to
     ...(
       [
@@ -444,6 +502,16 @@ export const CARDS: Grammar = {
       words,
       (): Where => ({ ...where(side, ["MZONE"]), card: pointedTo }),
     ]),
+  ],
+  /**
+   * The places of the player "they" and "their" refer to, which in a place's words is the opponent the sentence named
+   * before ("inflict 400 damage to your opponent for each monster they control", "1 card in their GY"). A text whose
+   * "they" is another player ("Each player chooses 1 monster they control", "The turn player can send 1 ... they
+   * control") would be misread here, but none of those reads yet: each stops at its player's own words first.
+   */
+  theyControlPlace: [
+    ["they control", () => FIELD("OPPONENT")],
+    ["in their {l:placeList}", ({ l }): Where => ({ side: "OPPONENT", ...l })],
   ],
   placeList: listPatterns(
     "place",
@@ -467,6 +535,7 @@ export const CARDS: Grammar = {
         ["field", "ONFIELD"],
         ["Pendulum Zone", "PZONE"],
         ["Spell & Trap Zone", "SZONE"],
+        ["Spell & Trap Zones", "SZONE"],
       ] as const
     ).map(
       ([words, place]): [string, () => Pick<Where, "places" | "faceUp">] => [
@@ -476,7 +545,38 @@ export const CARDS: Grammar = {
     ),
     ["face-up field", () => ({ places: ["ONFIELD"], faceUp: ["ONFIELD"] })],
     ["face-up Extra Deck", () => ({ places: ["EXTRA"], faceUp: ["EXTRA"] })],
+    ["face-up Spell & Trap Zone", () => ({ places: ["SZONE"], faceUp: ["SZONE"] })],
   ],
+  /**
+   * Where a placed card goes in a Spell & Trap Zone, and the card it is treated as while it stays there ("face-up in your
+   * Spell & Trap Zone as a Continuous Spell"): `{ position, zones, becomes? }`, a PLACE's position and zones, and the
+   * CHANGE_TYPE value a monster placed there gets (as Enigmaster Packbit's). "your", "its owner's" and "their owners'"
+   * are one zone: PLACE puts a card in its owner's zone, and the cards placed in "your" zone are your own. Every wording
+   * says "face-up" once, before the zone or in what it becomes; without it, "Set this card from your hand to your Spell &
+   * Trap Zone as a Spell" (the Artifacts') is a Set, which isn't this.
+   */
+  szoneAsCardMod: (
+    [
+      ["your", "Zone"],
+      ["its owner's", "Zone"],
+      ["their owners'", "Zones"],
+    ] as const
+  ).flatMap(([whose, zone]): Pattern[] => {
+    const zoneWords = `${whose} Spell & Trap ${zone}`;
+    return [
+      [`face-up in ${zoneWords}`, () => placedInSzone()],
+      ...CONTINUOUS.flatMap(([card, becomes]): Pattern[] => [
+        ...[`a Continuous ${card}`, `a Continuous ${card} Card`, `Continuous ${card}s`].map(
+          (as): Pattern => [`face-up in ${zoneWords} as ${as}`, () => placedInSzone(becomes)],
+        ),
+        ...["in", "to"].flatMap((into) =>
+          [`a face-up Continuous ${card}`, `face-up Continuous ${card}s`].map(
+            (as): Pattern => [`${into} ${zoneWords} as ${as}`, () => placedInSzone(becomes)],
+          ),
+        ),
+      ]),
+    ];
+  }),
   /** Monster Zones: the Extra ones, or the Main ones. */
   monsterZoneFilter: [
     ["in an Extra Monster Zone", () => EXTRA_MONSTER_ZONE],
