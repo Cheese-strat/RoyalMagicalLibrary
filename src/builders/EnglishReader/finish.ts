@@ -662,7 +662,8 @@ function eventReferent(
   event: string | undefined,
   eventOf: string | undefined,
 ): Referent | undefined {
-  if (!event || event === "FREE_CHAIN") return undefined;
+  // A phase happens to no cards
+  if (!event || event === "FREE_CHAIN" || event.startsWith("PHASE_")) return undefined;
   if (event === "CHAINING") return { ref: { who: "CHAIN_LINK_CARD" } };
   if (eventOf === "SELF") return { ref: { who: "THIS_CARD" } };
   // A replacement's cards are every card about to be destroyed, not only those it keeps: no pronoun means them. A
@@ -671,6 +672,13 @@ function eventReferent(
   if (event === "ATTACK_ANNOUNCE") return { ref: { who: "ATTACKER" } };
   return { ref: { who: "EVENT_CARDS" } };
 }
+
+/** A condition whose subject is this card: what it is, or a group it is among. */
+const aboutThisCard = (condition: Condition): boolean => {
+  const card =
+    "is" in condition ? condition.is.cards : "contains" in condition ? condition.contains.card : undefined;
+  return (card as { who?: string } | undefined)?.who === "THIS_CARD";
+};
 
 /** How a move's cards were picked, when it names them. */
 function pickOfWho(cards: CardRef): PickKind | undefined {
@@ -824,6 +832,9 @@ class References {
       const out = this.resolve(condition);
       if ("atLeast" in out && "matching" in out.of)
         this.say({ ref: { ref: `COUNTED${++counted}` } });
+      // A condition on this card mentions it, when its event mentions nothing ("During the End Phase, if this card was
+      // Special Summoned this turn: Return it to the hand")
+      else if (!this.state.last && aboutThisCard(out)) this.say({ ref: { who: "THIS_CARD" } });
       return out;
     });
   }

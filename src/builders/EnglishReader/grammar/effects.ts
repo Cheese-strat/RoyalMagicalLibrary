@@ -1,5 +1,6 @@
 /** Effects, and what comes before the colon: when they can be used (events, conditions, phases). */
 import type {
+  Applied,
   CardFilter,
   CardRef,
   Comparison,
@@ -284,6 +285,26 @@ const playerSummons = (
   );
 };
 
+/** The events by which a monster comes to have been Summoned, or flipped face-up, this turn. */
+const SUMMONS_THIS_TURN = new Set(["SUMMON_SUCCESS", "FLIP_SUMMON_SUCCESS", "SPSUMMON_SUCCESS", "FLIP"]);
+/**
+ * This card is one of the cards these Summons (or flips) happened to this turn ("the turn it is Summoned", "if this card
+ * was Normal or Special Summoned this turn"), as the scripts' flags, set on the event and reset when it leaves the field
+ * or is flipped face-down, say. Not summonedBy with ARRIVED_THIS_TURN, as "the turn it is Link Summoned" has it: a
+ * monster Flip Summoned this turn may have been Set on an earlier one, and a Normal Summon and a Set are both
+ * SUMMON_TYPE_NORMAL.
+ */
+function summonedThisTurn(happening: Happening): Condition | undefined {
+  if (happening.some((each) => !SUMMONS_THIS_TURN.has(each.event) || each.requires || each.unless))
+    return undefined;
+  const among = (events: string[], card?: CardFilter): Condition => ({
+    contains: { group: { happened: { events, ...(card ? { card } : {}) } }, card: THIS },
+  });
+  return new Set(happening.map((each) => JSON.stringify(each.card))).size === 1
+    ? among([...new Set(happening.map((each) => each.event))], happening[0].card)
+    : { any: happening.map((each) => among([each.event], each.card)) };
+}
+
 /** What a replacement keeps from destruction: this card, or any card that matches, as it is now. */
 interface Replaced {
   self: boolean;
@@ -391,15 +412,31 @@ const inBattle = (battle: Battle, event: string): Fragment => ({
   eventOf: battle.self ? "SELF" : "ANY",
   ...(battle.requires.length ? { requires: battle.requires } : {}),
 });
+/** A monster in an attack: this card, or one of a player's that matches, in a Monster Zone. */
+type Battler = { ref: CardRef } | { filter: CardFilter };
+const inBattleAs = (s: Subject): Battler | undefined =>
+  s.self
+    ? Object.keys(s.card).length
+      ? undefined
+      : { ref: THIS }
+    : s.kept || !s.side
+      ? undefined
+      : { filter: located(both(withoutMonster(s.card), { controller: s.side }), ["MZONE"]) };
+/** A monster is the attacker, or the monster attacked. */
+const isBattler = (who: "ATTACKER" | "ATTACK_TARGET", monster: Battler): Condition =>
+  "ref" in monster ? { same: [{ who }, monster.ref] } : { is: { cards: { who }, filter: monster.filter } };
 /** An attack declared involving a monster: as the attacker, or as the monster attacked. */
-const involving = (monster: { ref: CardRef } | { filter: CardFilter }): Condition => ({
-  any: (["ATTACKER", "ATTACK_TARGET"] as const).map(
-    (who): Condition =>
-      "ref" in monster
-        ? { same: [{ who }, monster.ref] }
-        : { is: { cards: { who }, filter: monster.filter } },
-  ),
+const involving = (monster: Battler): Condition => ({
+  any: (["ATTACKER", "ATTACK_TARGET"] as const).map((who) => isBattler(who, monster)),
 });
+/** What a player can't activate: a Spell's or Trap's activation as a card, or a monster's effect. */
+const CARD_ACTIVATION: Condition = { effect: { effectTypes: ["ACTIVATE"] } };
+const MONSTER_EFFECT: Condition = { effect: { types: ["MONSTER"] } };
+/** A monster of its player's is attacking ("If this card attacks", "If your "Prank-Kids" monster attacks"). */
+const attacking = (s: Subject): Condition | undefined => {
+  const monster = s.side === "OPPONENT" ? undefined : inBattleAs(s);
+  return monster && isBattler("ATTACKER", monster);
+};
 
 /** A replaced cost (EffectSchema.replaces of a COST_REPLACE), before how much of it is replaced. */
 type CostReplaced = Omit<Extract<Replacement, { cost: unknown }>, "count">;
@@ -430,6 +467,13 @@ function costOf(
         : paid.card);
   return { cost, ...(card && Object.keys(card).length ? { card } : {}), forEffect };
 }
+/** The monsters whose effect a cost is paid for, as printed before "would" ("an Xyz Monster you control"). */
+const COST_PAYERS = ["{s:quantifiedCards} you control", "{s:quantifiedCards} ( s ) you control", "your {x:cardNoun}"];
+/** The monster a cost is paid for, of its player's ("a "Witchcrafter" monster you control"), as it is now. */
+const payer = ({ s, x }: { s?: Some; x?: Noun }): CostReplaced["forEffect"] | undefined => {
+  const noun = x ?? (s && oneOf(s));
+  return noun && { player: "OWN", card: yourMonster(noun.card) };
+};
 /** A monster its player controls ("a "Witchcrafter" monster you control"), as it is now: in a Monster Zone, face-up where it must be. */
 const yourMonster = (card: CardFilter): CardFilter => ({
   ...located(both(withoutMonster(card), { controller: "OWN" }), ["MZONE"]),
@@ -654,12 +698,21 @@ export const EFFECTS: Grammar = {
           x ?? {},
         );
       return [
-        `${opening} {c:replacedCost} , you can {r:resolution} {i:instead} .`,
-        `${opening} {c:replacedCost} {x:eventSuffixes} , you can {r:resolution} {i:instead} .`,
-        // What it pays instead isn't this card ("send 1 "Witchcrafter" Spell/Trap from your Deck to the GY instead, except
-        // "Witchcrafter Walpurgis"")
-        `${opening} {c:replacedCost} , you can {r:resolution} {i:instead} , except {n:cardName} .`,
-      ].map((pattern): Pattern => [pattern, replacing]);
+        ...[
+          `${opening} {c:replacedCost} , you can {r:resolution} {i:instead} .`,
+          `${opening} {c:replacedCost} {x:eventSuffixes} , you can {r:resolution} {i:instead} .`,
+          // What it pays instead isn't this card ("send 1 "Witchcrafter" Spell/Trap from your Deck to the GY instead,
+          // except "Witchcrafter Walpurgis"")
+          `${opening} {c:replacedCost} , you can {r:resolution} {i:instead} , except {n:cardName} .`,
+        ].map((pattern): Pattern => [pattern, replacing]),
+        // Only for an activation in the opponent's turn ("would Tribute itself to activate its effect during your
+        // opponent's turn")
+        [
+          `${opening} {c:replacedCost} during your opponent's turn , you can {r:resolution} {i:instead} .`,
+          (slots: Parameters<typeof replacing>[0]): Draft =>
+            replacing({ ...slots, x: requires({ turn: "OPPONENT" }) }),
+        ],
+      ];
     }),
     // Where this card goes instead of where it would: a rule of its own, which applies as it leaves the field (ruling:
     // a-redirect-applies-as-the-card-leaves; finish.ts gives it its kind, range and flags)
@@ -711,6 +764,40 @@ export const EFFECTS: Grammar = {
           [{ effect: `CANNOT_BE_${f}_MATERIAL`, to: "THIS_CARD", value: 1 }],
           requires(summonedBy(g), thisIs({ states: ["ARRIVED_THIS_TURN"] })),
         ),
+    ],
+    // A rule of this card's for the turn it is Summoned ("Cannot attack the turn it is Summoned.")
+    [
+      "{a:applied} {t:summonedThisTurnLock} .",
+      ({ a, t }): Draft | undefined =>
+        (a as Applied[]).every((applied) => applied.to === "THIS_CARD")
+          ? continuous(a, requires(t))
+          : undefined,
+    ],
+    // A rule while a monster battles, from its attack's declaration to the end of the Damage Step: while it is the
+    // attacker or the monster attacked (the scripts' Duel.GetAttacker()/Duel.GetAttackTarget() condition). A monster of
+    // its player's is the battling one (OWN_BATTLING_MONSTER) already
+    [
+      "If {b:battleTriggerEvent} , {r:battleNoMomentRule} .",
+      ({ b, r }: { b: Battle; r: Applied[] }): Draft =>
+        continuous(r, requires(...(b.self ? [involving({ ref: THIS })] : []), ...b.requires)),
+    ],
+    [
+      "While the equipped monster battles , {r:battleNoMomentRule} .",
+      ({ r }): Draft =>
+        continuous(r, requires(involving({ ref: { who: "EQUIPPED_MONSTER" } }))),
+    ],
+    // Only while it is the attacker (Duel.GetAttacker())
+    [
+      "If {s:subject} attacks , {r:battleNoMomentRule} .",
+      ({ s, r }: { s: Subject; r: Applied[] }): Draft | undefined => {
+        const attacker = attacking(s);
+        return attacker && continuous(r, requires(attacker));
+      },
+    ],
+    [
+      "If the equipped monster attacks , {r:battleNoMomentRule} .",
+      ({ r }): Draft =>
+        continuous(r, requires({ same: [{ who: "ATTACKER" }, { who: "EQUIPPED_MONSTER" }] })),
     ],
     [
       "This card {z:monsterZoneFilter} cannot be destroyed by battle with a monster {y:monsterZoneFilter} .",
@@ -833,6 +920,7 @@ export const EFFECTS: Grammar = {
     ...EXCEPT_THE_TURN.map(
       (words): Pattern => [words, (): Fragment => notArrivedInGy],
     ),
+    ["while {e:equippedHeader}", ({ e }): Fragment => e],
     ["During {t:phaseOrTurn}", ({ t }): Fragment => t],
     ["At {m:battleStepPoint}", ({ m }): Fragment => m],
     ["Once per turn", (): Fragment => ({ limit: SOFT })],
@@ -985,6 +1073,43 @@ export const EFFECTS: Grammar = {
         battling(s, [{ is: { cards: { who: "OPPONENT_BATTLING_MONSTER" }, filter: z } }]),
     ],
   ]),
+  /**
+   * This card equips a monster (c:GetEquipTarget()), so is in a Spell & Trap Zone: an Equip Spell, or a monster or Trap
+   * equipped as an Equip Card ("While this card is equipped to a monster: You can Special Summon this equipped card").
+   */
+  equippedHeader: [
+    [
+      "this card is equipped to a monster",
+      (): Fragment => ({ where: ["SZONE"], requires: [{ exists: { who: "EQUIPPED_MONSTER" } }] }),
+    ],
+  ],
+  /** The turn this card is Summoned, or flipped face-up ("the turn it is Normal Summoned or flipped face-up"). */
+  summonedThisTurnLock: ["the turn it is {h:happenings}", "the turn this card is {h:happenings}"].map(
+    (words): Pattern => [words, ({ h }) => summonedThisTurn(h)],
+  ),
+  /**
+   * What the opponent can't activate while a monster battles: anything, or a Spell's or Trap's activation as a card
+   * ("Spell/Trap Cards", the scripts' re:IsHasType(EFFECT_TYPE_ACTIVATE)), as `activatedKind` reads one.
+   */
+  battleNoMomentRule: (
+    [
+      ["cards or effects", []],
+      ...["Spell / Trap Cards", "any Spell / Trap Cards", "any Spell / Trap", "any Spell or Trap Cards"].map(
+        (words): [string, Condition[]] => [words, [CARD_ACTIVATION]],
+      ),
+      ["Spell Cards", [{ effect: { effectTypes: ["ACTIVATE"], types: ["SPELL"] } }]],
+      ["Trap Cards", [{ effect: { effectTypes: ["ACTIVATE"], types: ["TRAP"] } }]],
+      ["monster effects", [MONSTER_EFFECT]],
+      ["Spell / Trap Cards and monster effects", [{ any: [CARD_ACTIVATION, MONSTER_EFFECT] }]],
+    ] as [string, Condition[]][]
+  ).map(
+    ([words, requires]): Pattern => [
+      `your opponent cannot activate ${words} until the end of the Damage Step`,
+      (): Applied[] => [
+        { effect: "CANNOT_ACTIVATE", to: { players: "OPPONENT" }, ...(requires.length ? { requires } : {}) },
+      ],
+    ],
+  ),
   /** What an event needs as well, written right after it. */
   eventSuffixes: [
     ["{x:eventSuffix}", ({ x }) => x],
@@ -1044,17 +1169,7 @@ export const EFFECTS: Grammar = {
     [
       "an attack is declared involving {s:subject}",
       ({ s }): Fragment | undefined => {
-        const monster = s.self
-          ? Object.keys(s.card).length
-            ? undefined
-            : { ref: THIS }
-          : s.kept || !s.side
-            ? undefined
-            : {
-                filter: located(both(withoutMonster(s.card), { controller: s.side }), [
-                  "MZONE",
-                ]),
-              };
+        const monster = inBattleAs(s);
         return (
           monster && {
             events: ["ATTACK_ANNOUNCE"],
@@ -1484,27 +1599,50 @@ export const EFFECTS: Grammar = {
         `you would ${words} to activate {e:replacedEffectOwner}`,
         ({ e, ...slots }) => costOf(cost, slots, { player: "OWN", ...e }),
       ],
-      ...[
-        "{s:quantifiedCards} you control",
-        "{s:quantifiedCards} ( s ) you control",
-        "your {x:cardNoun}",
-      ].flatMap((subject): Pattern[] =>
+      ...COST_PAYERS.flatMap((subject): Pattern[] =>
         ["its effect", "an effect"].map((effect): Pattern => [
           `${subject} would ${words} to activate ${effect}`,
           ({ s, x, ...slots }) => {
-            const noun: Noun | undefined = x ?? (s && oneOf(s));
-            return (
-              noun &&
-              costOf(cost, slots, {
-                player: "OWN",
-                card: yourMonster(noun.card),
-              })
-            );
+            const forEffect = payer({ s, x });
+            return forEffect && costOf(cost, slots, forEffect);
           },
         ]),
       ),
     ]),
+    // The monster whose effect it is ("would Tribute itself to activate its effect"): the card of the activation the
+    // cost is paid for, as the effect that caused an event is its chain link (re)
+    ...COST_PAYERS.map(
+      (subject): Pattern => [
+        `${subject} would Tribute itself to activate its effect`,
+        (slots): CostReplaced | undefined => {
+          const forEffect = payer(slots);
+          return forEffect && { cost: "TRIBUTE", card: { among: [{ who: "CHAIN_LINK_CARD" }] }, forEffect };
+        },
+      ],
+    ),
+    ["{d:detachReplacedCost}", ({ d }) => d],
   ],
+  /**
+   * Xyz Materials detached to activate an effect of an Xyz Monster of its player's ("If an Xyz Monster you control would
+   * activate an effect by detaching an Xyz Material(s)", "would detach its Xyz Material(s) to activate an effect"): the
+   * monster's own, which "detach" says.
+   */
+  detachReplacedCost: COST_PAYERS.flatMap((subject): Pattern[] =>
+    ["its effect", "an effect"].flatMap((effect): Pattern[] =>
+      ["an Xyz Material ( s )", "its Xyz Material ( s )", "material ( s )"].flatMap((materials): Pattern[] =>
+        [
+          `${subject} would activate ${effect} by detaching ${materials}`,
+          `${subject} would detach ${materials} to activate ${effect}`,
+        ].map((words): Pattern => [
+          words,
+          (slots): CostReplaced | undefined => {
+            const forEffect = payer(slots);
+            return forEffect && { cost: "DETACH", forEffect };
+          },
+        ]),
+      ),
+    ),
+  ),
   /** Whose effect a replaced cost is paid to activate: a monster you control, or one of an archetype wherever it is. */
   replacedEffectOwner: [
     [
@@ -1540,6 +1678,8 @@ export const EFFECTS: Grammar = {
     [", instead", (): Count => "ALL"],
     ["instead of 1 of those {x:cardNoun}", (): Count => one],
     ["instead of destroying 1 of those {x:cardNoun}", (): Count => one],
+    // Of the materials a detach would take, which aren't cards a card noun names
+    ...["Xyz Materials", "materials"].map((words): Pattern => [`instead of 1 of those ${words}`, (): Count => one]),
   ],
   /** Whose GY a card was sent to: its owner's, so "your opponent's GY" is the opponent's cards. */
   sentToGyTail: [
@@ -2003,6 +2143,13 @@ export const EFFECTS: Grammar = {
       "you control this Normal Summoned / Set card",
       (): Fragment => requires(summonedBy("NORMAL")),
     ],
+    [
+      "this card was {h:happenings} this turn",
+      ({ h }): Fragment | undefined => {
+        const summoned = summonedThisTurn(h);
+        return summoned && requires(summoned);
+      },
+    ],
   ],
   /**
    * In the GY since this turn ("this card is in the GY because it was sent there this turn"), and where it was sent
@@ -2031,6 +2178,9 @@ export const EFFECTS: Grammar = {
     ["in the Monster Zone", (): Place[] => ["MZONE"]],
     ["in the Field Zone", (): Place[] => ["FZONE"]],
     ["on the field or in the GY", (): Place[] => ["ONFIELD", "GRAVE"]],
+    // An effect of a card on the field applies only while it is face-up there, so "face-up" says no more (a Gemini
+    // monster's "treated as a Normal Monster while face-up on the field or in the GY")
+    ["face-up on the field or in the GY", (): Place[] => ["ONFIELD", "GRAVE"]],
     ["in the hand or on the field", (): Place[] => ["HAND", "ONFIELD"]],
   ],
 };
