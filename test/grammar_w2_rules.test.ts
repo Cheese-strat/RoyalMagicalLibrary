@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { Reader } from "../src/builders/EnglishReader/engine.js";
 import { GRAMMAR } from "../src/builders/EnglishReader/grammar.js";
 import { konamiReader } from "../src/builders/EnglishReader/konamiReader.js";
-import type { Draft } from "../src/builders/EnglishReader/phrases.js";
+import { type Draft, SOFT } from "../src/builders/EnglishReader/phrases.js";
 import type { Applied } from "../src/lib/cardSchema.js";
 import { openLibrary } from "../src/lib/library.js";
 import { readingWith } from "../src/lib/ruled.js";
@@ -88,6 +88,19 @@ test('the first time one of the cards in places would be destroyed, under a limi
   assert.deepEqual(
     read("sharedFirstTimeRule", "the first time a monster you control would be destroyed by battle, it is not destroyed"),
     [{ effect: "INDESTRUCTABLE_COUNT", to: { places: { own: ["MZONE"] } }, value: 1, requires: [{ reasons: ["BATTLE"] }] }],
+  );
+  // As a sentence, the opening's limit is the one count all those cards share
+  const shared = read<Draft>(
+    "effect",
+    "Once per opponent's turn, the first time a monster you control would be destroyed by battle, it is not destroyed.",
+  );
+  assert.equal(shared?.kind, "CONTINUOUS");
+  assert.deepEqual(shared?.limit, SOFT);
+  assert.deepEqual(shared?.requires, [{ turn: "OPPONENT" }]);
+  assert.deepEqual(
+    read<Draft>("effect", "Once per turn, the first time a monster you control would be destroyed by battle, it is not destroyed.")
+      ?.limit,
+    SOFT,
   );
 });
 

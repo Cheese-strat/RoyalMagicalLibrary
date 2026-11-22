@@ -554,6 +554,12 @@ export const EFFECTS: Grammar = {
     ["{a:applied} , while {c:conditionClause} .", ({ a, c }): Draft => continuous(a, c)],
     ["{a:applied} while {c:conditionClause} .", ({ a, c }): Draft => continuous(a, c)],
     ["If {c:conditionClause} , {a:applied} .", ({ c, a }): Draft => continuous(a, c)],
+    // One count shared by every card it reaches each turn (Fateful Adventure's script: a field INDESTRUCTABLE_COUNT with SetCountLimit(1))
+    ["Once per turn , {a:sharedFirstTimeRule} .", ({ a }): Draft => continuous(a, { limit: SOFT })],
+    [
+      "Once per opponent's turn , {a:sharedFirstTimeRule} .",
+      ({ a }): Draft => continuous(a, { limit: SOFT, requires: [{ turn: "OPPONENT" }] }),
+    ],
     [
       "During your Main Phase , {a:applied} .",
       ({ a }): Draft =>
