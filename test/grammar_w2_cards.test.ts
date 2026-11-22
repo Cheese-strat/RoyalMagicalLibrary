@@ -107,4 +107,13 @@ test('where a placed card goes in a Spell & Trap Zone, and what it is there: "as
   // Without "face-up" it is no placement: the Artifacts' "Set this card from your hand to your Spell & Trap Zone as a Spell"
   for (const words of ["to your Spell & Trap Zone as a Spell", "in your Spell & Trap Zone"])
     assert.ok(!("value" in reader.read("szoneAsCardMod", words)), words);
+  // As a move: placed there, then that type while it stays (Centur-Ion Emeth VI's "place it in your Spell & Trap Zone
+  // as a face-up Continuous Trap")
+  const [placed, becomes] = konamiReader(library, 78888899, "test").effects![0].does![0].moves!;
+  assert.deepEqual([placed.move, placed.position, placed.zones], ["PLACE", ["FACEUP"], ["SZONE"]]);
+  assert.deepEqual([becomes.move, becomes.until, becomes.effect?.applies], [
+    "GIVE_EFFECT",
+    ["LEAVES_FIELD"],
+    [{ effect: "CHANGE_TYPE", to: "THIS_CARD", value: "TYPE_TRAP+TYPE_CONTINUOUS" }],
+  ]);
 });

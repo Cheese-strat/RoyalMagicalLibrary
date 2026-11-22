@@ -580,28 +580,20 @@ export const MOVES: Grammar = {
       "place {m:moved} in your Pendulum Zone",
       ({ m }) => [moving("PLACE", m, { zones: ["PZONE"] })],
     ],
-    // A monster placed as a Continuous Trap is one while it stays where it was placed
+    // Placed face-up in a Spell & Trap Zone (szoneAsCardMod); a monster placed as a Continuous Spell/Trap is one while it
+    // stays where it was placed
     [
-      "place that monster in its owner's Spell & Trap Zone as a face-up Continuous Trap",
-      () => [
-        {
-          move: "PLACE",
-          cards: BACK_MONSTER,
-          position: ["FACEUP"],
-          zones: ["SZONE"],
-        },
-        {
-          move: "GIVE_EFFECT",
-          cards: BACK_MONSTER,
-          effect: given([
-            {
-              effect: "CHANGE_TYPE",
-              to: "THIS_CARD",
-              value: "TYPE_TRAP+TYPE_CONTINUOUS",
-            },
-          ]),
-          until: ["LEAVES_FIELD"],
-        },
+      "place {m:moved} {z:szoneAsCardMod}",
+      ({ m, z: { becomes, ...place } }) => [
+        moving("PLACE", m, place),
+        ...(becomes
+          ? [
+              moving("GIVE_EFFECT", m, {
+                effect: given([{ effect: "CHANGE_TYPE", to: "THIS_CARD", value: becomes }]),
+                until: ["LEAVES_FIELD"],
+              }),
+            ]
+          : []),
       ],
     ],
     ["Set {m:moved}", ({ m }) => [moving("SET", m)]],
