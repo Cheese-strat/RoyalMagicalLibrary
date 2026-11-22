@@ -2,28 +2,28 @@
 
 This file is the **living status board** on `main` for EnglishReader grammar progress, settled schema decisions, non-negotiable constraints, and active parallel tasks. Workers should treat this file as **read-only** while executing a parallel task; the coordinator updates the status table and shared docs (`grammar.ts`, `README.md`, `GRAMMAR_TASK.md`) after each wave merges.
 
-## 1. Current Baseline & Status Board (2026-11-22)
+## 1. Current Baseline & Status Board (2026-11-23)
 
 - **Corpus (`official/ygopro-database/locales/en-US/cards.cdb`, 14,239 cards):**
-  - **1,953** read completely (`readOk`, up **+232** from 1,721 after Tasks 1–5 combined)
+  - **2,038** read completely (`readOk`, up **+85** from 1,953 after Wave 2: Tasks 6–10 alone +69, their interactions +5, the coordinator's follow-ups +11)
   - **2,364** pre-PSCT (ignored by policy)
   - **266** `names`-stage stops (broken quoted names / ignored by policy)
-  - **9,656** PSCT `sentences`-stage stops remaining
-- **Verification baseline:** `npm run check` (`0` TS errors), `npm test` (`215/215` passing across `test/*.test.ts`, `0` ambiguities, `0` non-`TextStop` errors).
+  - **9,571** PSCT `sentences`-stage stops remaining
+- **Verification baseline:** `npm run check` (`0` TS errors), `npm test` (`240/240` passing across `test/*.test.ts`, `0` ambiguities, `0` non-`TextStop` errors).
 
 | Task | Status | Scope / Target Slice | Exclusive Owned Files | Schema / Core / Ruling Touch | Dedicated Test File |
 | --- | --- | --- | --- | --- | --- |
 | **Slice 3** | **Done (`131912a2`)** | Destruction replacements (`1,708 -> 1,721`) | `grammar/effects.ts`, `finish.ts`, `cardSchema.ts` | `Replacement` (destruction) | `test/konamiReader.test.ts` |
-| **Task 1** | **Done (uncommitted)** | `cards.ts`: `"that mentions X"`, `"Special Summoned from..."`, `"this card points to"` post-mod, compound places (`1,721 -> 1,742` solo) | `grammar/cards.ts` | None | `test/grammar_cards.test.ts` |
-| **Task 2** | **Done (uncommitted)** | `rules.ts`: `"The first time"` (`noTurnReset`), Link subjects, `AVOID_BATTLE_DAMAGE`, Pendulum locks, Gemini rule, `DEFENSE_ATTACK` | `grammar/rules.ts` | `cardSchema.ts`: `Applied.noTurnReset` | `test/grammar_rules.test.ts` |
-| **Task 3** | **Done (uncommitted)** | `text.ts`: Rank-Up (`57` FAQs), Contact Fusion (`"the above cards"`), material restrictions (`CONDITION`), `up to N per turn` | `grammar/text.ts`, `konamiReader.ts`, `phrases.ts` | `rulings/general/material-restrictions-are-not-effects.json` | `test/grammar_text.test.ts` |
-| **Task 4** | **Done (uncommitted)** | `moves.ts` + `act.ts`: burn `DAMAGE` / `GAIN_LP` (round UP), `", up to the number of"`, `"with different names"`, multi-targets, face-down flip, mill, `ATTACH`, direct Deck Set, Kewl Tune Rotary | `grammar/moves.ts`, `grammar/act.ts` | None | `test/grammar_moves_act.test.ts` |
-| **Task 5** | **Done (uncommitted)** | `effects.ts` + `finish.ts`: `COST_REPLACE` (Walpurgis/Bystreet/Scroll/S-Force/Ursarctic), redirects (`UNCLASSIFIED`), battle/draw/GY triggers, `nowOn` count guard | `grammar/effects.ts`, `finish.ts` | `cardSchema.ts`: `Replacement` union; `rulings/general/a-redirect-applies-as-the-card-leaves.json` | `test/grammar_effects.test.ts` |
-| **Task 6 (Wave 2)** | **Ready** | `text.ts` + `konamiReader.ts`: `"This effect cannot be negated."`, Gemini reminder, after-equip `"If it would be destroyed"`, `named-fusion-materials-allow-substitutes` ruling | `src/builders/EnglishReader/grammar/text.ts`, `src/builders/EnglishReader/konamiReader.ts` | `rulings/general/named-fusion-materials-allow-substitutes.json` | `test/grammar_w2_text.test.ts` |
-| **Task 7 (Wave 2)** | **Ready** | `effects.ts` + `finish.ts`: Gemini `selfPlaces`, `"Cannot attack the turn it is Summoned"`, battle rules with no moment, remaining `COST_REPLACE` (detach, `"Tribute itself"`, Revealer, Camellia), `"change that Special Summoned"` | `src/builders/EnglishReader/grammar/effects.ts`, `src/builders/EnglishReader/finish.ts` | None | `test/grammar_w2_effects.test.ts` |
-| **Task 8 (Wave 2)** | **Ready** | `cards.ts`: `"for each monster they control"`, `"in/to your Spell & Trap Zone"` (`as a Continuous Spell/Trap`), `"ATK less than or equal to"`, compound GY/banish/field places | `src/builders/EnglishReader/grammar/cards.ts` | None | `test/grammar_w2_cards.test.ts` |
-| **Task 9 (Wave 2)** | **Ready** | `moves.ts` + `act.ts`: `"pay half your LP"` (`fractions-round-up`), top-or-bottom `deckPlace` (`Kewl Tune Cue`), `"destroy those monsters"` (`Dinomist Stegosaur`), move-level `"first time"` (`Tyrant Dino Fusion` / `Purrely Happy Memory`), `"Activate 1 X directly from your Deck"` (`ACTIVATE_CARD`) | `src/builders/EnglishReader/grammar/moves.ts`, `src/builders/EnglishReader/grammar/act.ts` | `src/lib/cardSchema.ts` (**ONLY** `MoveName` `"ACTIVATE_CARD"` & `deckPlace` JSDoc); `rulings/general/fractions-round-up.json` | `test/grammar_w2_moves_act.test.ts` |
-| **Task 10 (Wave 2)** | **Ready** | `rules.ts`: shared-limit `"Once per turn, the first time a(n) X..."` (`Fateful Adventure`), `"an Equip Card, the equipped monster"`, `"while face-up on the field, this card is also..."`, `"this card cannot be destroyed"`, hand-activation & Runick skips | `src/builders/EnglishReader/grammar/rules.ts` | None | `test/grammar_w2_rules.test.ts` |
+| **Task 1** | **Done (`c56afa31`)** | `cards.ts`: `"that mentions X"`, `"Special Summoned from..."`, `"this card points to"` post-mod, compound places (`1,721 -> 1,742` solo) | `grammar/cards.ts` | None | `test/grammar_cards.test.ts` |
+| **Task 2** | **Done (`801f7bb6`)** | `rules.ts`: `"The first time"` (`noTurnReset`), Link subjects, `AVOID_BATTLE_DAMAGE`, Pendulum locks, Gemini rule, `DEFENSE_ATTACK` | `grammar/rules.ts` | `cardSchema.ts`: `Applied.noTurnReset` | `test/grammar_rules.test.ts` |
+| **Task 3** | **Done (`79e24ce1`)** | `text.ts`: Rank-Up (`57` FAQs), Contact Fusion (`"the above cards"`), material restrictions (`CONDITION`), `up to N per turn` | `grammar/text.ts`, `konamiReader.ts`, `phrases.ts` | `rulings/general/material-restrictions-are-not-effects.json` | `test/grammar_text.test.ts` |
+| **Task 4** | **Done (`5a16a572`)** | `moves.ts` + `act.ts`: burn `DAMAGE` / `GAIN_LP` (round UP), `", up to the number of"`, `"with different names"`, multi-targets, face-down flip, mill, `ATTACH`, direct Deck Set, Kewl Tune Rotary | `grammar/moves.ts`, `grammar/act.ts` | None | `test/grammar_moves_act.test.ts` |
+| **Task 5** | **Done (`ba63d1d6`)** | `effects.ts` + `finish.ts`: `COST_REPLACE` (Walpurgis/Bystreet/Scroll/S-Force/Ursarctic), redirects (`UNCLASSIFIED`), battle/draw/GY triggers, `nowOn` count guard | `grammar/effects.ts`, `finish.ts` | `cardSchema.ts`: `Replacement` union; `rulings/general/a-redirect-applies-as-the-card-leaves.json` | `test/grammar_effects.test.ts` |
+| **Task 6 (Wave 2)** | **Done (`ec817cee`)** | `text.ts` + `konamiReader.ts`: `"This effect cannot be negated."`, Gemini reminder, after-equip `"If it would be destroyed"`, `named-fusion-materials-allow-substitutes` ruling | `src/builders/EnglishReader/grammar/text.ts`, `src/builders/EnglishReader/konamiReader.ts` | `rulings/general/named-fusion-materials-allow-substitutes.json` | `test/grammar_w2_text.test.ts` |
+| **Task 7 (Wave 2)** | **Done (`686c6e50`)** | `effects.ts` + `finish.ts`: Gemini `selfPlaces`, `"Cannot attack the turn it is Summoned"`, battle rules with no moment, remaining `COST_REPLACE` (detach, `"Tribute itself"`, Revealer, Camellia), `"change that Special Summoned"` | `src/builders/EnglishReader/grammar/effects.ts`, `src/builders/EnglishReader/finish.ts` | None | `test/grammar_w2_effects.test.ts` |
+| **Task 8 (Wave 2)** | **Done (`1a3bed9e`)** | `cards.ts`: `"for each monster they control"`, `"in/to your Spell & Trap Zone"` (`as a Continuous Spell/Trap`), `"ATK less than or equal to"`, compound GY/banish/field places | `src/builders/EnglishReader/grammar/cards.ts` | None | `test/grammar_w2_cards.test.ts` |
+| **Task 9 (Wave 2)** | **Done (`dba95eec`)** | `moves.ts` + `act.ts`: `"pay half your LP"` (`fractions-round-up`), top-or-bottom `deckPlace` (`Kewl Tune Cue`), `"destroy those monsters"` (`Dinomist Stegosaur`), move-level `"first time"` (`Tyrant Dino Fusion` / `Purrely Happy Memory`), `"Activate 1 X directly from your Deck"` (`ACTIVATE_CARD`) | `src/builders/EnglishReader/grammar/moves.ts`, `src/builders/EnglishReader/grammar/act.ts` | `src/lib/cardSchema.ts` (**ONLY** `MoveName` `"ACTIVATE_CARD"` & `deckPlace` JSDoc); `rulings/general/fractions-round-up.json` | `test/grammar_w2_moves_act.test.ts` |
+| **Task 10 (Wave 2)** | **Done (`87424e95`)** | `rules.ts`: shared-limit `"Once per turn, the first time a(n) X..."` (`Fateful Adventure`), `"an Equip Card, the equipped monster"`, `"while face-up on the field, this card is also..."`, `"this card cannot be destroyed"`, hand-activation & Runick skips | `src/builders/EnglishReader/grammar/rules.ts` | None | `test/grammar_w2_rules.test.ts` |
 
 ---
 
@@ -84,69 +84,30 @@ This file is the **living status board** on `main` for EnglishReader grammar pro
 
 ---
 
-## 4. Active Parallel Tasks — Wave 2 (5 Disjoint Jobs)
+## 4. Wave 2 Results & What It Left Open (2026-11-23)
 
-### Task 6 — Negation Riders, Gemini Reminder, Equip Follow-ups & Fusion Substitutes (`grammar/text.ts`, `konamiReader.ts`)
-- **Exclusive files**: `src/builders/EnglishReader/grammar/text.ts`, `src/builders/EnglishReader/konamiReader.ts`, `rulings/general/named-fusion-materials-allow-substitutes.json`, `test/grammar_w2_text.test.ts`.
-- **Reserved new kind names**: `cannotBeNegatedRider`, `geminiReminder`, `equipFollowup`.
-- **Scope & live PSCT stop targets**:
-  1. **Unnegatable effect riders**: `"This effect cannot be negated."` and `"(this effect cannot be negated)"` (**29** cards remaining — unblocks ~21 Pendulum-lock cards incl. `6830480` Twilight Ninja Kagen and `7279373` Abyss Actor - Twinkle Little Star; sets `flags: ["CANNOT_NEGATE"]` / appropriate flag via `rider` -> `konamiReader.ts`).
-  2. **Gemini reminder sentence**: `"While this card is a Normal Monster on the field, you can Normal Summon it to have it become an Effect Monster with this effect."` (**9** PSCT Gemini cards + `Mokey Mokey Adrift` — pairs with Task 7's `selfPlaces` to complete all Gemini cards).
-  3. **Equip follow-up replacement/protection**: `"If it would be destroyed"` immediately after an equip sentence (`6178850` Fighting Spirit, `1200843` Mirror of Yata, `12324546` Legendary Ebon Steed — **5** cards; resolves `"It"` to `EQUIPPED_MONSTER` in `konamiReader.ts` / `sentence` context).
-  4. **Fusion substitutes ruling**: `rulings/general/named-fusion-materials-allow-substitutes.json` (`ADDITION`, `APPLIED`: gives named Fusion materials `substitutes: true` unless `substitutes: false`).
-  5. **Independent persistence rider**: `"(even if this card leaves the field)"` (**9** stops).
-- **Acceptance**: `npm run check`, `npm test`, `0` ambiguities, `0` cards lost, unit tests in `test/grammar_w2_text.test.ts`.
+Each task's report is in its commit message and the conversation that ran it; this is what the next wave needs.
 
-### Task 7 — Gemini `selfPlaces`, Summon-Turn Locks, Battle Rules & Remaining Cost Replacements (`grammar/effects.ts`, `finish.ts`)
-- **Exclusive files**: `src/builders/EnglishReader/grammar/effects.ts`, `src/builders/EnglishReader/finish.ts`, `test/grammar_w2_effects.test.ts`.
-- **Reserved new kind names**: `battleNoMomentRule`, `summonedThisTurnLock`, `equippedHeader`, `detachReplacedCost`.
-- **Scope & live PSCT stop targets**:
-  1. **Gemini `selfPlaces`**: `"face-up on the field or in the GY"` -> `["ONFIELD", "GRAVE"]` (**9** stops: `3918345` Magical Reflect Slime, `16146511` Evocator Eveque; pairs with Task 6's reminder).
-  2. **Summon-turn attack locks**: `"Cannot attack the turn it is (Normal/Special/Flip) Summoned."` (**18** cards: `7171149` Toon Ancient Gear Golem, etc. — condition on effect as `summonedThisTurn` / `TURN` check, paralleling `"Cannot be used as material the turn it is Summoned"`).
-  3. **Battle rules with no moment**: `"If this card battles, your opponent cannot activate cards or effects until the end of the Damage Step."` (**8–9** cards: `7782069` Gouki The Tyrant Ogre, `22900219` Dinowrestler Chimera T Wrextle).
-  4. **Remaining cost replacements (`COST_REPLACE`)**:
-     - `"Tribute itself"` (`25725326` Prank-Kids Meow-Meow-Mu, `84012625` Cosmic Flare — **2** cards);
-     - Detach costs (`32999573` Xyz Override, `35394356` Daruma Dropper, `55067058` Number 19: Freezadon, `Zoodiac Gathering` — **4** cards);
-     - Multi-cost / mill replacements (`18319762` Revealer of the Ice Barrier, `29942771` Naturia Camellia).
-  5. **High-frequency trigger/condition headers**: `"If this card is equipped to a monster:"` (**9** stops), `"was activated this turn:"` (**9** stops), `"was Normal or Special Summoned this turn"` (**8** stops), and `"change that Special Summoned monster(s)"` event referent (`359563` Evilswarm Nightmare).
-- **Acceptance**: `npm run check`, `npm test`, `0` ambiguities, `0` cards lost, unit tests in `test/grammar_w2_effects.test.ts`.
-
-### Task 8 — Card Filters: `"they control"`, Spell & Trap Zone Targets & ATK Comparisons (`grammar/cards.ts`)
-- **Exclusive files**: `src/builders/EnglishReader/grammar/cards.ts`, `test/grammar_w2_cards.test.ts`.
-- **Reserved new kind names**: `theyControlPlace`, `szoneAsCardMod`, `atkCompareMod`.
-- **Scope & live PSCT stop targets**:
-  1. `"for each monster they control"` (**5** cards: `2316186` Princess Curran, `20264508` Thunder Short, `24068492` Just Desserts) and `"they control"` place variants.
-  2. Spell & Trap Zone places & Continuous Spell/Trap post-mods: `"in your Spell & Trap Zone"` / `"to your Spell & Trap Zone"` / `"in your Spell & Trap Zone as a Continuous Spell/Trap"` (**12** + **11** + **10** + **8** stops: `8571567` Blackwing - Shamal, `17947697` Maiden of White, `4160316` Centur-Ion Bonds, `3574681` Golden Rule).
-  3. Dynamic ATK/DEF comparisons: `"ATK less than or equal to {v:amount}"` / `"whose ATK is less than or equal to ..."` (**8** stops: `14602126` Xyz Import).
-  4. Remaining compound places (`"or in your GY"` / `"in your hand or GY"` variants missed in Task 1 — **8** stops).
-- **Acceptance**: `npm run check`, `npm test`, `0` ambiguities, `0` cards lost, unit tests in `test/grammar_w2_cards.test.ts`.
-
-### Task 9 — Moves & Costs: Half-LP Costs, Top-or-Bottom Deck Choice, Kewl Tune Cue & `Dinomist Stegosaur` (`grammar/moves.ts`, `grammar/act.ts`, `cardSchema.ts`)
-- **Exclusive files**: `src/builders/EnglishReader/grammar/moves.ts`, `src/builders/EnglishReader/grammar/act.ts`, `rulings/general/fractions-round-up.json`, `test/grammar_w2_moves_act.test.ts`, plus **ONLY** `MoveName` `"ACTIVATE_CARD"` and `Move.deckPlace` JSDoc in `src/lib/cardSchema.ts`.
-- **Reserved new kind names**: `halfLpCost`, `deckPlaceChoice`, `activateCardMove`, `firstTimeMoveRule`.
-- **Scope & live PSCT stop targets**:
-  1. **Ruling & `"pay half your LP"`** (**38** cards: `402416`, `2333466` Gandora-G, `4538826`, `41420027` Solemn Judgment, `8949584` A Hero Lives): add `rulings/general/fractions-round-up.json`, set `PAY_LP` amount `{ divide: [{ lifePoints: "OWN" }, 2], round: "DOWN" }`.
-  2. **Top-or-bottom `deckPlace` (`"DECKTOP", "DECKBOT"`)** (**18** cards: `16387555` **Kewl Tune Cue**, `10406322` Alsei, `10807219` Newbee!): `"place (the rest / it / ...) on the top or bottom of the Deck"` -> `deckPlace: ["DECKTOP", "DECKBOT"]`.
-  3. **`"destroy those monsters"`** (**8** cards — completes **`1580833` Dinomist Stegosaur**, `13744068` Berserk Archfiend, `19406822` Kotodama).
-  4. **Move-level `"the first time ..."`** (**8** cards: `15543940` Tyrant Dino Fusion, `82105704` Purrely Happy Memory, `90788081` Hundred Dragon, `30552375` Grid Rod): `"the first time it / that face-up monster would be destroyed (by battle or card effect) (this turn | until the end of the next turn), it is not destroyed"` inside `GIVE_EFFECT` moves (`noTurnReset: true` when neither `"each turn"` nor `"this turn"`).
-  5. **`"Activate 1 X directly from your Deck"` (`MoveName: "ACTIVATE_CARD"`)** (**6** cards: `7496001` Springans Booty, `22900598` Vampire Takeover).
-  6. **End Phase & multi-effect tails**: `"during the End Phase of this turn"` (**14** stops) and `", then activate 1 of these effects;"` (**9** stops: `1006081` Junk Changer, `34721681` Heavy Forward).
-- **Acceptance**: `npm run check`, `npm test`, `0` ambiguities, `0` cards lost, unit tests in `test/grammar_w2_moves_act.test.ts` including **Kewl Tune Cue** (`16387555`), **Dinomist Stegosaur** (`1580833`), and `pay half your LP`.
-
-### Task 10 — Shared-Limit `"First Time"`, Equip/Field Conditions, Type Additions & Runick Skips (`grammar/rules.ts`)
-- **Exclusive files**: `src/builders/EnglishReader/grammar/rules.ts`, `test/grammar_w2_rules.test.ts`.
-- **Reserved new kind names**: `sharedFirstTimeRule`, `equippedConditionRule`, `alsoAttributeTypeRule`, `handActivateRule`.
-- **Scope & live PSCT stop targets**:
-  1. **Shared-limit `"first time"`** (**2** cards: `39568067` Fateful Adventure, `55610199` Gem-Knight Lady Rose Diamond): `"Once per (opponent's) turn, the first time a(n) X would be destroyed..., it is not destroyed"` -> `INDESTRUCTABLE_COUNT` with `EffectSchema.limit: SOFT`.
-  2. **Conditional / equip rule openers**:
-     - `"While this card is equipped to a monster"` / `"(While) an Equip Card, the equipped monster..."` (**8** stops: `8660395` Ninaruru, `21351206` Infernoble Knight Ogier);
-     - `"As long as this card remains face-up on the field, ..."` (**8** stops: `7489323` Milus Radiant, `8201910` Star Boy);
-     - `"While face-up on the field, this card is also [Attribute / Type]-Monster"` (**10** stops: `11366199` Dark Simorgh, `18859369` Chaos Grepher);
-     - `"this card cannot be destroyed by..."` in rule contexts (**10** stops: `27240101` Kikinagashi Fucho, `30860696` Rocket Warrior).
-  3. **Hand activation & Runick skips**:
-     - `"During your opponent's turn, you can activate X Spell/Trap Cards from your hand"` (**8** stops: `3287359` Magical Musket);
-     - `", but skip your next Battle Phase"` / `"skip your next Battle Phase"` (**8** stops: `20618850` Runick Golden Droplet).
-- **Acceptance**: `npm run check`, `npm test`, `0` ambiguities, `0` cards lost, unit tests in `test/grammar_w2_rules.test.ts`.
+- **Merged follow-ups (coordinator):** effects.ts reads Task 10's `sharedFirstTimeRule` under one `SOFT` limit (`826e6ff4`); "them" in a moment of a battle is both battling monsters, and a resolution's move of this card mentions it, replacing Task 9's `unmentioned` guard (`58346092`, +3: Dinomist Stegosaur, Red-Eyes Black Meteor Dragon, Centur-Ion Gargoyle II); "place X {szoneAsCardMod}" replaces Packbit's own pattern (`6992e19a`, +8). Task 6's ruling gave 60 already-reading Fusion Monsters `substitutes: true`, each matching its script (Artmage Diactorus's expected file updated).
+- **Counts the board had wrong:** "As long as this card remains face-up on the field" is pre-PSCT only; "If this card is equipped to a monster:" isn't a header (the colon forms are "While this card is equipped to a monster:"); Mokey Mokey Adrift has no Gemini reminder; Naturia Camellia already read; Grid Rod's "first time" is an Equip Spell rule (rules.ts), not a move.
+- **Schema decisions needed:**
+  - `CardFilter.states` `ACTIVATED_THIS_TURN` for "if this card was activated this turn:" (**12** stops).
+  - `Replacement.cost` as `MoveName | MoveName[]` (Revealer of the Ice Barrier's "discard, or send … from your hand to the GY").
+  - "Tribute itself" in `COST_REPLACE` is written `card: {among: [CHAIN_LINK_CARD]}`; an `itself: true` field may be clearer.
+  - Fateful Adventure's "a monster … equipped with an Equip Spell": no CardFilter says "equipped with".
+  - Runick's ", but skip your next Battle Phase after activation" (**8**): an activation-time `SKIP_BP` and a "next Battle Phase" duration `until` can't say.
+- **Grammar left open:**
+  - "(even if this card leaves the field)" (**124** stopped cards contain it; only 2 read once it means nothing): an optional, meaningless tail after `cardEffectDuration` or in `resolution`.
+  - moves.ts `moved`: "that Special Summoned monster(s)" (EVENT_CARDS, Evilswarm Nightmare), "this card you control or from your GY" (Prank-Kids Meow-Meow-Mu), "Xyz Material(s) from another Xyz Monster(s) you control" (Zoodiac Gathering), "this equipped card".
+  - "add {moved} to your hand" sets no `player`, so cards taken from the opponent would go to their owner's hand; once it sets `player: "OWN"`, cards.ts can read "from their {placeList}" (+2: Amazoness Chain Master, Spiritual Water Art - Aoi).
+  - "Set X directly from your Y to your Spell & Trap Zone"; "Field Spell" as a card noun (unblocks ACTIVATE_CARD's cards); Rocket Warrior's "During your Battle Phase, …"; move-level "this turn, this card cannot be destroyed".
+  - Pronouns inside an effect a move gives aren't resolved against the outer effect (`finishEffect` with `nested` starts a fresh `References`): fixing it unblocks "destroy/banish it during the End Phase of this turn", most of the **29** End Phase stops.
+  - Optional: `ACTIVATE_CARD` in `LEAVES_GRAVE`, so activating from the GY gets LEAVE_GRAVE (Necrovalley).
+- **For Cheesestrat:**
+  - "Cannot be used as X Material the turn it is X Summoned" uses `summonedBy` + `ARRIVED_THIS_TURN` (spec card 23656668), while Task 7's summon-turn locks use `happened` (a Flip Summoned monster may not have arrived this turn). One mechanism would change 23656668's expected RML.
+  - A card that reads "Once per turn, this card cannot be destroyed" has a per-card count (Dark Resonator's); whether flipping it face-down and back up in one turn gives the count back depends on the writer, and no ruling was found.
+  - Runick Golden Droplet's script skips the Battle Phase on resolution, but the text says "after activation": check Konami's FAQ.
+  - c55428242's script checks both "Trap Hole" and "Hole" archetypes where the text names only "Hole".
 
 ---
 
