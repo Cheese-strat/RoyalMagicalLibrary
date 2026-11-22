@@ -45,11 +45,13 @@ import { CONDITIONS, continuous, FIELD } from "./grammar/shared.js";
 import {
   type AboveDraft,
   aboveMaterials,
-  type AboveSentence,
+  GEMINI_STATUS,
+  type TextSentence,
 } from "./grammar/text.js";
 import { type Part, replaceNames, TextStop } from "./parts.js";
 import {
   BACK_ONE,
+  both,
   type Draft,
   type EquipTo,
   type MoveDraft,
@@ -381,6 +383,11 @@ function readText(
     const finished = twins(draft).map((twin) =>
       finish(part, (context) => finishEffect(twin, context)),
     );
+    // Its text says it cannot be negated: it applies, or resolves, even while this card's effects are negated (ocgcore's
+    // EFFECT_FLAG_CANNOT_DISABLE, for a continuous effect and an activated one alike)
+    if (card.unnegatable.has(draft))
+      for (const effect of finished)
+        effect.flags = [...new Set([...(effect.flags ?? []), "CANNOT_DISABLE"])];
     // A card has one activation: what a second sentence of it does is part of the first, joined in a way this reader
     // doesn't read. Old texts do this ("Tribute 1 "Cyber Dragon". Special Summon 1 "Cyber Barrier Dragon" ..."), and
     // RML doesn't include old texts (Cheesestrat, 2026-11-16)
@@ -619,6 +626,40 @@ const keepsTarget = (draft: Draft): boolean =>
     part.moves.some((move) => move.move === "KEEP_TARGETING"),
   );
 
+/** A continuous effect on the monster this card equips, and on nothing else ("The equipped monster gains 300 ATK"). */
+const onEquipped = (draft: Draft): boolean =>
+  !draft.does &&
+  !!draft.applies?.length &&
+  draft.applies.every(({ to }) => to === "EQUIPPED_MONSTER");
+
+/**
+ * What "it" opening a sentence is: the card the sentence before it was about, or a reason to stop the reading. After an
+ * activation that keeps its target, that target, for as long as this card targets it. After an Equip Spell's "Equip only
+ * to", or a sentence about the monster this card equips ("The equipped monster gains 300 ATK.", or one about "it" there:
+ * Legendary Ebon Steed's "It gains 200 ATK and DEF. If it would be destroyed, ..."), that monster, for as long as this
+ * card equips it, however it was equipped. After an effect that equips this card, what the equip gives the monster lasts
+ * while this card stays, but whether negating this card ends it isn't known.
+ */
+function itAfter(
+  sentences: Sentence[],
+  at: number,
+): "EQUIPPED_MONSTER" | "CARD_IT_TARGETS" | { stop: string } {
+  const before = sentences[at - 1] as TextSentence | undefined;
+  if (before?.aboutIt || before?.itReplaced) return itAfter(sentences, at - 1);
+  if (before?.effects?.some(keepsTarget)) return "CARD_IT_TARGETS";
+  if (before?.effects?.some(equipsThisCard))
+    return holds("what-an-equip-by-effect-gives-the-monster")
+      ? "EQUIPPED_MONSTER"
+      : {
+          stop: 'a sentence about "it" after an effect that equips this card: what the equip gives the monster, and whether negating this card ends it, waits for a ruling',
+        };
+  if (before?.equipTo || (before?.effects?.length && before.effects.every(onEquipped)))
+    return "EQUIPPED_MONSTER";
+  return {
+    stop: 'a sentence about "it" after one that doesn\'t equip this card to a monster, keep targeting one, or say what applies to the monster it equips',
+  };
+}
+
 function assemble(
   parts: Part[],
   read: Sentence[][],
@@ -639,6 +680,8 @@ function assemble(
     only: undefined as Sentence["only"],
     /** The limit of the card's activation, when the activation is the rules' (a Continuous, Field or Equip card's). */
     activationLimit: undefined as Limit | undefined,
+    /** Effects whose text says they cannot be negated (CANNOT_DISABLE, given once they are finished). */
+    unnegatable: new Set<Draft>(),
   };
   // Each count of a limitation is one of the card's counters, in printed order across its parts
   let counter = 0;
@@ -660,7 +703,7 @@ function assemble(
       card.tuner ??= sentence.tuner;
       card.materials ??= sentence.materials;
       card.materialsRequire ??= sentence.materialsRequire;
-      card.substitutes ??= (sentence as AboveSentence).substitutes;
+      card.substitutes ??= (sentence as TextSentence).substitutes;
       card.only ??= sentence.only;
       if (sentence.equipTo) {
         if (card.equipTo)
@@ -671,34 +714,59 @@ function assemble(
           );
         card.equipTo = sentence.equipTo;
       }
-      // "It": the card the sentence before it did something to. After an activation that keeps its target, that target.
-      // After an Equip Spell's "Equip only to", that is the
-      // monster it equips, for as long as it does, however it was equipped. After an effect that equips this card, what
-      // the equip gives the monster lasts while this card stays, but whether negating this card ends it isn't known
-      if (sentence.aboutIt) {
-        const before = sentences[at - 1];
-        // After an activation that keeps its target, "it" is that target, for as long as this card targets it
-        const kept = !!before?.effects?.some(keepsTarget);
-        if (!kept && before?.effects?.some(equipsThisCard)) {
-          if (!holds("what-an-equip-by-effect-gives-the-monster"))
-            throw stopAt(
-              parts,
-              i,
-              'a sentence about "it" after an effect that equips this card: what the equip gives the monster, and whether negating this card ends it, waits for a ruling',
-            );
-        } else if (!kept && !before?.equipTo) {
+      const { cannotBeNegated, geminiReminder, itReplaced } =
+        sentence as TextSentence;
+      // "It": what applies to it, or what replaces its destruction (itAfter)
+      if (sentence.aboutIt || itReplaced) {
+        const to = itAfter(sentences, at);
+        if (typeof to !== "string") throw stopAt(parts, i, to.stop);
+        const draft = sentence.aboutIt
+          ? continuous(
+              sentence.aboutIt.map(({ effect, ...rest }) => ({ effect, to, ...rest })),
+            )
+          : {
+              ...itReplaced!,
+              replaces: {
+                ...itReplaced!.replaces,
+                card: both({ among: [{ who: to }] }, itReplaced!.replaces.card),
+              },
+            };
+        effects.push({ draft, at });
+        card.effects.push({ draft, part: i });
+      }
+      // "This effect cannot be negated": this sentence's own effect, or the one before it
+      if (cannotBeNegated) {
+        const own = sentence.effects ?? [];
+        const before = effects.at(-1);
+        if (!own.length && before?.at !== at - 1)
           throw stopAt(
             parts,
             i,
-            'a sentence about "it" after one that doesn\'t equip this card to a monster or keep targeting one',
+            "words that say the effect before them cannot be negated, with no effect before them",
           );
-        }
-        const to = kept ? "CARD_IT_TARGETS" : "EQUIPPED_MONSTER";
-        const draft = continuous(
-          sentence.aboutIt.map(({ effect, ...rest }) => ({ effect, to, ...rest })),
-        );
-        effects.push({ draft, at });
-        card.effects.push({ draft, part: i });
+        for (const draft of own.length ? own : [before!.draft])
+          card.unnegatable.add(draft);
+      }
+      // "you can Normal Summon it to have it become an Effect Monster": the sentence before it that treats this card as a
+      // Normal Monster stops treating it as one then (aux.EnableDualAttribute's DualNormalCondition)
+      if (geminiReminder) {
+        const before = effects.at(-1);
+        if (
+          before?.at !== at - 1 ||
+          before.draft.kind !== "CONTINUOUS" ||
+          !before.draft.applies?.some(
+            ({ effect, value }) => effect === "ADD_TYPE" && value === "TYPE_NORMAL",
+          )
+        )
+          throw stopAt(
+            parts,
+            i,
+            "a Gemini monster's reminder after a sentence that doesn't treat this card as a Normal Monster",
+          );
+        before.draft.requires = [
+          ...(before.draft.requires ?? []),
+          { not: GEMINI_STATUS },
+        ];
       }
       if (sentence.rider) {
         const before = effects.at(-1);

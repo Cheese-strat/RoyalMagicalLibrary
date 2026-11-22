@@ -139,10 +139,23 @@ export interface Above {
 export interface AboveDraft extends SummonDraft {
   above?: Above;
 }
-/** A sentence that says what the materials line's own Summon is: a Fusion Summon only with the above materials. */
-export interface AboveSentence extends Sentence {
+/**
+ * A sentence of words konamiReader puts together with the sentences around it: what the materials line's own Summon is
+ * (a Fusion Summon only with the above materials: substitutes); that an effect cannot be negated, its own or the one
+ * before it (cannotBeNegated); a Gemini monster's reminder, which ends its Normal Monster treatment once it is an Effect
+ * Monster (geminiReminder); and what replaces "it"'s destruction, a replacement whose card is the one the sentence
+ * before it was about, said with the cause it replaces (itReplaced: its replaces.card is only the cause).
+ */
+export interface TextSentence extends Sentence {
   substitutes?: false;
+  cannotBeNegated?: true;
+  geminiReminder?: true;
+  itReplaced?: Draft & { replaces: { card: CardFilter; count: Count } };
 }
+/** The reminder, alone: the Gemini effects after it are sentences of their own. */
+const GEMINI_REMINDER: TextSentence = { geminiReminder: true };
+/** An Effect Monster by a Gemini monster's Normal Summon on the field (aux.IsDualState). */
+export const GEMINI_STATUS: Condition = thisIs({ states: ["GEMINI_STATUS"] });
 /**
  * The materials of a procedure made of the above cards: the line's, in the places it takes them from. Its player
  * reveals its own monsters as it uses them, so those can be face-down; the opponent's show nothing face-down (located,
@@ -293,11 +306,69 @@ export const TEXT: Grammar = {
             ]
           : undefined,
     ],
+    // A Gemini monster's effects as an Effect Monster: everything after its reminder, each bullet one or more sentences,
+    // which only apply once it is Normal Summoned on the field (aux.IsDualState)
+    [
+      "{g:geminiReminder} {b:●text}",
+      ({ b }): Sentence[] => [
+        GEMINI_REMINDER,
+        ...(b as Sentence[][]).flat().map(
+          (s): Sentence =>
+            s.effects
+              ? {
+                  ...s,
+                  effects: s.effects.map((e) => ({
+                    ...e,
+                    requires: [GEMINI_STATUS, ...(e.requires ?? [])],
+                  })),
+                }
+              : s,
+        ),
+      ],
+    ],
   ],
   sentence: [
     ["{e:effect}", ({ e }): Sentence => ({ effects: [e] })],
     ["{l:limitation}", ({ l }): Sentence => ({ limitation: l })],
     ["{r:rider}", ({ r }): Sentence => ({ rider: r })],
+    // Its effect applies even while this card's effects are negated (CANNOT_DISABLE): the effect before it, or this
+    // sentence's own ("You cannot Pendulum Summon, except LIGHT monsters (this effect cannot be negated).")
+    [
+      "{r:cannotBeNegatedRider} .",
+      (): TextSentence => ({ cannotBeNegated: true }),
+    ],
+    [
+      "{a:applied} ( {r:cannotBeNegatedRider} ) .",
+      ({ a }): TextSentence => ({
+        effects: [continuous(a)],
+        cannotBeNegated: true,
+      }),
+    ],
+    // "it" is the card the sentence before it was about: the monster this card equips (konamiReader). Like the other
+    // replacements of a destruction (effects.ts), what it does instead happens as the destruction would, without a chain,
+    // and only "you can" makes it a choice
+    ...[
+      ["{d:equipFollowup} , you can {r:resolution} instead .", true],
+      ["{d:equipFollowup} , {r:resolution} instead .", false],
+    ].map(
+      ([words, optional]): Pattern => [
+        words as string,
+        ({ d, r }): TextSentence => ({
+          itReplaced: {
+            kind: "AUTO",
+            events: ["DESTROY_REPLACE"],
+            eventOf: "ANY",
+            replaces: {
+              card: d,
+              count: holds("a-replacement-replaces-every-destruction-it-names")
+                ? "ALL"
+                : one,
+            },
+            does: optional ? [{ ...r[0], optional: true }, ...r.slice(1)] : r,
+          },
+        }),
+      ],
+    ),
     [
       "( This card is always treated as {a:article} {x:archetypes} card . )",
       ({ x }): Sentence => ({ treatedAs: x }),
@@ -631,6 +702,26 @@ export const TEXT: Grammar = {
         ],
       }),
     ],
+  ],
+
+  cannotBeNegatedRider: [["This effect cannot be negated", () => true]],
+  /**
+   * A Gemini monster's reminder of what the rules give every Gemini monster: once it is Normal Summoned on the field, it is
+   * an Effect Monster with the effects after it. Older texts say "face-up" for "a Normal Monster".
+   */
+  geminiReminder: ["a Normal Monster", "face-up"].flatMap((is) =>
+    ["this effect", "these effects"].map(
+      (effects): Pattern => [
+        `While this card is ${is} on the field , you can Normal Summon it to have it become an Effect Monster with ${effects} .`,
+        () => true,
+      ],
+    ),
+  ),
+  /** "If it would be destroyed", and why: the destruction a replacement of "it"'s replaces, as a filter of its cause. */
+  equipFollowup: [
+    ["If it would be destroyed", (): CardFilter => ({})],
+    ["If it would be destroyed by battle", (): CardFilter => ({ reasons: ["BATTLE"] })],
+    ["If it would be destroyed by {c:destructionCause}", ({ c }): CardFilter => c.card],
   ],
 
   // ---- how the card is Summoned ----
@@ -1161,18 +1252,42 @@ export const TEXT: Grammar = {
   /**
    * "A Fusion Summon of this card can only be done with the above Fusion Materials": no Fusion Substitute stands in for
    * one (Konami's FAQ of these cards: no effect, and "King of the Swamp" and the like can't be used), so its materials
-   * line's Fusion Summon has no substitutes (konamiReader).
+   * line's Fusion Summon has no substitutes (konamiReader). So does "Must (first) be Fusion Summoned with the above Fusion
+   * Materials" (Q&A 14263: Gem-Knight Lady Lapis Lazuli can't be Fusion Summoned with "King of the Swamp"), which is a
+   * Summoning condition as well, as "Must (first) be Fusion Summoned" alone is.
    */
   materialRestrictionAbove: [
-    "materials",
-    "Fusion Materials",
-    "Fusion Material Monsters",
-  ].map(
-    (words): Pattern => [
-      `A Fusion Summon of this card can only be done with the above ${words} .`,
-      (): AboveSentence => ({ substitutes: false }),
+    ...["this card", "this monster"].flatMap((card) =>
+      ["done", "conducted"].flatMap((done) =>
+        ["materials", "Fusion Materials", "Fusion Material Monsters"].map(
+          (words): Pattern => [
+            `A Fusion Summon of ${card} can only be ${done} with the above ${words} .`,
+            (): TextSentence => ({ substitutes: false }),
+          ],
+        ),
+      ),
+    ),
+    [
+      "Must first be Fusion Summoned with the above Fusion Materials .",
+      (): TextSentence => ({
+        rules: { mustBeProperlySummoned: true },
+        substitutes: false,
+      }),
     ],
-  ),
+    ...[
+      "Must be Fusion Summoned with the above Fusion Materials .",
+      "Must be Fusion Summoned with the above Fusion Materials and cannot be Special Summoned by other ways .",
+    ].map(
+      (words): Pattern => [
+        words,
+        (): TextSentence => ({
+          effects: [summonCondition([{ summonType: ["FUSION"] }])],
+          rules: { mustBeProperlySummoned: true },
+          substitutes: false,
+        }),
+      ],
+    ),
+  ],
 
   // ---- materials ----
   /** A materials line: its materials, and what they must be together. */
