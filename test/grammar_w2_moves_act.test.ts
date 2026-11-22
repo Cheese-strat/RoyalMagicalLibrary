@@ -99,13 +99,15 @@ test('"on (either) the top or bottom of the Deck" is a choice of DECKTOP or DECK
   ]);
 });
 
-test('Dinomist Stegosaur\'s "destroy those monsters" reads as "them", which a moment of a battle doesn\'t give yet', () => {
+test('Dinomist Stegosaur\'s "destroy those monsters" destroys both battling monsters, as "them" in a moment of a battle', () => {
   assert.deepEqual(read("destroy those monsters"), [{ move: "DESTROY", cards: { ref: "?back" } }]);
-  // finish.ts gives a moment of a battle nothing for "them" to mean: the card stops there, past its words, until
-  // "them" means both battling monsters (Task 9's report)
-  const stop = stopOf(1580833);
-  assert.equal(stop.parts[stop.part].label, "monster effect");
-  assert.match(stop.reason, /refers back to cards \(\?back\), with none before it/);
+  // Its first effect is a replacement ("destroy this card instead"); the second is the battle's trigger
+  const battled = effects(1580833).find((effect) => effect.event === "BATTLED")!;
+  assert.deepEqual(moves(battled)[0][0], {
+    ...moves(battled)[0][0],
+    move: "DESTROY",
+    cards: { cards: [{ who: "ATTACKER" }, { who: "ATTACK_TARGET" }] },
+  });
 });
 
 test('"If you do, the first time that face-up monster ... would be destroyed ..., it is not destroyed" gives it INDESTRUCTABLE_COUNT, never given back', () => {
@@ -189,9 +191,12 @@ test('"target X, then activate 1 of these effects" targets first, then chooses a
   ]);
 });
 
-test('"its" after a move of this card stops, until finish.ts counts that move as a mention', () => {
+test('"its" after a resolution\'s move of this card is this card, not a card its cost moved', () => {
   // Red-Eyes Black Meteor Dragon: "You can send 1 Level 5 or higher Normal Monster ... to the GY; Special Summon this card
-  // from your hand, then increase its Level by 1": "its" would mean the sent monster
-  const stop = stopOf(27657173);
-  assert.equal(stop.parts[stop.part].label, "monster effect");
+  // from your hand, then increase its Level by 1"
+  const level = effects(27657173)
+    .flatMap(moves)
+    .flat()
+    .find((move) => move.move === "GIVE_EFFECT");
+  assert.deepEqual(level?.cards, { who: "THIS_CARD" });
 });

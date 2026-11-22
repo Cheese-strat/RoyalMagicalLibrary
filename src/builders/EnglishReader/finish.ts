@@ -723,10 +723,11 @@ class References {
       last && "ref" in last && (last.ref as { who?: string }).who === "THIS_CARD";
     // A moment of a battle mentions two monsters, so "it" could be either: only "that monster", of this card's own
     // battle, is the monster it battles ("After damage calculation, when this card battles an opponent's monster: You can
-    // banish that monster")
+    // banish that monster"), and "them" is both (Dinomist Stegosaur's "destroy those monsters": its script destroys the
+    // attacker and the attack target)
     const battle = !!event && BATTLE_MOMENTS.has(event);
     this.state = {
-      last: battle ? undefined : last,
+      last: battle ? { ref: { cards: [{ who: "ATTACKER" }, { who: "ATTACK_TARGET" }] } } : last,
       lastMonster: battle
         ? eventOf === "SELF"
           ? { ref: { who: "BATTLE_TARGET" } }
@@ -966,7 +967,13 @@ class References {
         optional: part.optional,
         mode: part.mode,
         requires: this.resolve(part.requires),
-        moves: part.moves.map((move) => this.move(move)),
+        // A resolution's move of this card mentions it, so a later "it" or "its" is this card ("Special Summon this card
+        // from your hand, then increase its Level by 1"); a cost's doesn't (a discard of it isn't what "that card" means)
+        moves: part.moves.map((move) => {
+          const out = this.move(move);
+          if ((out.cards as { who?: string } | undefined)?.who === "THIS_CARD") this.say({ ref: out.cards! });
+          return out;
+        }),
       };
       if (part.mode !== undefined) modes.set(part.mode, this.state);
       return out;

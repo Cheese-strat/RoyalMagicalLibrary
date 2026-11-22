@@ -101,23 +101,6 @@ function atEndPhase(moves: MoveDraft[]): Clause | undefined {
     optional: false,
   };
 }
-/**
- * A resolution's parts, unless "it", "its", "that card" or "them" come after a move of this card ("Special Summon this
- * card from your hand, then increase its Level by 1"): they mean this card, but finish.ts's References counts no move of
- * this card as a mention (a cost's discard of it isn't what a later "that card" means), so they would mean a card
- * mentioned before. "That monster" after one can't mean this card ("Special Summon this card, and if you do, attach that
- * monster to this card"), so reads.
- */
-function unmentioned(parts: PartDraft[]): PartDraft[] | undefined {
-  const moves = parts.flatMap((part) => part.moves);
-  const self = moves.findIndex(
-    (move) => (move.cards as { who?: string } | undefined)?.who === "THIS_CARD",
-  );
-  return self >= 0 &&
-    moves.slice(self + 1).some((move) => /"\?back(-one)?"/.test(JSON.stringify(move)))
-    ? undefined
-    : parts;
-}
 const END_PHASE_CLAUSES: Pattern[] = [
   "{m:moves} during the End Phase of this turn",
   "during the End Phase of this turn , {m:moves}",
@@ -599,8 +582,8 @@ export const ACT: Grammar = {
 
   // ---- resolutions: parts, joined ----
   resolution: [
-    ["{c:firstClause}", ({ c }) => unmentioned(partsOf(c))],
-    ["{c:firstClause} {l:links}", ({ c, l }) => unmentioned([...partsOf(c), ...l])],
+    ["{c:firstClause}", ({ c }) => partsOf(c)],
+    ["{c:firstClause} {l:links}", ({ c, l }) => [...partsOf(c), ...l]],
   ],
   links: [
     [
