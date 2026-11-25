@@ -4,11 +4,13 @@
  */
 export class Constants {
   private readonly entries: (readonly [string, number])[];
+  private readonly defined: Set<string>;
 
   constructor(constantLua: string) {
     this.entries = [...constantLua.matchAll(/^([A-Z_0-9]+)\s*=\s*(0x[0-9a-fA-F]+|\d+)/gm)].map(
       ([, name, value]) => [name, Number(value)] as const,
     );
+    this.defined = new Set([...constantLua.matchAll(/^([A-Z_0-9]+)\s*=/gm)].map(([, name]) => name));
   }
 
   /** The value of an expression of names and numbers joined by + or |, e.g. "LOCATION_DECK+LOCATION_EXTRA"; unknown names count 0. */
@@ -28,7 +30,7 @@ export class Constants {
 
   /** Whether constant.lua defines this name (with its prefix). */
   has(name: string) {
-    return this.entries.some(([n]) => n === name);
+    return this.defined.has(name);
   }
 
   /** The full name constant.lua gives this value under the prefix, e.g. ("RACE_", 0x200) → "RACE_WINGEDBEAST"; undefined when none does. */

@@ -169,6 +169,7 @@ function status(card: CardBuild): string {
   if (!complete(card)) return red(`STOPPED at ${card.stop?.stage ?? "the reader"}`);
   const words = [green("READ")];
   if (card.ygopro !== undefined) words.push(card.ygopro === null ? "NO_SCRIPT" : "WRITTEN");
+  else words.push(red("UNWRITTEN"));
   if (card.check) words.push(card.check.status === "MATCHES" ? green("MATCHES") : red(card.check.status));
   return words.join(" ");
 }
@@ -218,8 +219,17 @@ function report(codes: number[], listEach: boolean) {
     const what = card.error ? `the reader threw: ${card.error}` : stop && `${stop.stage}: ${stop.reason}`;
     if (what) counts.set(what, (counts.get(what) ?? 0) + 1);
   }
+  top("What stops the most cards reading:", counts);
+  // What stops the most cards that read completely being written: each reason once for each card it stops
+  const writing = new Map<string, number>();
+  for (const card of cards) for (const what of card.unwritten ?? []) writing.set(what, (writing.get(what) ?? 0) + 1);
+  top("What stops the most cards writing:", writing);
+}
+
+/** The 20 reasons that stop the most cards, under a title; nothing when none do. */
+function top(title: string, counts: Map<string, number>) {
   if (!counts.size) return;
-  console.log("\nWhat stops the most cards reading:");
+  console.log(`\n${title}`);
   for (const [what, n] of [...counts].sort((a, b) => b[1] - a[1]).slice(0, 20)) console.log(`  ${String(n).padStart(6)}  ${what}`);
 }
 
@@ -258,6 +268,7 @@ function inspect(codes: number[]) {
       card.rml.ruled.map((tag) => `${tag.path} ← ${tag.rulings.join(", ")}`).join("\n"),
     );
   if (card.rml) section("RML", JSON.stringify(card.rml, null, 1));
+  if (card.unwritten) section("Not written, because", card.unwritten.join("\n"));
   if (card.ygopro !== undefined) section("Our YGOPro script", card.ygopro ?? "(none: the card needs no script)");
   const theirs = library.script(`c${code}.lua`);
   section(`MyCard's script (${values.scripts}/c${code}.lua)`, theirs || "(none)");

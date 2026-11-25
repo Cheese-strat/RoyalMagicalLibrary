@@ -7,7 +7,7 @@ import {
 } from "./builders/EnglishReader/konamiReader.js";
 import { TextStop } from "./builders/EnglishReader/parts.js";
 import {
-  ygoproWriter,
+  writeYgopro,
   type Written,
 } from "./builders/scriptWriters/YGOPRO/ygoproWriter.js";
 import { checkScript, type Check } from "./check.js";
@@ -34,6 +34,8 @@ export interface CardBuild {
   error?: string;
   /** The script written from rml, when its text is read completely: null when the card needs none. */
   ygopro?: Written;
+  /** Why the script isn't written, when the text is read completely but something in it can't be written yet. */
+  unwritten?: string[];
   /** Our script against MyCard's, when it is written and the check is asked for (it runs the engine). */
   check?: Check;
 }
@@ -64,7 +66,9 @@ export function buildCard(
     else build.error = error instanceof Error ? error.message : String(error);
     return build;
   }
-  build.ygopro = ygoproWriter(build.rml!, code);
+  const written = writeYgopro(build.rml!, { constants: library.constants });
+  if (written.unwritten.length) build.unwritten = written.unwritten;
+  else build.ygopro = written.script;
   if (options.check && build.ygopro !== undefined)
     build.check = checkScript(library, code, build.ygopro);
   return build;
@@ -74,9 +78,17 @@ let version: string | undefined;
 
 /** RML's commit, with "+changes" when its code has changes not committed: which reader built a card. */
 export function readerVersion(): string {
+  if (version) return version;
   const git = (args: string) =>
-    execSync(`git ${args}`, { cwd: dirname(fileURLToPath(import.meta.url)) })
+    execSync(`git ${args}`, {
+      cwd: dirname(fileURLToPath(import.meta.url)),
+      stdio: ["ignore", "pipe", "ignore"],
+    })
       .toString()
       .trim();
-  return (version ??= `${git("rev-parse --short HEAD")}${git("status --porcelain -- .") ? "+changes" : ""}`);
+  try {
+    return (version = `${git("rev-parse --short HEAD")}${git("status --porcelain -- .") ? "+changes" : ""}`);
+  } catch {
+    return (version = "worktree+changes");
+  }
 }
