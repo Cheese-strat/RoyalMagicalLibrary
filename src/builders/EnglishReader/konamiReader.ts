@@ -12,9 +12,11 @@ import type {
   ExtraMaterials,
   Limit,
   LinkMarker,
+  Listed,
   Material,
   MonsterAbility,
   MonsterFrame,
+  Move,
   Printed,
   SpellType,
   SummonMethod,
@@ -48,7 +50,7 @@ import {
   GEMINI_STATUS,
   type TextSentence,
 } from "./grammar/text.js";
-import { type Part, replaceNames, TextStop } from "./parts.js";
+import { type Part, replaceCounters, replaceNames, TextStop } from "./parts.js";
 import {
   BACK_ONE,
   both,
@@ -242,7 +244,7 @@ function readText(
         replaced.length,
         replaced.reason,
       );
-    part.replaced = replaced.text;
+    part.replaced = replaceCounters(library, code, replaced.text);
   }
   const read = parts.map((part, i): Sentence[] => {
     if (part.flavor) return [];
@@ -376,6 +378,7 @@ function readText(
     finish(0, (context) =>
       equipSpell(card.equipTo, card.activationLimit, context),
     ).forEach(addGivenEffect);
+  const counters = countersOf(library, parts);
   // A card has one activation, and these cards' is the rules', unless the text says what it does
   let activations =
     (stays && !activated) || context.subType === "EQUIP" ? 1 : 0;
@@ -398,10 +401,12 @@ function readText(
         "a second sentence that is the card's activation: how it joins the first isn't read",
       );
     effects.push(...finished);
+    counters.read(finished, part);
     const shortcut = nonTunerShortcut(draft, summons[0]);
     if (shortcut) warnings.push({ part: parts[part].label, reason: shortcut });
   }
 
+  Object.assign(rules, counters.rules());
   printed.archetypes = archetypesOf(library, name, card.treatedAs);
   const setcodes = setcodeDifference(library, code, printed.archetypes);
   if (setcodes) warnings.push({ reason: setcodes });
@@ -504,6 +509,57 @@ const finds = (value: unknown, test: (value: object) => boolean): boolean =>
   !!value &&
   typeof value === "object" &&
   (test(value) || Object.values(value).some((item) => finds(item, test)));
+
+/**
+ * What a card's text says of counters, for its rules: the counters it names (listed.countersMentioned, which "a card
+ * that mentions "Spell Counter"" looks for) and those its effects place (listed.countersPlaced: "a card that has an
+ * effect that places A-Counter(s)"); the counters it places on itself, which it can hold (counters), but for a counter
+ * any card can hold (strings.conf's codes with COUNTER_WITHOUT_PERMIT, as the A-Counter's 0x100e); and the most it can
+ * hold, printed after a placement on itself ("(max. 3)"), taken out of the move into counterLimits.
+ */
+function countersOf(library: Library, parts: Part[]) {
+  const withoutPermit = library.constants.value("COUNTER_WITHOUT_PERMIT");
+  const mentioned = new Set<number>();
+  for (const part of parts)
+    for (const [, hex] of (part.replaced ?? "").matchAll(/\{counter#(0x[0-9a-f]+)\}/g)) mentioned.add(parseInt(hex, 16));
+  const placed = new Set<number>();
+  const held = new Set<number>();
+  const limits = new Map<number, number>();
+  return {
+    read(effects: EffectSchema[], part: number) {
+      const visit = (value: unknown) => {
+        if (!value || typeof value !== "object") return;
+        const move = value as Move & { counterMax?: number };
+        if (move.move === "ADD_COUNTER" && move.counter) {
+          const counter = parseInt(move.counter, 16);
+          placed.add(counter);
+          const self = (move.cards as { who?: string } | undefined)?.who === "THIS_CARD";
+          if (self && !(counter & withoutPermit)) held.add(counter);
+          if (move.counterMax !== undefined) {
+            if (!self) throw stopAt(parts, part, "the most counters a card other than this one can hold");
+            if ((limits.get(counter) ?? move.counterMax) !== move.counterMax)
+              throw stopAt(parts, part, "two different limits on the counters of one kind this card can hold");
+            limits.set(counter, move.counterMax);
+            delete move.counterMax;
+          }
+        }
+        Object.values(value).forEach(visit);
+      };
+      visit(effects);
+    },
+    rules(): Partial<CardRules> {
+      const sorted = (codes: Set<number>) => [...codes].sort((a, b) => a - b);
+      const listed: Listed = {};
+      if (placed.size) listed.countersPlaced = sorted(placed);
+      if (mentioned.size) listed.countersMentioned = sorted(mentioned);
+      return {
+        ...(held.size ? { counters: sorted(held) } : {}),
+        ...(limits.size ? { counterLimits: [...limits].sort(([a], [b]) => a - b).map(([counter, max]) => ({ counter, max })) } : {}),
+        ...(Object.keys(listed).length ? { listed } : {}),
+      };
+    },
+  };
+}
 
 /**
  * Where a Token's stats as its text prints them aren't its database row's, for a person to decide which is wrong. The

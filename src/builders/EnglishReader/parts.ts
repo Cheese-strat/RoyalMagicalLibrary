@@ -1,5 +1,6 @@
 /**
- * A card's text in parts, the names stage that replaces each quoted name with the codes it could be, and the stop that
+ * A card's text in parts, the names stage that replaces each quoted name with the codes it could be (and each counter's
+ * name with its code), and the stop that
  * ends a reading at the first part a stage can't read (Cheesestrat's design).
  */
 import type { Library } from "../../lib/library.js";
@@ -91,3 +92,38 @@ const token = ({ cards, archetypes }: Named) =>
     ...archetypes.map((a) => `a#0x${a.toString(16)}`),
   ].join("|") +
   "}";
+
+/**
+ * Card text with each counter's name replaced by its code ({counter#0x1}), singular or plural ("Spell Counter(s)"), so
+ * the sentence reader reads a counter as one word. Counter names aren't quoted ("place 1 Spell Counter on this card"):
+ * a name strings.conf has, and that no other counter has (D Counter is two), is one wherever it is printed. A card
+ * whose counters have no name of their own (strings.conf's "Counter(Ursarctic Radiation)") calls them "counter(s)".
+ * A name that isn't a counter's stays words, for the sentence reader to stop at.
+ */
+export function replaceCounters(
+  library: Pick<Library, "counters" | "counterCode" | "cardName">,
+  code: number,
+  text: string,
+): string {
+  const byName = new Map<string, number>();
+  for (const name of library.counters().values()) {
+    const counter = library.counterCode(name);
+    if (counter !== null && !name.startsWith("Counter")) byName.set(name, counter);
+  }
+  const own = [...library.counters()].find(([, name]) =>
+    [`Counter(${library.cardName(code)})`, `Counter (${library.cardName(code)})`].includes(name),
+  )?.[0];
+  // The longest first, so "Hyper-Venom Counter" isn't read as "Venom Counter"
+  const names = [...byName.keys()].sort((a, b) => b.length - a.length);
+  const escape = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(
+    `(?<![\\w'-])(?:(${names.map(escape).join("|")})${own === undefined ? "" : "|(counter)"})(?:s|\\(s\\))?(?![\\w-])`,
+    "g",
+  );
+  return text.replace(pattern, (_, name: string | undefined) =>
+    counterToken(name === undefined ? own! : byName.get(name)!),
+  );
+}
+
+/** A counter's code as the names stage writes it. */
+export const counterToken = (counter: number) => `{counter#0x${counter.toString(16)}}`;

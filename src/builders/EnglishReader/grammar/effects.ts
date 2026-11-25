@@ -217,7 +217,11 @@ function happen(subject: Subject, happening: Happening): Fragment | undefined {
         ? { wasController: subject.side, wasIn: ["ONFIELD"] }
         : { controller: subject.side }
       : {};
-    const own = each.monsters ? withoutMonster(subject.card) : subject.card;
+    const named = each.monsters ? withoutMonster(subject.card) : subject.card;
+    // A monster flipped face-up was in the position its words give before it was flipped ("Each time a face-down Defense
+    // Position monster is flipped face-up"): it is face-up once the event has happened
+    const { positions, ...unpositioned } = named;
+    const own = each.event === "FLIP" && positions ? { ...unpositioned, wasPositions: positions } : named;
     const card = fieldOf(
       both(both(own, field), each.card ?? {}),
       subject.monster,
@@ -429,9 +433,6 @@ const isBattler = (who: "ATTACKER" | "ATTACK_TARGET", monster: Battler): Conditi
 const involving = (monster: Battler): Condition => ({
   any: (["ATTACKER", "ATTACK_TARGET"] as const).map((who) => isBattler(who, monster)),
 });
-/** What a player can't activate: a Spell's or Trap's activation as a card, or a monster's effect. */
-const CARD_ACTIVATION: Condition = { effect: { effectTypes: ["ACTIVATE"] } };
-const MONSTER_EFFECT: Condition = { effect: { types: ["MONSTER"] } };
 /** A monster of its player's is attacking ("If this card attacks", "If your "Prank-Kids" monster attacks"). */
 const attacking = (s: Subject): Condition | undefined => {
   const monster = s.side === "OPPONENT" ? undefined : inBattleAs(s);
@@ -442,19 +443,23 @@ const attacking = (s: Subject): Condition | undefined => {
 type CostReplaced = Omit<Extract<Replacement, { cost: unknown }>, "count">;
 /**
  * The costs a replacement replaces, as printed after "would", with what they pay: "discard" (a card from the hand,
- * which says nothing more), "Tribute a monster(s)", "banish a card(s) from your hand".
+ * which says nothing more), "discard, or send a card(s) from your hand to the GY" (Revealer of the Ice Barrier),
+ * "Tribute a monster(s)", "banish a card(s) from your hand".
  */
-const COST_MOVES = [
+const COST_MOVES: readonly [string, MoveName | MoveName[], boolean?][] = [
   ["discard", "DISCARD"],
+  ["discard , or send {p:quantifiedCards} ( s ) from your hand to the GY ,", ["DISCARD", "TO_GRAVE"], true],
+  ["discard , or send {p:quantifiedCards} ( s ) from your hand to the GY", ["DISCARD", "TO_GRAVE"], true],
   ["Tribute {p:quantifiedCards}", "TRIBUTE"],
   ["Tribute {p:quantifiedCards} ( s )", "TRIBUTE"],
-  ["banish {p:quantifiedCards} ( s ) from your hand", "BANISH"],
-] as const;
+  ["banish {p:quantifiedCards} ( s ) from your hand", "BANISH", true],
+];
 /** A replaced cost, of the cards it would pay ("a monster(s)": any one or more of them), for an activation. */
 function costOf(
-  cost: MoveName,
+  cost: MoveName | MoveName[],
   { p }: { p?: Some },
   forEffect: CostReplaced["forEffect"],
+  fromHand = false,
 ): CostReplaced | undefined {
   const paid = p && oneOf(p);
   if (p && !paid) return undefined;
@@ -462,7 +467,7 @@ function costOf(
     paid &&
     (cost === "TRIBUTE"
       ? withoutMonster(paid.card)
-      : cost === "BANISH"
+      : fromHand
         ? { ...paid.card, places: ["HAND" as const] }
         : paid.card);
   return { cost, ...(card && Object.keys(card).length ? { card } : {}), forEffect };
@@ -541,6 +546,31 @@ const opensWithPronoun = (act: Fragment): boolean =>
     (act.does?.[0]?.moves?.[0]?.cards as { ref?: string } | undefined)?.ref,
   ).startsWith("?back");
 
+/**
+ * The end of the Battle Phase, if this card battled in it: it reached damage calculation this turn, as attacker or
+ * attacked, a direct attack included (Cheesestrat, 2026-11-24: a direct attack has damage calculation), which is
+ * EVENT_BATTLED's, raised after damage calculation. Not the scripts' GetBattledGroupCount, which counts only the
+ * monsters it battled. Only after "At the end of the Battle Phase": "If this card battled, at the end of the Damage
+ * Step" is that battle's (BATTLE_MOMENTS).
+ */
+const BATTLED_THIS_BATTLE_PHASE: Fragment = {
+  events: ["PHASE_BATTLE"],
+  eventOf: "ANY",
+  requires: [{ contains: { group: { happened: { events: ["BATTLED"] } }, card: THIS } }],
+};
+
+/**
+ * A resolution that only places counters, as an effect that makes no chain link places them (ruling:
+ * placing-counters-each-time-makes-no-chain-link), with the most the card can hold when the text prints it after them
+ * ("(max. 3)"); undefined for any other resolution, or while the ruling waits.
+ */
+function placing(does: PartDraft[], max?: number): PartDraft[] | undefined {
+  if (!holds("placing-counters-each-time-makes-no-chain-link")) return undefined;
+  if (!does.every((part) => part.moves.every((move) => move.move === "ADD_COUNTER"))) return undefined;
+  if (max === undefined) return does;
+  return does.map((part) => ({ ...part, moves: part.moves.map((move) => ({ ...move, counterMax: max })) }));
+}
+
 export const EFFECTS: Grammar = {
   // ---- effects ----
   effect: [
@@ -564,6 +594,11 @@ export const EFFECTS: Grammar = {
       "During your Main Phase , {a:applied} .",
       ({ a }): Draft =>
         continuous(a, requires({ turn: "OWN" }, MAIN_PHASE)),
+    ],
+    [
+      "During your Battle Phase , {a:applied} .",
+      ({ a }): Draft =>
+        continuous(a, requires({ turn: "OWN" }, BATTLE_PHASE)),
     ],
     // While this card is used as a Fusion Material, it is treated as a card of another name too (EFFECT_ADD_FUSION_CODE)
     [
@@ -616,6 +651,12 @@ export const EFFECTS: Grammar = {
         ({ e, r }): Draft => ({ ...e, kind: "AUTO", does: r }),
       ],
     ),
+    // The end of the Battle Phase with no colon, as "If" with no colon: without a chain (Mythical Beast Cerberus's "At the
+    // end of the Battle Phase, if this card battled, remove all Spell Counters on it")
+    [
+      "At the end of the Battle Phase , if this card battled , {r:resolution} .",
+      ({ r }): Draft => ({ ...BATTLED_THIS_BATTLE_PHASE, kind: "AUTO", does: r }),
+    ],
     // "When", with no colon: as it happens, without a chain, as Konami's texts write what a Continuous Trap that keeps a
     // target does when it or that target leaves (Call of the Haunted's "When this card leaves the field, destroy that
     // target. When that target is destroyed, destroy this card."). Old texts write a trigger this way too ("When this card
@@ -736,6 +777,29 @@ export const EFFECTS: Grammar = {
       "Each time {e:event} , immediately {r:resolution} .",
       ({ e, r }): Draft => ({ ...e, kind: "AUTO", does: r }),
     ],
+    // Counters placed every time it does make no chain link (ruling: placing-counters-each-time-makes-no-chain-link): as it
+    // happens, or as the chain link it is an activation of resolves ("Each time a Spell Card is activated, place 1 Spell
+    // Counter on this card when that Spell resolves (max. 3)")
+    ...["", " ( max . {k:number} )"].flatMap((max): Pattern[] => [
+      [
+        `Each time {e:event} , {r:resolution}${max} .`,
+        ({ e, r, k }): Draft | undefined => {
+          const does = placing(r, k);
+          return does && { ...e, kind: "AUTO", does };
+        },
+      ],
+      ...["Spell", "Spell Card", "effect"].map(
+        (activated): Pattern => [
+          `Each time {e:event} , {r:resolution} when that ${activated} resolves${max} .`,
+          ({ e, r, k }): Draft | undefined => {
+            const does = placing(r, k);
+            return does && e.events?.join() === "CHAINING"
+              ? { ...e, events: ["CHAIN_SOLVED"], kind: "AUTO", does }
+              : undefined;
+          },
+        ],
+      ),
+    ]),
     // What its player must do, when the clauses before it say
     [
       "{w:headerClauses} , you must {r:resolution} .",
@@ -929,6 +993,7 @@ export const EFFECTS: Grammar = {
     ["while {e:equippedHeader}", ({ e }): Fragment => e],
     ["During {t:phaseOrTurn}", ({ t }): Fragment => t],
     ["At {m:battleStepPoint}", ({ m }): Fragment => m],
+    ["At the end of the Battle Phase , if this card battled", (): Fragment => BATTLED_THIS_BATTLE_PHASE],
     ["Once per turn", (): Fragment => ({ limit: SOFT })],
     // Of an effect applied for a turn: once in that turn
     ["Once", (): Fragment => ({ limit: SOFT })],
@@ -1093,29 +1158,15 @@ export const EFFECTS: Grammar = {
   summonedThisTurnLock: ["the turn it is {h:happenings}", "the turn this card is {h:happenings}"].map(
     (words): Pattern => [words, ({ h }) => summonedThisTurn(h)],
   ),
-  /**
-   * What the opponent can't activate while a monster battles: anything, or a Spell's or Trap's activation as a card
-   * ("Spell/Trap Cards", the scripts' re:IsHasType(EFFECT_TYPE_ACTIVATE)), as `activatedKind` reads one.
-   */
-  battleNoMomentRule: (
+  /** What the opponent can't activate while a monster battles (rules.ts `lockedActivations`). */
+  battleNoMomentRule: [
     [
-      ["cards or effects", []],
-      ...["Spell / Trap Cards", "any Spell / Trap Cards", "any Spell / Trap", "any Spell or Trap Cards"].map(
-        (words): [string, Condition[]] => [words, [CARD_ACTIVATION]],
-      ),
-      ["Spell Cards", [{ effect: { effectTypes: ["ACTIVATE"], types: ["SPELL"] } }]],
-      ["Trap Cards", [{ effect: { effectTypes: ["ACTIVATE"], types: ["TRAP"] } }]],
-      ["monster effects", [MONSTER_EFFECT]],
-      ["Spell / Trap Cards and monster effects", [{ any: [CARD_ACTIVATION, MONSTER_EFFECT] }]],
-    ] as [string, Condition[]][]
-  ).map(
-    ([words, requires]): Pattern => [
-      `your opponent cannot activate ${words} until the end of the Damage Step`,
-      (): Applied[] => [
-        { effect: "CANNOT_ACTIVATE", to: { players: "OPPONENT" }, ...(requires.length ? { requires } : {}) },
+      "your opponent cannot activate {a:lockedActivations} until the end of the Damage Step",
+      ({ a }: { a: Condition[] }): Applied[] => [
+        { effect: "CANNOT_ACTIVATE", to: { players: "OPPONENT" }, ...(a.length ? { requires: a } : {}) },
       ],
     ],
-  ),
+  ],
   /** What an event needs as well, written right after it. */
   eventSuffixes: [
     ["{x:eventSuffix}", ({ x }) => x],
@@ -1237,6 +1288,10 @@ export const EFFECTS: Grammar = {
     [
       "this card on the field",
       (): Subject => ({ self: true, card: { wasIn: ["ONFIELD"] } }),
+    ],
+    [
+      "this face-up card on the field",
+      (): Subject => ({ self: true, card: { wasPositions: ["FACEUP"], wasIn: ["ONFIELD"] } }),
     ],
     [
       "this card in your hand",
@@ -1600,29 +1655,28 @@ export const EFFECTS: Grammar = {
    * your hand to activate its effect").
    */
   replacedCost: [
-    ...COST_MOVES.flatMap(([words, cost]): Pattern[] => [
+    ...COST_MOVES.flatMap(([words, cost, fromHand]): Pattern[] => [
       [
         `you would ${words} to activate {e:replacedEffectOwner}`,
-        ({ e, ...slots }) => costOf(cost, slots, { player: "OWN", ...e }),
+        ({ e, ...slots }) => costOf(cost, slots, { player: "OWN", ...e }, fromHand),
       ],
       ...COST_PAYERS.flatMap((subject): Pattern[] =>
         ["its effect", "an effect"].map((effect): Pattern => [
           `${subject} would ${words} to activate ${effect}`,
           ({ s, x, ...slots }) => {
             const forEffect = payer({ s, x });
-            return forEffect && costOf(cost, slots, forEffect);
+            return forEffect && costOf(cost, slots, forEffect, fromHand);
           },
         ]),
       ),
     ]),
-    // The monster whose effect it is ("would Tribute itself to activate its effect"): the card of the activation the
-    // cost is paid for, as the effect that caused an event is its chain link (re)
+    // The monster whose effect it is ("would Tribute itself to activate its effect")
     ...COST_PAYERS.map(
       (subject): Pattern => [
         `${subject} would Tribute itself to activate its effect`,
         (slots): CostReplaced | undefined => {
           const forEffect = payer(slots);
-          return forEffect && { cost: "TRIBUTE", card: { among: [{ who: "CHAIN_LINK_CARD" }] }, forEffect };
+          return forEffect && { cost: "TRIBUTE", itself: true, forEffect };
         },
       ],
     ),
@@ -2155,6 +2209,22 @@ export const EFFECTS: Grammar = {
         const summoned = summonedThisTurn(h);
         return summoned && requires(summoned);
       },
+    ],
+    [
+      "this card was activated this turn",
+      (): Fragment => requires(thisIs({ states: ["ACTIVATED_THIS_TURN"] })),
+    ],
+    [
+      "this card is equipped with {e:equippedFilter}",
+      ({ e }): Fragment => requires(thisIs(e)),
+    ],
+    [
+      "this card is not equipped with {e:equippedFilter}",
+      ({ e }): Fragment => requires({ not: thisIs(e) }),
+    ],
+    [
+      "equipped with {e:equippedFilter}",
+      ({ e }): Fragment => requires(thisIs(e)),
     ],
   ],
   /**

@@ -9,6 +9,7 @@ import type {
   Limit,
   MoveName,
   Place,
+  Side,
   Value,
 } from "../../../lib/cardSchema.js";
 import { holds } from "../../../lib/ruled.js";
@@ -108,6 +109,10 @@ export const where = (
   faceUp: Place[] = [],
 ): Where => ({ side, places, faceUp });
 export const FIELD = (side: Where["side"]) => where(side, ["ONFIELD"]);
+/** A counter's code as a move names it ("0x1", as YGOPro's scripts write it); a number of counters names it by its number. */
+export const counterName = (counter: number) => `0x${counter.toString(16)}`;
+/** The cards on its player's field, for the counters on all of them ("Gains 100 ATK for each Bushido Counter on your field"). */
+export const OWN_FIELD_CARDS: CardRef = { all: { from: { own: ["ONFIELD"] }, card: {} } };
 /** Fragments together: their requires, and when they can be used (during), joined in order; the rest of the later one kept. */
 export const merge = (...fragments: Fragment[]): Fragment =>
   fragments.reduce(
@@ -197,23 +202,14 @@ export const extraNormalSummon = (some: Some): Applied[] | undefined =>
         },
       ]
     : undefined;
-/**
- * "You cannot Special Summon monsters from the Extra Deck, except Synchro Monsters": an effect on its player, the cards
- * it can't Special Summon (of a kind, from places), less those it still can (except).
- */
-export const specialSummonLock = (
-  cards: CardFilter,
-  except?: CardFilter,
-): Applied[] => {
-  const locked = except ? both(cards, { none: [except] }) : cards;
-  return [
-    {
-      effect: "CANNOT_SPECIAL_SUMMON",
-      to: { players: "OWN" },
-      ...(Object.keys(locked).length ? { cards: locked } : {}),
-    },
-  ];
-};
+/** "You cannot Special Summon monsters from the Extra Deck": an effect on its player, the cards it can't Special Summon (of a kind, from places). */
+export const specialSummonLock = (cards: CardFilter): Applied[] => [
+  {
+    effect: "CANNOT_SPECIAL_SUMMON",
+    to: { players: "OWN" },
+    ...(Object.keys(cards).length ? { cards } : {}),
+  },
+];
 /**
  * "you cannot declare attacks ..., except with "Power Patron" monsters": an effect on players, which a monster unaffected
  * by it doesn't escape (ruling: a-lock-on-players-binds-unaffected-monsters). One on monsters ("your monsters cannot attack directly")
@@ -221,16 +217,61 @@ export const specialSummonLock = (
  */
 export const attackLock = (
   players: "OWN" | "BOTH",
-  except: CardFilter,
+  except?: CardFilter,
 ): Applied[] => [
   {
     effect: "CANNOT_ATTACK_ANNOUNCE",
     to: holds("a-lock-on-players-binds-unaffected-monsters")
       ? { players }
       : { places: sides(players, ["MZONE"]) },
-    cards: { none: [except] },
+    ...(except ? { cards: { none: [except] } } : {}),
   },
 ];
+/** What a lock on players still lets them do, after "except": with cards that match, or, for an attack lock, attack with them ("except with"). */
+export interface Excepted {
+  card: CardFilter;
+  with?: true;
+}
+/**
+ * A lock on players (rules.ts `lock`) and what it spares (`lockExcept`), wherever the text puts the two: the Summons
+ * of the monsters that match, the activations of effects whose card matches, or the attacks of the monsters that match.
+ * A rule that isn't a lock, or an exception that isn't one of its own ("except with" is an attack lock's), doesn't read.
+ */
+export const excepting = (
+  locks: Applied[],
+  { card, with: attacking }: Excepted,
+): Applied[] | undefined => {
+  const spared: CardFilter = { none: [card] };
+  const out: Applied[] = [];
+  for (const lock of locks) {
+    if (lock.effect === "CANNOT_ATTACK_ANNOUNCE" ? !attacking : attacking) return undefined;
+    if (lock.effect === "CANNOT_ACTIVATE") {
+      // The card of the effect activated: added to what the lock already says of it, if it says something
+      const requires = lock.requires ?? [];
+      const at = requires.findIndex((c) => "effect" in c);
+      const said = at < 0 ? undefined : (requires[at] as { effect: { card?: CardFilter } }).effect;
+      out.push({
+        ...lock,
+        requires: said
+          ? requires.map((c, i) => (i === at ? { effect: { ...said, card: both(said.card ?? {}, spared) } } : c))
+          : [...requires, { effect: { card: spared } }],
+      });
+    } else if (LOCKS_ON_CARDS.has(lock.effect)) out.push({ ...lock, cards: both(lock.cards ?? {}, spared) });
+    else return undefined;
+  }
+  return out;
+};
+/** The locks on players whose cards say what they lock: Summons, material, attacks. */
+const LOCKS_ON_CARDS = new Set([
+  "CANNOT_SPECIAL_SUMMON",
+  "CANNOT_SUMMON",
+  "CANNOT_MSET",
+  "CANNOT_ATTACK_ANNOUNCE",
+  "CANNOT_BE_FUSION_MATERIAL",
+  "CANNOT_BE_SYNCHRO_MATERIAL",
+  "CANNOT_BE_XYZ_MATERIAL",
+  "CANNOT_BE_LINK_MATERIAL",
+]);
 /**
  * Modes chosen as it is activated, each with its parts and targets; with a limit of their own, each mode has one
  * ("but you can only use each effect of X once per turn"; ruling: each-mode-is-limited-on-its-own), given its counter
@@ -258,7 +299,7 @@ export const modesOf = (
 });
 /** "you cannot activate the effects of monsters ...": monster effects of cards that match. */
 export const cannotActivate = (
-  players: "OWN" | "BOTH",
+  players: Side | "BOTH",
   noun: Noun,
 ): Applied => ({
   effect: "CANNOT_ACTIVATE",

@@ -4,7 +4,8 @@
  * the predicate what applies to each of them ("gains 500 ATK", "cannot be destroyed by battle"). A predicate is written
  * once, in the singular, and read in the plural too.
  */
-import type { Applied, CardFilter, Condition, Per, Side } from "../../../lib/cardSchema.js";
+import type { Applied, CardFilter, CardRef, Condition, Per, Side } from "../../../lib/cardSchema.js";
+import { holds } from "../../../lib/ruled.js";
 import { type Grammar, NoReading, type Pattern } from "../engine.js";
 import {
   affected,
@@ -14,6 +15,7 @@ import {
   type Noun,
   one,
   pickOf,
+  THIS,
   type Where,
   withoutMonster,
 } from "../phrases.js";
@@ -25,8 +27,11 @@ import {
   extraNormalSummon,
   cannotActivate,
   commaTailPatterns,
+  type Excepted,
+  excepting,
   listPatterns,
   onCards,
+  OWN_FIELD_CARDS,
   pointedTo,
   type Reached,
   type Rule,
@@ -37,11 +42,22 @@ import {
 const stats = (which: string[], value: Rule["value"]): Rule[] =>
   which.map((stat) => ({ effect: `UPDATE_${stat}`, value }));
 
+/** Rules that reach cards on the field as a continuous or player effect exclude snapshot-only "currently control(s)" places. */
+const fieldAffected = (noun: Noun, at: Where & { currently?: true }) =>
+  at.currently ? undefined : affected(noun, at);
+
 /** As many as the cards that match, counted from the effect's player's side ("for each card in your hand"). */
 function perCard(noun: Noun, at: Where): Per {
   const { from, card } = pickOf(one, noun, at);
   return { matching: { from, card, ofAffectedController: false } };
 }
+
+/** Where the counters a rule counts are: on the card it applies to, on this card, or on its player's field. */
+const COUNTERS_ON: [string, CardRef][] = [
+  ["on it", { who: "AFFECTED_CARD" }],
+  ["on this card", THIS],
+  ["on your field", OWN_FIELD_CARDS],
+];
 
 /** Protection from effects: from every one, or from those the filter describes (the opponent's, monster effects). */
 const proofAgainst = (effect: string, effects: object): Rule =>
@@ -49,6 +65,8 @@ const proofAgainst = (effect: string, effects: object): Rule =>
     ? { effect, value: 1, requires: [{ effect: effects }] }
     : { effect, value: 1 };
 const BATTLE_PROOF: Rule = { effect: "INDESTRUCTABLE_BATTLE", value: 1 };
+/** "your opponent cannot target ... with card effects": the same as "cannot be targeted by your opponent's card effects". */
+const OPPONENT_TARGET_PROOF = proofAgainst("CANNOT_BE_EFFECT_TARGET", { player: "OPPONENT" });
 const immune = (effects: object): Rule => ({
   effect: "IMMUNE_EFFECT",
   requires: [{ effect: effects }],
@@ -74,27 +92,21 @@ interface FirstTimeSubject {
  * without it, the count is never given back (Empty Machine's "The first time this face-up card on the field would be
  * destroyed by an opponent's card effect, it is not destroyed": its script sets EFFECT_FLAG_NO_TURN_RESET).
  */
-const notDestroyed = (
-  s: FirstTimeSubject,
-  times: number,
-  cause: Condition[],
-  eachTurn: boolean,
-): Applied[] =>
-  onCards(s.reached, [
-    {
-      effect: "INDESTRUCTABLE_COUNT",
-      value: times,
-      requires: cause,
-      ...(eachTurn ? {} : { noTurnReset: true as const }),
-    },
-  ]);
+const firstTimeRule = (times: number, cause: Condition[], eachTurn: boolean): Rule => ({
+  effect: "INDESTRUCTABLE_COUNT",
+  value: times,
+  requires: cause,
+  ...(eachTurn ? {} : { noTurnReset: true as const }),
+});
 /**
  * The ways "the first time(s) ... would be destroyed ..., it is not destroyed" is written, with "each turn" after the
  * cause, between "destroyed" and the cause (Witchcrafter Bystreet's "would be destroyed each turn, by battle or card
- * effect"), before it all, or not at all. Each is read for the subjects take accepts: single ones in `applied`, the rest
- * in `rule`, so a sentence reads one way.
+ * effect"), before it all, or not at all.
  */
-const firstTimes = (take: (s: FirstTimeSubject) => boolean): Pattern[] =>
+const firstTimePatterns = (
+  subject: string,
+  build: (slots: any, times: number, eachTurn: boolean) => unknown,
+): Pattern[] =>
   (
     [
       ["the first time", () => 1],
@@ -103,71 +115,76 @@ const firstTimes = (take: (s: FirstTimeSubject) => boolean): Pattern[] =>
   ).flatMap(([first, times]) =>
     (
       [
-        [`${first} {s:firstTimeSubject} would be destroyed {c:indestructableCause} each turn`, true],
-        [`${first} {s:firstTimeSubject} would be destroyed each turn , {c:indestructableCause}`, true],
-        [`each turn , ${first} {s:firstTimeSubject} would be destroyed {c:indestructableCause}`, true],
-        [`${first} {s:firstTimeSubject} would be destroyed {c:indestructableCause}`, false],
+        [`${first} ${subject} would be destroyed {c:indestructableCause} each turn`, true],
+        [`${first} ${subject} would be destroyed each turn , {c:indestructableCause}`, true],
+        [`each turn , ${first} ${subject} would be destroyed {c:indestructableCause}`, true],
+        [`${first} ${subject} would be destroyed {c:indestructableCause}`, false],
       ] as const
-    ).map(
-      ([words, eachTurn]): Pattern => [
-        `${words} , it is not destroyed`,
-        (slots) =>
-          take(slots.s)
-            ? notDestroyed(slots.s, times(slots), slots.c, eachTurn)
-            : undefined,
-      ],
-    ),
+    ).map(([words, eachTurn]): Pattern => [
+      `${words} , it is not destroyed`,
+      (slots) => build(slots, times(slots), eachTurn),
+    ]),
+  );
+const notDestroyed = (
+  s: FirstTimeSubject,
+  times: number,
+  cause: Condition[],
+  eachTurn: boolean,
+): Applied[] => onCards(s.reached, [firstTimeRule(times, cause, eachTurn)]);
+const firstTimes = (take: (s: FirstTimeSubject) => boolean): Pattern[] =>
+  firstTimePatterns("{s:firstTimeSubject}", (slots, times, eachTurn) =>
+    take(slots.s) ? notDestroyed(slots.s, times, slots.c, eachTurn) : undefined,
   );
 
 /** What its player takes no battle damage from: AVOID_BATTLE_DAMAGE for the controller, NO_BATTLE_DAMAGE for the opponent. */
 const AVOID_BATTLE_DAMAGE: Rule = { effect: "AVOID_BATTLE_DAMAGE", value: 1 };
 const NO_BATTLE_DAMAGE: Rule = { effect: "NO_BATTLE_DAMAGE", value: 1 };
-/** "you take no battle damage from attacks involving {cards}" ("battles" is the same): the rules for its subject. */
+/** "you take no (battle) damage from attacks involving {cards}" ("battles" is the same): the rules for its subject. */
 const battleDamage = (subject: string): Pattern[] =>
-  ["attacks", "battles"].map(
-    (fights): Pattern => [
-      `{d:battleDamageSide} battle damage from ${fights} involving ${subject}`,
-      ({ d, a }) => onCards(a, d),
-    ],
+  ["battle damage", "damage"].flatMap((dmg) =>
+    ["attacks", "battles"].map(
+      (fights): Pattern => [
+        `{d:battleDamageSide} ${dmg} from ${fights} involving ${subject}`,
+        ({ d, a }) => onCards(a, d),
+      ],
+    ),
   );
 
 /**
- * "you cannot Special Summon monsters from the Extra Deck, except Synchro Monsters" (specialSummonLock), said of its
- * player or of both ("Neither player can Special Summon monsters"), and of Pendulum Summons only ("You cannot Pendulum
- * Summon monsters, except "Ninja" monsters"), as the scripts' target functions check SUMMON_TYPE_PENDULUM.
+ * "you cannot Special Summon monsters from the Extra Deck" (specialSummonLock), said of its player or of both ("Neither
+ * player can Special Summon monsters"), and of Pendulum Summons only ("You cannot Pendulum Summon monsters"), as the
+ * scripts' target functions check SUMMON_TYPE_PENDULUM. What it spares is `lockExcept`'s.
  */
 function summonLocks(): Pattern[] {
-  const lock =
-    (players: "OWN" | "BOTH", summon: string) =>
-    (cards: CardFilter, except?: CardFilter): Applied[] =>
-      specialSummonLock(cards, except).map((applied) => ({
-        ...applied,
-        to: { players },
-        ...(summon === "Pendulum" ? { requires: [{ summonType: ["PENDULUM"] }] } : {}),
-      }));
   return (
     [
       ["you cannot", "OWN"],
       ["neither player can", "BOTH"],
     ] as const
   ).flatMap(([who, players]) =>
-    (
-      [
-        ["Special", "lockException"],
-        ["Pendulum", "pendulumLockException"],
-      ] as const
-    ).flatMap(([summon, exception]): Pattern[] => {
-      const locked = lock(players, summon);
+    ["Special", "Pendulum"].flatMap((summon): Pattern[] => {
+      const locked = (cards: CardFilter): Applied[] =>
+        specialSummonLock(cards).map((applied) => ({
+          ...applied,
+          to: { players },
+          ...(summon === "Pendulum" ? { requires: [{ summonType: ["PENDULUM"] }] } : {}),
+        }));
       const words = `${who} ${summon} Summon`;
       return [
         [words, () => locked({})],
         [`${words} {w:lockedSpecialSummons}`, ({ w }) => locked(w)],
-        [`${words} , except {e:${exception}}`, ({ e }) => locked({}, e)],
-        [`${words} {w:lockedSpecialSummons} , except {e:${exception}}`, ({ w, e }) => locked(w, e)],
       ];
     }),
   );
 }
+/** What a player can't activate: a Spell's or Trap's activation as a card, or a monster's effect. */
+const CARD_ACTIVATION: Condition = { effect: { effectTypes: ["ACTIVATE"] } };
+const MONSTER_EFFECT: Condition = { effect: { types: ["MONSTER"] } };
+const LOCKED_PLAYERS = [
+  ["you cannot", "OWN"],
+  ["your opponent cannot", "OPPONENT"],
+  ["neither player can", "BOTH"],
+] as const;
 /** The cards this card's Link Arrows point to: in the Monster Zones, the only zones a Link Arrow points to. */
 const POINTED_TO = { ...where("BOTH", ["MZONE"]), card: pointedTo };
 
@@ -259,6 +276,22 @@ const PREDICATES: Pattern[] = [
     ({ n, s, x, at }): Rule[] =>
       stats(s, { computed: { times: -n, per: perCard(x, at) } }),
   ],
+  // As many as the counters on a card: the one it applies to ("Gains 500 ATK for each Spell Counter on it"), this card
+  // (an Equip Spell's "The equipped monster gains 500 ATK/DEF for each Spell Counter on this card"), or every card on its
+  // player's field
+  ...(
+    [
+      ["gains", 1],
+      ["loses", -1],
+    ] as const
+  ).flatMap(([verb, sign]) =>
+    COUNTERS_ON.map(
+      ([on, cards]): Pattern => [
+        `${verb} {n:number} {s:stats} for each {c:counter} ${on}`,
+        ({ n, s, c }): Rule[] => stats(s, { computed: { times: sign * n, per: { counters: c, on: cards } } }),
+      ],
+    ),
+  ),
   // destruction, targeting, effects
   ["cannot be destroyed by battle", (): Rule[] => [BATTLE_PROOF]],
   [
@@ -267,6 +300,10 @@ const PREDICATES: Pattern[] = [
   ],
   [
     "cannot be destroyed by battle or {e:effectSourceFilter}",
+    ({ e }): Rule[] => [BATTLE_PROOF, proofAgainst("INDESTRUCTABLE_EFFECT", e)],
+  ],
+  [
+    "cannot be destroyed by battle or by {e:effectSourceFilter}",
     ({ e }): Rule[] => [BATTLE_PROOF, proofAgainst("INDESTRUCTABLE_EFFECT", e)],
   ],
   [
@@ -408,6 +445,13 @@ export const RULES: Grammar = {
     ],
     // Every card in places: the effect reaches them there, the ones that come later too
     ["{a:pluralSubject} {p:predicates}", ({ a, p }) => onCards(a, p)],
+    // More rules on the same cards after ", also", which name them by a pronoun (Kewl Tune Loudness War's "Other Tuners you
+    // control cannot be destroyed by card effects, also your opponent cannot target them with card effects")
+    ["{a:pluralSubject} {p:predicates} , also {q:sameCardsRules}", ({ a, p, q }) => onCards(a, [...p, ...q])],
+    [
+      "your opponent cannot target {a:pluralSubject} with card effects , also {q:sameCardsRules}",
+      ({ a, q }) => onCards(a, [OPPONENT_TARGET_PROOF, ...q]),
+    ],
     ["each {a:singularAffectedSubject} {p:predicate}", ({ a, p }) => onCards(a, p)],
     [
       "the original ATK of {a:pluralSubject} become tripled",
@@ -429,6 +473,13 @@ export const RULES: Grammar = {
     // Not destroyed the first times: cards in places (one card that bears it is `applied`)
     ...firstTimes((s) => !s.single),
     ...battleDamage("{a:pluralSubject}"),
+    [
+      "you take no damage",
+      (): Applied[] => [
+        { effect: "CHANGE_DAMAGE", to: { players: "OWN" }, value: 0 },
+        { effect: "NO_EFFECT_DAMAGE", to: { players: "OWN" }, value: 0 },
+      ],
+    ],
     // The same as \"cannot be targeted by your opponent's card effects\", said of the opponent
     [
       "your opponent cannot target {b:singleSubject} with card effects",
@@ -437,20 +488,7 @@ export const RULES: Grammar = {
     ],
     [
       "your opponent cannot target {a:pluralSubject} with card effects",
-      ({ a }): Applied[] =>
-        onCards(a, [proofAgainst("CANNOT_BE_EFFECT_TARGET", { player: "OPPONENT" })]),
-    ],
-    [
-      "you cannot activate the effect of {x:cardPhrase}",
-      ({ x }): Applied[] => [cannotActivate("OWN", x)],
-    ],
-    [
-      "you cannot activate the effects of {x:cardPhrase}",
-      ({ x }): Applied[] => [cannotActivate("OWN", x)],
-    ],
-    [
-      "neither player can activate the effects of {x:cardPhrase}",
-      ({ x }): Applied[] => [cannotActivate("BOTH", x)],
+      ({ a }): Applied[] => onCards(a, [OPPONENT_TARGET_PROOF]),
     ],
     // A Normal Summon more: only one such effect applies a turn, which "(you can only gain this effect once per turn)"
     // reminds (Konami's FAQ of JJ "Kewl Tune"), so the reminder says nothing more
@@ -480,8 +518,44 @@ export const RULES: Grammar = {
       "you can activate {h:handActivateRule} from your hand during your opponent's turn",
       ({ h }: { h: Applied[] }) => (h.every((applied) => applied.effect === QP_FROM_HAND) ? h : undefined),
     ],
-    // What its player (or both) can't Special Summon, or Pendulum Summon, and what they still can
+    // A lock on players, and what it spares
+    ["{l:lock}", ({ l }) => l],
+    ["{l:lock} , {x:lockExcept}", ({ l, x }) => excepting(l, x)],
+  ],
+  /**
+   * What a lock on players forbids, before what it spares (`lockExcept`): Summons (Special or Pendulum Summons of some
+   * monsters, from some places; Tribute Summons), activations, using monsters as material, or declaring attacks. `rule`
+   * reads it alone or with its exception ("you cannot Special Summon, except Tuners"), and moves.ts with how long it
+   * lasts between the two ("You cannot Special Summon for the rest of this turn after this card resolves, except
+   * Tuners"; "You cannot activate monster effects for the rest of this turn after this card resolves, except Cyberse
+   * monsters").
+   */
+  lock: [
     ...summonLocks(),
+    ...LOCKED_PLAYERS.flatMap(([who, players]): Pattern[] => [
+      [
+        `${who} activate {a:lockedActivations}`,
+        ({ a }: { a: Condition[] }): Applied[] => [
+          { effect: "CANNOT_ACTIVATE", to: { players }, ...(a.length ? { requires: a } : {}) },
+        ],
+      ],
+      ...["the effect of", "the effects of"].map(
+        (words): Pattern => [`${who} activate ${words} {x:cardPhrase}`, ({ x }): Applied[] => [cannotActivate(players, x)]],
+      ),
+    ]),
+    [
+      "you cannot declare attacks",
+      (): Applied[] => attackLock("OWN"),
+    ],
+    ...LOCKED_PLAYERS.map(([who, players]): Pattern => [
+      `${who} Tribute Summon`,
+      (): Applied[] => [
+        { effect: "CANNOT_SUMMON", to: { players }, requires: [{ summonType: ["ADVANCE"] }] },
+        ...(holds("a-tribute-set-is-a-tribute-summon")
+          ? [{ effect: "CANNOT_MSET", to: { players }, requires: [{ summonType: ["ADVANCE"] }] }]
+          : []),
+      ],
+    ]),
     [
       "you cannot Normal or Special Summon monsters",
       (): Applied[] => [
@@ -489,16 +563,38 @@ export const RULES: Grammar = {
         { effect: "CANNOT_SPECIAL_SUMMON", to: { players: "OWN" } },
       ],
     ],
-    // What its player can't use as material: monsters that aren't those (an effect given to the player, not the cards)
+    // What its player can't use as material (an effect given to the player, not the cards)
     [
-      "you cannot use monsters as material for a {f:frames} Summon , except {x:cardNoun}",
-      ({ f, x }): Applied[] =>
-        (f as string[]).map((frame) => ({
-          effect: `CANNOT_BE_${frame}_MATERIAL`,
-          to: { players: "OWN" },
-          cards: { none: [withoutMonster(x.card)] },
-        })),
+      "you cannot use monsters as material for a {f:frames} Summon",
+      ({ f }): Applied[] =>
+        (f as string[]).map((frame) => ({ effect: `CANNOT_BE_${frame}_MATERIAL`, to: { players: "OWN" } })),
     ],
+  ],
+  /** What a lock still lets its player do, after "except": with cards that match, or attack with monsters that match. */
+  lockExcept: [
+    ["except {e:lockExceptions}", ({ e }): Excepted => ({ card: e })],
+    ["except with {x:cardNoun}", ({ x }): Excepted => ({ card: withoutMonster(x.card), with: true })],
+  ],
+  /**
+   * What a lock stops its players activating: anything ("cards or effects"), or a Spell's or Trap's activation as a card
+   * ("Spell/Trap Cards", the scripts' re:IsHasType(EFFECT_TYPE_ACTIVATE)), or monster effects.
+   */
+  lockedActivations: (
+    [
+      ["cards or effects", []],
+      ...["Spell / Trap Cards", "any Spell / Trap Cards", "any Spell / Trap", "any Spell or Trap Cards"].map(
+        (words): [string, Condition[]] => [words, [CARD_ACTIVATION]],
+      ),
+      ["Spell Cards", [{ effect: { effectTypes: ["ACTIVATE"], types: ["SPELL"] } }]],
+      ["Trap Cards", [{ effect: { effectTypes: ["ACTIVATE"], types: ["TRAP"] } }]],
+      ["monster effects", [MONSTER_EFFECT]],
+      ["Spell / Trap Cards and monster effects", [{ any: [CARD_ACTIVATION, MONSTER_EFFECT] }]],
+    ] as [string, Condition[]][]
+  ).map(([words, requires]): Pattern => [words, () => requires]),
+  /** Rules on the cards the rule before named, by a pronoun: "they" and a predicate, or the same as "cannot be targeted by your opponent's card effects". */
+  sameCardsRules: [
+    ["they {p:predicates}", ({ p }) => p],
+    ["your opponent cannot target them with card effects", (): Rule[] => [OPPONENT_TARGET_PROOF]],
   ],
   /** "in addition to your Normal Summon/Set", and when, and the reminder that only one such effect applies a turn. */
   extraNormalSummonTail: [
@@ -521,26 +617,31 @@ export const RULES: Grammar = {
       ({ x, l }): CardFilter => both(withoutMonster(x.card), { places: l.places }),
     ],
   ],
-  /** What a lock still lets be Special Summoned, after "except": monsters of a kind, or from places. */
+  /** One thing a lock still lets be done, after "except": with monsters (cards) of a kind, or from places. */
   lockException: [
     ["{x:cardPhrase}", ({ x }): CardFilter => withoutMonster(x.card)],
     ["from the {l:placeList}", ({ l }): CardFilter => ({ places: l.places })],
   ],
   /**
-   * What a Pendulum Summon lock still lets be Pendulum Summoned: one exception, or several listed ("except "Dracoslayer"
-   * monsters, "Majespecter" Pendulum Monsters, and "Magician" monsters"), any of them.
+   * What a lock still lets be done: one exception, or several listed ("You cannot Pendulum Summon monsters, except
+   * "Dracoslayer" monsters, "Majespecter" Pendulum Monsters, and "Magician" monsters"), any of them.
    */
-  pendulumLockException: [
+  lockExceptions: [
     ...listPatterns(
       "lockException",
       (excepted: CardFilter[]): CardFilter =>
         excepted.length === 1 ? excepted[0] : { anyOf: excepted },
-      { commaConjunctions: ["and"], tailKind: "pendulumLockExceptionTail" },
+      { commaConjunctions: ["and"], tailKind: "lockExceptionsTail" },
     ),
   ],
-  pendulumLockExceptionTail: commaTailPatterns("lockException", "pendulumLockExceptionTail", ["and"]),
-  /** What a continuous effect applies. */
-  applied: [
+  lockExceptionsTail: commaTailPatterns("lockException", "lockExceptionsTail", ["and"]),
+  /** What a continuous effect applies, single or joined by ", also". */
+  applied: listPatterns("appliedClause", (rules: Applied[][]) => rules.flat(), {
+    commaConjunctions: ["also"],
+    tailKind: "appliedTail",
+  }),
+  appliedTail: commaTailPatterns("appliedClause", "appliedTail", ["also"]),
+  appliedClause: [
     // What an effect on a player applies applies the same while a continuous effect's conditions hold
     ["{r:rule}", ({ r }) => r],
     ["{b:singleSubject} {p:predicate}", ({ b, p }) => onCards(b, p)],
@@ -625,6 +726,34 @@ export const RULES: Grammar = {
       (words): Pattern => [`${words} {p:predicate}`, ({ p }) => p],
     ),
   ],
+  /**
+   * Rules on the monster an Equip Spell equips (or kept target), in a sentence of its own about "it"
+   * ("It gains 300 ATK, it is unaffected by your opponent's card effects, also the first time it would be destroyed by
+   * battle each turn, it is not destroyed.").
+   */
+  itRules: listPatterns("itRule", (rules: Rule[][]) => rules.flat(), {
+    commaConjunctions: ["also"],
+    tailKind: "itRulesTail",
+  }),
+  itRulesTail: commaTailPatterns("itRule", "itRulesTail", ["also"]),
+  itRule: [
+    ["it {p:predicate}", ({ p }): Rule[] => p],
+    [
+      "your opponent cannot target it with card effects",
+      (): Rule[] => [proofAgainst("CANNOT_BE_EFFECT_TARGET", { player: "OPPONENT" })],
+    ],
+    [
+      "if it attacks a Defense Position monster , inflict {d:piercing} battle damage",
+      ({ d }): Rule[] => [d],
+    ],
+    [
+      "if it attacks a Defense Position monster , inflict {d:piercing} battle damage to your opponent",
+      ({ d }): Rule[] => [d],
+    ],
+    ...firstTimePatterns("it", (slots, times, eachTurn): Rule[] => [
+      firstTimeRule(times, slots.c, eachTurn),
+    ]),
+  ],
   /** What "the first time ... would be destroyed" is about: one card that bears it, or each card in places. */
   firstTimeSubject: [
     ["{b:singleSubject}", ({ b }): FirstTimeSubject => ({ reached: b, single: true })],
@@ -657,9 +786,14 @@ export const RULES: Grammar = {
     "{a:singularAffectedSubject}",
     "a {x:cardNoun} ( s ) {at:fromOrInPlaces}",
     "an {x:cardNoun} ( s ) {at:fromOrInPlaces}",
+    "a {x:cardNoun} ( s ) {at:fromOrInPlaces} {m:cardPostMod}",
+    "an {x:cardNoun} ( s ) {at:fromOrInPlaces} {m:cardPostMod}",
   ].map((subject): Pattern => [
     `the first time ${subject} would be destroyed {c:indestructableCause} , it is not destroyed`,
-    ({ x, at, a, c }) => notDestroyed({ reached: a ?? affected(x, at), single: false }, 1, c, true),
+    ({ x, at, a, m, c }) => {
+      const reached = a ?? fieldAffected(m ? { ...x, card: both(x.card, m) } : x, at);
+      return reached && notDestroyed({ reached, single: false }, 1, c, true);
+    },
   ]),
   /**
    * What applies "while this card is equipped to a monster" or "while this card is an Equip Card": a rule on that monster
@@ -710,13 +844,13 @@ export const RULES: Grammar = {
   ],
   /** The cards a rule reaches: every one in places that matches. */
   pluralSubject: [
-    ["{x:cardNoun} {at:fromOrInPlaces}", ({ x, at }) => affected(x, at)],
+    ["{x:cardNoun} {at:fromOrInPlaces}", ({ x, at }) => fieldAffected(x, at)],
     // What they are, after where they are ("monsters your opponent controls with 1700 or less original ATK")
     [
       "{x:cardNoun} {at:fromOrInPlaces} {m:cardPostMod}",
-      ({ x, at, m }) => affected({ ...x, card: both(x.card, m) }, at),
+      ({ x, at, m }) => fieldAffected({ ...x, card: both(x.card, m) }, at),
     ],
-    ["all {x:cardNoun} {at:fromOrInPlaces}", ({ x, at }) => affected(x, at)],
+    ["all {x:cardNoun} {at:fromOrInPlaces}", ({ x, at }) => fieldAffected(x, at)],
     [
       "{x:cardNoun} you control whose original Level is {n:number}",
       ({ x, n }) =>
@@ -747,9 +881,15 @@ export const RULES: Grammar = {
   ],
   /** The same cards, one at a time ("If a monster you control attacks", "each monster you control gains"). */
   singularAffectedSubject: [
-    ["a {x:cardNoun} {at:fromOrInPlaces}", ({ x, at }) => affected(x, at)],
-    ["an {x:cardNoun} {at:fromOrInPlaces}", ({ x, at }) => affected(x, at)],
-    ["{x:cardNoun} {at:fromOrInPlaces}", ({ x, at }) => affected(x, at)],
+    ["a {x:cardNoun} {at:fromOrInPlaces}", ({ x, at }) => fieldAffected(x, at)],
+    ["an {x:cardNoun} {at:fromOrInPlaces}", ({ x, at }) => fieldAffected(x, at)],
+    ["{x:cardNoun} {at:fromOrInPlaces}", ({ x, at }) => fieldAffected(x, at)],
+    ...["a", "an", ""].map(
+      (article): Pattern => [
+        `${article} {x:cardNoun} {at:fromOrInPlaces} {m:cardPostMod}`.trim(),
+        ({ x, at, m }) => fieldAffected({ ...x, card: both(x.card, m) }, at),
+      ],
+    ),
     ["your {x:cardNoun}", ({ x }) => affected(x, FIELD("OWN"))],
     ...["a", "an", ""].map(
       (article): Pattern => [

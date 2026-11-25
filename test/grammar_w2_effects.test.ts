@@ -178,14 +178,14 @@ test("a detach cost replaced: 1 of the materials an Xyz Monster you control woul
   );
 });
 
-test('"would Tribute itself to activate its effect": the cost is the card of the activation (Cosmic Flare)', () => {
+test('"would Tribute itself to activate its effect": the monster whose effect it is moves itself (Cosmic Flare)', () => {
   const flare = effect(
     "If a {a#0xa3} Synchro Monster you control would Tribute itself to activate its effect, you can banish this card from your GY instead.",
     { kind: "TRAP", subType: "NORMAL", extraDeck: false, pendulum: false },
   )!;
   assert.deepEqual(flare.replaces, {
     cost: "TRIBUTE",
-    card: { among: [{ who: "CHAIN_LINK_CARD" }] },
+    itself: true,
     forEffect: {
       player: "OWN",
       card: { archetypes: [0xa3], types: ["SYNCHRO"], controller: "OWN", states: ["FACEUP"], places: ["MZONE"] },

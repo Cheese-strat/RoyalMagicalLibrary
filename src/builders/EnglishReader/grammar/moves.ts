@@ -2,6 +2,7 @@
 import type {
   Applied,
   CardNumber,
+  CardFilter,
   CardRef,
   Condition,
   MoveName,
@@ -40,12 +41,12 @@ import {
 import {
   where,
   FIELD,
+  counterName,
+  OWN_FIELD_CARDS,
   except,
-  specialSummonLock,
+  excepting,
   extraNormalSummon,
   handCount,
-  attackLock,
-  cannotActivate,
   tribute,
   type Moved,
   onCards,
@@ -141,6 +142,80 @@ function notDestroyedOnce(moved: Moved, cause: Condition[], thisTurn: boolean): 
   ];
 }
 
+/** A delayed move made at this turn's End Phase, matching act.ts atEndPhase. */
+const endPhaseMove = (moves: MoveDraft[]): MoveDraft => ({
+  move: "PLAYER_EFFECT",
+  player: "OWN",
+  effect: {
+    kind: "AUTO",
+    events: ["PHASE_END"],
+    eventOf: "ANY",
+    limit: { count: 1, per: "TURN", shared: "COPY", counter: 0, oath: false },
+    does: [{ moves, optional: false }],
+  },
+  until: ["END_PHASE"],
+});
+
+/**
+ * Propagates the preceding move's target to a `butClause` move when that move did not make its own pick.
+ * A `PLAYER_EFFECT` wrapper never takes `cards`; instead, any inner `?back*` pronoun receives `last.cards`.
+ */
+function withButTarget(move: MoveDraft, last: MoveDraft): MoveDraft {
+  if (last.picked || !last.cards) return move;
+  if (move.move !== "PLAYER_EFFECT") return { ...move, cards: last.cards };
+  return {
+    ...move,
+    effect: move.effect && {
+      ...move.effect,
+      does: move.effect.does?.map((part) => ({
+        ...part,
+        moves: part.moves.map((inner) =>
+          String((inner.cards as { ref?: string } | undefined)?.ref).startsWith("?back")
+            ? { ...inner, cards: last.cards }
+            : inner,
+        ),
+      })),
+    },
+  };
+}
+
+const BUT_TARGETS: readonly [string, CardRef][] = [
+  ["it", BACK_ONE],
+  ["them", BACK],
+  ["that card", BACK_ONE],
+  ["that monster", BACK_MONSTER],
+  ["that target", BACK_TARGET],
+  ["those monsters", BACK],
+  ["those targets", BACK_TARGET],
+];
+
+/** "you take no damage": battle and effect damage to its player become 0 (Powered Inzektron, Kuriphoton). */
+const NO_DAMAGE: Applied[] = [
+  { effect: "CHANGE_DAMAGE", to: { players: "OWN" }, value: 0 },
+  { effect: "NO_EFFECT_DAMAGE", to: { players: "OWN" }, value: 0 },
+];
+
+/** Whose effect APPLY_EFFECT applies: the card mentioned last, the target, or the card the effect banished. */
+const APPLIED_OWNERS: readonly [string, CardRef][] = [
+  ["its", BACK_ONE],
+  ["that target's", BACK_TARGET],
+  ["that monster's", BACK_MONSTER],
+  ["that banished monster's", backTo("BANISH")],
+];
+/**
+ * The effect of a card that activates when something happens to it (effects.ts `happenings`), as APPLY_EFFECT names it:
+ * one event, and what the card is once it happened. One that needs more (what it wasn't, the attacker) doesn't read.
+ */
+const appliedEffect = (
+  cards: CardRef,
+  happening: { event: string; card?: CardFilter; unless?: unknown; requires?: unknown; actor?: unknown }[],
+): MoveDraft[] | undefined => {
+  if (happening.length !== 1) return undefined;
+  const [{ event, card, unless, requires, actor }] = happening;
+  if (unless || requires || actor) return undefined;
+  return [{ move: "APPLY_EFFECT", cards, appliedEffect: { event, ...(card && Object.keys(card).length ? { card } : {}) } }];
+};
+
 export const MOVES: Grammar = {
   moves: [
     ["{m:move}", ({ m }) => m],
@@ -155,27 +230,56 @@ export const MOVES: Grammar = {
       "{m:move} , but {b:butClause}",
       ({ m, b }): MoveDraft[] => {
         const last: MoveDraft = m[m.length - 1];
-        return [
-          ...m,
-          ...(b as MoveDraft[]).map((move) =>
-            last.picked ? move : { ...move, cards: last.cards },
-          ),
-        ];
+        return [...m, ...(b as MoveDraft[]).map((move) => withButTarget(move, last))];
       },
     ],
+    // Leading duration shared across ", also you take no (battle) damage ..." (Kikinagashi Fucho, Barrier Resonator, Powered Inzektron)
+    ...["this turn ,", "for the rest of this turn ,"].flatMap((during): Pattern[] => [
+      ...["attacks", "battles"].flatMap((fights) =>
+        ["battle damage", "damage"].map((dmg): Pattern => [
+          `${during} {m:moved} {p:predicate} , also {d:battleDamageSide} ${dmg} from ${fights} involving {t:moved}`,
+          ({ m, p, d, t }) =>
+            m.picked || m.tokenStats || t.picked || t.tokenStats
+              ? undefined
+              : [...giving(m, p, UNTIL_END_OF_TURN), ...giving(t, d, UNTIL_END_OF_TURN)],
+        ]),
+      ),
+      [
+        `${during} {m:moved} {p:predicate} , also you take no damage`,
+        ({ m, p }) =>
+          m.picked || m.tokenStats
+            ? undefined
+            : [...giving(m, p, UNTIL_END_OF_TURN), forPlayer(NO_DAMAGE)],
+      ],
+    ]),
     ["{t:lingeringPlayerMove}", ({ t }) => t],
   ],
   move: [
-    // to the hand
-    ["add {m:moved} to your hand", ({ m }) => [moving("TO_HAND", m)]],
+    // Another effect of a card applied as part of this one, named by when it activates (Kewl Tune Playlist's "Apply that
+    // target's effect that activates when it is sent to the GY as Synchro Material"), not by the script's own name for it
+    ...APPLIED_OWNERS.map(
+      ([whose, cards]): Pattern => [
+        `apply ${whose} effect that activates when it is {h:happenings}`,
+        ({ h }) => appliedEffect(cards, h),
+      ],
+    ),
+    // to the hand (cards taken from the opponent go to the effect player's hand, not their owner's)
+    [
+      "add {m:moved} to your hand",
+      ({ m }) => [moving("TO_HAND", m, m.picked?.from.opponent ? { player: "OWN" } : {})],
+    ],
     [
       "add {p:pick} to your hand , except {x:cardName}",
-      ({ p, x }) => [take("TO_HAND", except(p, x))],
+      ({ p, x }) => [take("TO_HAND", except(p, x), p.from.opponent ? { player: "OWN" } : {})],
     ],
     [
       "add {p:pick} to your hand , except {s:quantifiedCards}",
       ({ p, s }) => [
-        take("TO_HAND", { ...p, card: both(p.card, { none: [s.noun.card] }) }),
+        take(
+          "TO_HAND",
+          { ...p, card: both(p.card, { none: [s.noun.card] }) },
+          p.from.opponent ? { player: "OWN" } : {},
+        ),
       ],
     ],
     ["return {m:moved} to the hand", ({ m }) => [moving("TO_HAND", m)]],
@@ -376,17 +480,22 @@ export const MOVES: Grammar = {
               }),
             ],
     ],
-    // banished
-    ["banish {m:moved}", ({ m }) => [moving("BANISH", m)]],
-    // For a while: it comes back at the End Phase, in brackets or not
-    [
-      "banish {m:moved} until the End Phase",
-      ({ m }) => [moving("BANISH", m, { until: ["END_PHASE"] })],
-    ],
-    [
-      "banish {m:moved} ( until the End Phase )",
-      ({ m }) => [moving("BANISH", m, { until: ["END_PHASE"] })],
-    ],
+    // banished: face-up, as "( face-up )" says too; for a while, until it comes back at the End Phase, in brackets or not
+    ...["", "( face-up ) "].flatMap((faceUp) =>
+      (
+        [
+          ["", {}],
+          [" until the End Phase", { until: ["END_PHASE"] }],
+          [" ( until the End Phase )", { until: ["END_PHASE"] }],
+        ] as [string, Partial<MoveDraft>][]
+      ).map(
+        ([lasting, rest]): Pattern => [
+          `banish ${faceUp}{m:moved}${lasting}`,
+          ({ m }) => [moving("BANISH", m, { ...(faceUp ? { position: ["FACEUP"] } : {}), ...rest })],
+        ],
+      ),
+    ),
+    ["you banish {m:moved}", ({ m }) => [moving("BANISH", m)]],
     [
       "banish both until the End Phase",
       () => [back("BANISH", { until: ["END_PHASE"] }, BACK)],
@@ -408,6 +517,17 @@ export const MOVES: Grammar = {
     [
       "banish the top {n:number} cards of your Deck , face-down",
       ({ n }) => [take("BANISH", deckTop(n, "own"), { position: ["FACEDOWN"] })],
+    ],
+    [
+      "banish cards from the top of your opponent's Deck , up to the number of {c:counted}",
+      ({ c }) => [
+        take("BANISH", {
+          pick: "DECK_TOP",
+          count: { min: 1, max: c },
+          from: { opponent: ["DECK"] },
+          card: {},
+        }),
+      ],
     ],
     // destroyed
     ["destroy {m:moved}", ({ m }) => [moving("DESTROY", m)]],
@@ -435,6 +555,44 @@ export const MOVES: Grammar = {
     ],
     // Not destroyed the first time, while it stays face-up on the field: NO_TURN_RESET unless the count lasts only this turn
     ["{r:firstTimeMoveRule}", ({ r }) => r],
+    // Counters, which the names stage names ({counter#0x1}): placed on cards, and removed from them or from anywhere on
+    // its player's field (as many as there are, for "all": RemoveCounter's own count)
+    [
+      "place {n:number} {c:counter} on {m:moved}",
+      ({ n, c, m }) => [moving("ADD_COUNTER", m, { amount: n, counter: counterName(c) })],
+    ],
+    [
+      "place {n:number} {c:counter} on {m:moved} ( max . {k:number} )",
+      ({ n, c, m, k }) => [moving("ADD_COUNTER", m, { amount: n, counter: counterName(c), counterMax: k })],
+    ],
+    [
+      "remove {n:number} {c:counter} from {m:moved}",
+      ({ n, c, m }) => [moving("REMOVE_COUNTER", m, { amount: n, counter: counterName(c) })],
+    ],
+    ...["remove all {c:counter} from {m:moved}", "remove all {c:counter} on {m:moved}"].map(
+      (words): Pattern => [
+        words,
+        ({ c, m }) =>
+          m.picked
+            ? undefined
+            : [moving("REMOVE_COUNTER", m, { amount: { counters: c, on: m.cards }, counter: counterName(c) })],
+      ],
+    ),
+    [
+      "remove {n:number} {c:counter} from your field",
+      ({ n, c }) => [{ move: "REMOVE_COUNTER", from: { own: ["ONFIELD"] }, amount: n, counter: counterName(c) }],
+    ],
+    [
+      "remove all {c:counter} from your field",
+      ({ c }) => [
+        {
+          move: "REMOVE_COUNTER",
+          from: { own: ["ONFIELD"] },
+          amount: { counters: c, on: OWN_FIELD_CARDS },
+          counter: counterName(c),
+        },
+      ],
+    ],
     // drawn, discarded
     [
       "draw {n:number} card",
@@ -443,6 +601,14 @@ export const MOVES: Grammar = {
     [
       "draw {n:number} cards",
       ({ n }) => [{ move: "DRAW", amount: n, player: "OWN" }],
+    ],
+    [
+      "your opponent draws {n:number} card",
+      ({ n }) => [{ move: "DRAW", amount: n, player: "OPPONENT" }],
+    ],
+    [
+      "your opponent draws {n:number} cards",
+      ({ n }) => [{ move: "DRAW", amount: n, player: "OPPONENT" }],
     ],
     [
       "draw cards equal to {v:amount}",
@@ -602,6 +768,10 @@ export const MOVES: Grammar = {
       "Set {s:quantifiedCardsOr} directly from your {l:placeList}",
       ({ s, l }) => [take("SET", pickOf(s.count, s.noun, where("OWN", l.places)))],
     ],
+    [
+      "Set {s:quantifiedCardsOr} directly from your {l:placeList} to your Spell & Trap Zone",
+      ({ s, l }) => [take("SET", pickOf(s.count, s.noun, where("OWN", l.places)), { zones: ["SZONE"] })],
+    ],
     // Activated from where it is, "directly" or not: put in its zone as its activation, which PLACE isn't
     ...["activate {s:quantifiedCardsOr} from your {l:placeList}", "activate {s:quantifiedCardsOr} directly from your {l:placeList}"].map(
       (words): Pattern => [
@@ -711,16 +881,17 @@ export const MOVES: Grammar = {
     // revealed
     ["reveal {r:revealed}", ({ r }) => r],
     // Shown to its player (Duel.ConfirmCards(tp, ...)), as revealing shows the opponent
-    [
-      "look at your opponent's hand",
-      () => [
-        take(
-          "REVEAL",
-          { pick: "ALL", count: "ALL", from: { opponent: ["HAND"] }, card: {} },
-          { player: "OWN" },
-        ),
+    ...(
+      [
+        ["hand", "HAND"],
+        ["Extra Deck", "EXTRA"],
+      ] as const
+    ).map(
+      ([words, place]): Pattern => [
+        `look at your opponent's ${words}`,
+        () => [take("REVEAL", { pick: "ALL", count: "ALL", from: { opponent: [place] }, card: {} }, { player: "OWN" })],
       ],
-    ],
+    ),
     [
       "reveal your entire hand",
       () => [
@@ -762,10 +933,33 @@ export const MOVES: Grammar = {
         }),
       ],
     ],
+    // What a card is made to have: for a while, or for as long as it stays face-up on the field ("make this card gain ATK
+    // equal to that monster's ATK")
+    ["make {m:moved} {p:predicates}", ({ m, p }) => giving(m, p, ["LEAVES_FIELD_OR_FLIPS"])],
+    ["make {m:moved} {p:predicates} {u:cardEffectDuration}", ({ m, p, u }) => giving(m, p, u)],
     // What a card has for a while: a rule's predicate, after the card and before how long ("this card gains ATK equal
     // to the destroyed monster's original ATK until the end of this turn")
     ["{m:moved} {p:predicate} {u:cardEffectDuration}", ({ m, p, u }) => giving(m, p, u)],
     ["{m:moved} {p:predicates} {u:cardEffectDuration}", ({ m, p, u }) => giving(m, p, u)],
+    // Guarded against picks so pluralSubject in lingeringPlayerMove never overlaps ("all ... monsters you control")
+    [
+      "this turn , {m:moved} {p:predicate}",
+      ({ m, p }) => (m.picked || m.tokenStats ? undefined : giving(m, p, UNTIL_END_OF_TURN)),
+    ],
+    [
+      "for the rest of this turn , {m:moved} {p:predicate}",
+      ({ m, p }) => (m.picked || m.tokenStats ? undefined : giving(m, p, UNTIL_END_OF_TURN)),
+    ],
+    ...["attacks", "battles"].flatMap((fights) =>
+      ["battle damage", "damage"].map((dmg): Pattern => [
+        `{d:battleDamageSide} ${dmg} from ${fights} involving {m:moved} {u:cardEffectDuration}`,
+        ({ d, m, u }) => (m.picked || m.tokenStats ? undefined : giving(m, d, u)),
+      ]),
+    ),
+    [
+      "{x:cardPhrase} you currently control {p:predicates} {u:cardEffectDuration}",
+      ({ x, p, u }) => giving(picked(pickOf("ALL", x, FIELD("OWN"))), p, u),
+    ],
     [
       "it gains {n:number} ATK for each {c:counted}",
       ({ n, c }) => [
@@ -801,6 +995,7 @@ export const MOVES: Grammar = {
       ],
     ],
     ...lifePoints("inflict", "damage to your opponent", "DAMAGE", "OPPONENT"),
+    ...lifePoints("your opponent takes", "damage", "DAMAGE", "OPPONENT"),
     ...lifePoints("gain", "LP", "GAIN_LP", "OWN"),
     ...lifePoints("pay", "LP", "PAY_LP", "OWN"),
     [
@@ -830,6 +1025,36 @@ export const MOVES: Grammar = {
         }),
       ],
     ],
+    // Zoodiac Gathering: excludes the activating Xyz Monster (CHAIN_LINK_CARD) rather than this Trap
+    ...["another Xyz Monster you control", "another Xyz Monster ( s ) you control"].flatMap((from) =>
+      ["{w:xyzMaterial} ( s )", "{w:xyzMaterial}"].map((mat): Pattern => [
+        `detach ${mat} from ${from}`,
+        () => [
+          take("DETACH", {
+            pick: "CHOSEN",
+            count: { min: 1, max: 99 },
+            from: { own: ["OVERLAY"] },
+            card: {
+              among: [
+                {
+                  who: "MATERIALS_OF",
+                  of: {
+                    all: {
+                      from: { own: ["MZONE"] },
+                      card: {
+                        types: ["XYZ"],
+                        states: ["FACEUP"],
+                        except: [{ who: "CHAIN_LINK_CARD" }],
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          }),
+        ],
+      ]),
+    ),
   ],
   /**
    * Not destroyed the first time, a card mentioned before: "that face-up monster (on the field)" says no more than "that
@@ -868,14 +1093,20 @@ export const MOVES: Grammar = {
         ["in Attack Position", "FACEUP_ATTACK"],
         ["in face-up Attack Position", "FACEUP_ATTACK"],
       ] as const
-    ).map(([words, position]): [string, () => Partial<MoveDraft>] => [
-      words,
-      () => ({ position: [position] }),
+    ).flatMap(([words, position]): Pattern[] => [
+      [words, () => ({ position: [position] })],
+      [`, ${words}`, () => ({ position: [position] })],
     ]),
     [
       "to your zone a Link Monster points to",
       (): Partial<MoveDraft> => ({ zones: ["LINKED"] }),
     ],
+    ...["to the Extra Monster Zone", "to an Extra Monster Zone"].map(
+      (words): [string, () => Partial<MoveDraft>] => [
+        words,
+        () => ({ zones: ["EMZONE"] }),
+      ],
+    ),
     // To the opponent's field: they control it, as a Token Summoned there (Nibiru's) does
     [
       "to your opponent's field",
@@ -946,6 +1177,25 @@ export const MOVES: Grammar = {
         },
       ],
     ]),
+    // Delayed End Phase moves on what the preceding move brought out ("but destroy/banish/... it during the End Phase")
+    ...(
+      [
+        ["destroy {target}", "DESTROY", {}],
+        ["banish {target}", "BANISH", {}],
+        ["send {target} to the GY", "TO_GRAVE", {}],
+        ["return {target} to the hand", "TO_HAND", {}],
+        ["shuffle {target} into the Deck", "TO_DECK", { deckPlace: ["DECKSHUFFLE"] }],
+      ] as [string, MoveName, Partial<MoveDraft>][]
+    ).flatMap(([action, move, rest]) =>
+      BUT_TARGETS.flatMap(([pronoun, cards]) =>
+        ["during the End Phase", "during the End Phase of this turn"].map(
+          (when): Pattern => [
+            `${action.replace("{target}", pronoun)} ${when}`,
+            () => [endPhaseMove([{ move, cards, ...rest }])],
+          ],
+        ),
+      ),
+    ),
   ],
   /** How long what a move gives a card lasts, after it: with a comma, in brackets, or neither. */
   cardEffectDuration: [
@@ -959,9 +1209,17 @@ export const MOVES: Grammar = {
   ],
   /** Moves that last a while: effects given to a player, or to cards. */
   lingeringPlayerMove: [
-    ["for the rest of this turn , {r:rule}", ({ r }) => [forPlayer(r)]],
+    ["{d:playerDuration} , {r:rule}", ({ d, r }) => [forPlayer(r, d.times, d.until)]],
     ["for the rest of this turn {r:rule}", ({ r }) => [forPlayer(r)]],
-    ["{r:rule} for the rest of this turn", ({ r }) => [forPlayer(r)]],
+    ["{r:rule} {d:playerDuration}", ({ d, r }) => [forPlayer(r, d.times, d.until)]],
+    // A lock with how long it lasts between what it locks and what it spares
+    [
+      "{l:lock} {d:playerDuration} , {x:lockExcept}",
+      ({ l, d, x }) => {
+        const locked = excepting(l, x);
+        return locked && [forPlayer(locked, d.times, d.until)];
+      },
+    ],
     ["{r:rule} this turn", ({ r }) => [forPlayer(r)]],
     ["until the end of the next turn , {r:rule}", ({ r }) => [forPlayer(r, 2)]],
     [
@@ -980,38 +1238,6 @@ export const MOVES: Grammar = {
         const rule = extraNormalSummon(s);
         return rule && [forPlayer(rule)];
       },
-    ],
-    [
-      "for the rest of this turn after this effect resolves , {r:rule}",
-      ({ r }) => [forPlayer(r)],
-    ],
-    [
-      "you cannot activate the effects of {x:cardPhrase} until the end of your next turn after this effect resolves , except {y:cardNoun}",
-      ({ x, y }) => [
-        forPlayer(
-          [
-            cannotActivate("OWN", {
-              ...x,
-              card: both(x.card, { none: [withoutMonster(y.card)] }),
-            }),
-          ],
-          1,
-          ["OWN_NEXT_TURN_END"],
-        ),
-      ],
-    ],
-    // A Special Summon lock with how long between what it locks and its exception
-    [
-      "you cannot Special Summon for the rest of this turn , except {e:lockException}",
-      ({ e }) => [forPlayer(specialSummonLock({}, e))],
-    ],
-    [
-      "you cannot Special Summon {w:lockedSpecialSummons} for the rest of this turn , except {e:lockException}",
-      ({ w, e }) => [forPlayer(specialSummonLock(w, e))],
-    ],
-    [
-      "you cannot declare attacks for the rest of this turn , except with {x:cardNoun}",
-      ({ x }) => [forPlayer(attackLock("OWN", withoutMonster(x.card)))],
     ],
     [
       "until the end of this turn , their ATK's become halved",
@@ -1056,6 +1282,30 @@ export const MOVES: Grammar = {
       "{r:rule} for the rest of this turn after this card resolves",
       ({ r }) => [forPlayer(r)],
     ],
+    // Between what a lock locks and what it spares (Kewl Tune Synchro's "You cannot Special Summon for the rest of this
+    // turn after this card resolves, except Tuners"; A.I. Meet You's "You cannot activate monster effects ..., except
+    // Cyberse monsters")
+    [
+      "{l:lock} for the rest of this turn after this card resolves , {x:lockExcept}",
+      ({ l, x }) => {
+        const locked = excepting(l, x);
+        return locked && [forPlayer(locked)];
+      },
+    ],
+  ],
+  /**
+   * How long an effect given to its player lasts, as forPlayer counts it: until the End Phase (this turn's), the end of
+   * its player's next turn, or never ("for the rest of this Duel": Dominus Impulse's lock).
+   */
+  playerDuration: [
+    ...["for the rest of this turn", "for the rest of this turn after this effect resolves"].map(
+      (words): Pattern => [words, () => ({ times: 1, until: ["END_PHASE"] })],
+    ),
+    [
+      "until the end of your next turn after this effect resolves",
+      () => ({ times: 1, until: ["OWN_NEXT_TURN_END"] }),
+    ],
+    ["for the rest of this Duel", () => ({ times: 1, until: [] })],
   ],
   /** The monsters a Summon can use as material: every one that matches, in places. */
   usable: [
@@ -1083,6 +1333,7 @@ export const MOVES: Grammar = {
       [
         ["your", "own"],
         ["your opponent's", "opponent"],
+        ["their", "opponent"],
       ] as const
     ).flatMap(([whose, side]): Pattern[] => [
       [
@@ -1099,15 +1350,30 @@ export const MOVES: Grammar = {
       "this card from your {l:placeList}",
       ({ l }): Moved => ({ cards: THIS, where: l.places }),
     ],
+    [
+      "this card you control or from your GY",
+      (): Moved => ({ cards: THIS, where: ["ONFIELD", "GRAVE"] }),
+    ],
+    ["this equipped card", (): Moved => ({ cards: THIS, where: ["SZONE"] })],
     ["it", (): Moved => ({ cards: BACK_ONE })],
     ["that card", (): Moved => ({ cards: BACK_ONE })],
     ["them", (): Moved => ({ cards: BACK })],
     ["that target", (): Moved => ({ cards: BACK_TARGET })],
     ["that monster", (): Moved => ({ cards: BACK_MONSTER })],
+    ["that Special Summoned monster", (): Moved => ({ cards: { who: "EVENT_CARDS" } })],
+    ["that Special Summoned monster ( s )", (): Moved => ({ cards: { who: "EVENT_CARDS" } })],
     ["those targets", (): Moved => ({ cards: BACK_TARGET })],
     // "them", said to be monsters (Berserk Archfiend's "target up to 2 face-up monsters ...; Special Summon this card ...,
     // and if you do, destroy those monsters")
     ["those monsters", (): Moved => ({ cards: BACK })],
+    // Some of the cards a player was shown, from the place they looked at (Kewl Tune Crackle's "look at your opponent's
+    // Extra Deck, and if you do, banish (face-up) 1 card from it"): its player choosing which
+    ...["{n:number} card from it", "{n:number} cards from it"].map(
+      (words): Pattern => [
+        words,
+        ({ n }): Moved => picked({ pick: "CHOSEN", count: exactly(n), from: {}, card: { among: [backTo("REVEAL")] } }),
+      ],
+    ),
     // Some of the cards mentioned last, its player choosing which ("excavate 2 cards ..., banish 1 of them")
     [
       "{n:number} of them",

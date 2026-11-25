@@ -141,6 +141,8 @@ export interface CardRules {
   summonLimit?: Limit;
   /** Counters it can hold (EnableCounterPermit). */
   counters?: number[];
+  /** The most counters of a kind it can hold, whatever places them (SetCounterLimit: Royal Magical Library's "(max. 3)"). */
+  counterLimits?: { counter: number; max: number }[];
   /**
    * What other cards' checks know it by, besides its printed data: the cards its text mentions (aux.IsCodeListed; YGOPro's
    * aux.AddCodeList, EDOPro's s.listed_names), the archetypes of monsters it mentions (aux.IsSetNameMonsterListed;
@@ -294,8 +296,10 @@ export type EffectKind =
 export type Replacement =
   | { card: CardFilter; count: Count }
   | {
-      /** The cost move replaced: DISCARD, TRIBUTE, BANISH. */
-      cost: MoveName;
+      /** The cost move replaced (DISCARD, TRIBUTE, BANISH, DETACH), or several alternatives (Revealer of the Ice Barrier's "discard, or send a card(s) from your hand to the GY": ["DISCARD", "TO_GRAVE"]). */
+      cost: MoveName | MoveName[];
+      /** The monster whose effect it is would move itself as the cost ("would Tribute itself to activate its effect"). */
+      itself?: true;
       /** The cards that cost would pay, when its words say what they are ("Tribute a monster(s)", "banish a card(s) from your hand"). */
       card?: CardFilter;
       count: Count;
@@ -441,7 +445,7 @@ export type Value =
     }
   /** One of a card's numbers. */
   | { number: CardNumber; of: CardRef }
-  /** How many counters of a kind are on a card. */
+  /** How many counters of a kind are on a card, or on a group's cards together (Duel.GetCounter: "your field"). */
   | { counters: number; on: CardRef }
   /** How many there are of what a count counts: cards of a group, cards that match, free zones, cards a move moved. */
   | { countOf: Counted }
@@ -599,6 +603,11 @@ export type MoveName =
   | "SWAP_CONTROL"
   | "CHANGE_POSITION"
   | "REVEAL"
+  /**
+   * Cards picked as it resolves without being moved, for the moves after it to take among: Kewl Tune Remix's "choose 2
+   * non-Synchro Tuners in your GY, add 1 of them to your hand, and if you do, Special Summon the other".
+   */
+  | "CHOOSE"
   | "DRAW"
   | "DAMAGE"
   | "GAIN_LP"
@@ -614,6 +623,13 @@ export type MoveName =
   | "ATTACK_AGAIN"
   | "TOSS_COIN"
   | "ROLL_DIE"
+  /**
+   * Another effect of its cards applied as part of this one, without activating it (appliedEffect says which): Kewl
+   * Tune Playlist's "Apply that target's effect that activates when it is sent to the GY as Synchro Material", Kewl
+   * Tune Loudness War's "apply that banished monster's effect ...". What it does is that effect's resolution, so it adds
+   * no categories of its own.
+   */
+  | "APPLY_EFFECT"
   /** A continuous "this card targets that card" link, as Call of the Haunted keeps. */
   | "KEEP_TARGETING"
   /** A Spell or Trap that stays on the field once it has resolved. */
@@ -693,6 +709,12 @@ export interface Move {
    * LINK_SUMMON: its materials. RITUAL_SUMMON: the monsters it can Tribute.
    */
   to?: CardRef;
+  /**
+   * APPLY_EFFECT: the effect of its cards it applies, by when that effect activates: its event (EffectSchema.event, of the
+   * card itself) and what the card must be as it happens ("when it is sent to the GY as Synchro Material": BE_MATERIAL,
+   * a card in the GY by SYNCHRO), as that effect's own event and requires say.
+   */
+  appliedEffect?: { event: string; card?: CardFilter };
   /** RITUAL_SUMMON: how the Tributes' total Levels compare with the Ritual Monster's Level (AT_LEAST: "equal or exceed"; EQUAL: "exactly equal"), or with levelTotal. */
   levels?: Comparison;
   /**
@@ -722,7 +744,7 @@ export interface Move {
   summonType?: string[];
   /**
    * Which zones it puts the cards in, when not any: CENTER (the center Main Monster Zone), LINKED (a zone a Link Monster
-   * points to); PLACE: PZONE (a Pendulum Zone) or SZONE (a Spell & Trap Zone), when the card could go to either.
+   * points to), EMZONE (an Extra Monster Zone, 0x60); PLACE: PZONE (a Pendulum Zone) or SZONE (a Spell & Trap Zone), when the card could go to either.
    */
   zones?: string[];
   /**
@@ -745,9 +767,11 @@ export interface Move {
    * GIVE_EFFECT, PLAYER_EFFECT, REMEMBER a flag: when it ends. The card's events: LEAVES_FIELD_OR_FLIPS
    * (RESETS_STANDARD: it leaves the field or is flipped face-down), LEAVES_FIELD (not flipping),
    * LEAVES_FIELD_EXCEPT_TO_FIELD, or each event by name (RESET_TOGRAVE...); a phase (END_PHASE,
-   * STANDBY_PHASE...); OWN_NEXT_TURN_END, the End Phase of its player's next turn (Fydraulis Harmonia's "until the end
-   * of your next turn": RESET_SELF_TURN, twice on its player's turn); CHAIN_END; and RESET_DISABLE, RESET_SELF_TURN,
-   * RESET_OPPO_TURN... by name.
+   * STANDBY_PHASE...); NEXT_OWN_BATTLE_PHASE (its player's next Battle Phase they are able to enter, as Runick's
+   * "skip your next Battle Phase after activation": multiple skips collapse onto that same Battle Phase, matching
+   * Konami's FAQ and c20618850.lua); OWN_NEXT_TURN_END, the End Phase of its player's next turn (Fydraulis Harmonia's
+   * "until the end of your next turn": RESET_SELF_TURN, twice on its player's turn); CHAIN_END; and RESET_DISABLE,
+   * RESET_SELF_TURN, RESET_OPPO_TURN... by name.
    * Empty for one that never ends. CHAIN_LIMIT: CHAIN_END, THIS_CHAIN_LINK, or SUMMON: the chain that responds to the
    * Summon of its cards (Theorealize Past Lull's "Your opponent cannot activate cards or effects when that monster is
    * Special Summoned"). BANISH: when the cards come back, for a banishment that lasts until then ("banish both until
@@ -863,7 +887,7 @@ export type Per =
     }
   /** One of a card's numbers: its Level, its ATK, how many materials it has... */
   | { number: CardNumber; of: CardRef }
-  /** How many counters of this kind are on a card. */
+  /** How many counters of this kind are on a card, or on a group's cards together. */
   | { counters: number; on: CardRef };
 
 export interface Declared {
@@ -986,7 +1010,8 @@ export interface CardFilter {
    * What it is now: FACEUP, FACEDOWN, NEGATED, REVEALED, FORBIDDEN, IN_BATTLE, LINKED, LINKED_TO_THIS (a monster this card
    * points to), GEMINI_STATUS (a Gemini monster Normal Summoned again: an Effect Monster), STILL_ON_CHAIN, IMMUNE_TO_THIS,
    * ONLY_ONE_ALLOWS, HAS_FUSION_MATERIALS, NOT_SELF, LEAVES_FREE_MZONE, ARRIVED_THIS_TURN (it came to where it is this turn,
-   * c:GetTurnID()==Duel.GetTurnCount(): Clown Crew Malabarisme's "except the turn it was sent there")...
+   * c:GetTurnID()==Duel.GetTurnCount(): Clown Crew Malabarisme's "except the turn it was sent there"), ACTIVATED_THIS_TURN
+   * (a card activated this turn: Continuous/Field/Pendulum Spells' "if this card was activated this turn")...
    */
   states?: string[];
   controller?: Side;
@@ -1005,6 +1030,8 @@ export interface CardFilter {
   /** Flags earlier effects put on it (REMEMBER: Memory names them): set or not. */
   flags?: { flag: string; set: boolean }[];
   counters?: string[];
+  /** It is equipped with a card matching this filter (c:GetEquipGroup():IsExists(...): Fateful Adventure's "a monster ... equipped with an Equip Spell"). */
+  equipped?: CardFilter;
   /** Other cards it needs (Rhapsodia's cost: an "Elfnote" in the GY with another Attribute). */
   needs?: Need[];
   /** Comparisons with another card of the same effect (its original Attribute differs from the cost's...). */
@@ -1123,7 +1150,7 @@ export type Counted =
    */
   | { cardTypes: { cards: CardRef; among: string[] } }
   | { freeZones: Places; forExtraDeck: boolean }
-  /** Cards an earlier move of the effect moved (SUCCEEDED). */
+  /** Cards an earlier move of the effect moved (SUCCEEDED), or the counters a REMOVE_COUNTER removed ("for each Black Feather Counter removed"). */
   | { moved: MoveName }
   /** A coin's or die's result. */
   | { result: MoveName };

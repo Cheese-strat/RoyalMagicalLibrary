@@ -9,7 +9,7 @@
  * to the list, and the words before the list say what kind of phrase its bullets hold.
  */
 
-/** A word, number, name code or punctuation mark, and where it starts in the text. */
+/** A word, number, name or counter code ({counter#0x1}: the kind counter reads it) or punctuation mark, and where it starts in the text. */
 export interface Token {
   text: string;
   at: number;
@@ -129,8 +129,14 @@ class Reading_ {
       return /^\d+$/.test(token?.text ?? "")
         ? [{ value: Number(token.text), end: at + 1 }]
         : this.expect(at, "a number");
+    if (kind === "counter") {
+      const counter = token?.text.match(/^\{counter#(0x[0-9a-f]+)\}$/);
+      return counter
+        ? [{ value: parseInt(counter[1], 16), end: at + 1 }]
+        : this.expect(at, "a counter");
+    }
     if (kind === "name")
-      return token?.text.startsWith("{")
+      return token?.text.startsWith("{") && !token.text.startsWith("{counter#")
         ? [{ value: codes(token.text), end: at + 1 }]
         : this.expect(at, "a name");
     const key = `${kind}@${at}`;

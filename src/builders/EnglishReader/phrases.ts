@@ -62,6 +62,12 @@ export interface MoveDraft extends Omit<Move, "effect"> {
   effect?: Draft;
   /** A Token's stats as its text prints them, which konamiReader checks against the Token's database row and leaves out of RML. */
   tokenStats?: TokenStats;
+  /**
+   * ADD_COUNTER: the most counters of its kind the card can hold, printed after the placement ("place 1 Spell Counter on
+   * this card when that Spell resolves (max. 3)"): a limit of the card's, whatever places them (YGOPro's
+   * SetCounterLimit), which konamiReader makes its rules' counterLimits.
+   */
+  counterMax?: number;
 }
 
 /** A Token's stats as printed: "(Beast/EARTH/Level 1/ATK 0/DEF 0)"; "?" is null. */
@@ -430,6 +436,17 @@ function locate(
   const here = out.places ?? places;
   if (out.places && out.places.every((place) => place === "MZONE"))
     out = withoutMonster(out);
+  // Words that say face-down decide it ("1 face-down "Ghostrick" monster you control": its player can look at it)
+  if (out.states?.includes("FACEDOWN")) return out;
+  // Of cards that are one thing or another, where only some of them need to be face-up ("1 "Tistina" monster or 1
+  // face-down card"): each is what its own words need
+  const needsFaceUp = (filter: CardFilter) =>
+    here.some((place) => faceUp.includes(place) || (shows && HIDDEN.has(place) && reveals(filter, place)));
+  if (out.anyOf) {
+    const { anyOf, ...rest } = out;
+    if (!needsFaceUp(rest) && anyOf.some(needsFaceUp) && !anyOf.every(needsFaceUp))
+      return { ...rest, anyOf: anyOf.map((filter) => locate(filter, here, faceUp, shows, revealed, nested)) };
+  }
   const hidden = here.filter(
     (place) =>
       shows &&

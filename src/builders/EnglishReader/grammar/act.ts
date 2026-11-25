@@ -20,11 +20,14 @@ import {
   control,
   countOf,
   type Draft,
+  exactly,
+  forPlayer,
   given,
   materialsInclude,
   type MoveDraft,
   type PartDraft,
   type PickDraft,
+  PICKED,
   HIDDEN,
   one,
   pickOf,
@@ -76,13 +79,12 @@ function chosen(choice: ModeChoice, modes: ModeDraft[]): Fragment {
 }
 
 /**
- * Moves made later, at this turn's End Phase ("add 1 ... to your hand during the End Phase of this turn"): an effect on
- * its player that makes them once then, as the scripts' EVENT_PHASE+PHASE_END effect with a count limit of 1, reset at
- * that End Phase. Its moves are that effect's own, whose words referring back would mean its End Phase's cards, not
- * this effect's: those ("destroy it during the End Phase of this turn") don't read.
+ * Moves made later, at this turn's End Phase ("add 1 ... to your hand during the End Phase of this turn", "destroy it
+ * during the End Phase"): an effect on its player that makes them once then, as the scripts' EVENT_PHASE+PHASE_END
+ * effect with a count limit of 1, reset at that End Phase. Its moves finish with the outer effect's References
+ * inherited so pronouns inside them resolve to the outer effect's picks without re-describing them.
  */
-function atEndPhase(moves: MoveDraft[]): Clause | undefined {
-  if (/"\?(back|all:)/.test(JSON.stringify(moves))) return undefined;
+function atEndPhase(moves: MoveDraft[]): Clause {
   return {
     moves: [
       {
@@ -104,7 +106,16 @@ function atEndPhase(moves: MoveDraft[]): Clause | undefined {
 const END_PHASE_CLAUSES: Pattern[] = [
   "{m:moves} during the End Phase of this turn",
   "during the End Phase of this turn , {m:moves}",
+  "{m:moves} during the End Phase",
+  "during the End Phase , {m:moves}",
 ].map((words): Pattern => [words, ({ m }) => atEndPhase(m)]);
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** Bullets applied in sequence: each after the one before, whatever that one did. */
+const inSequence = (steps: PartDraft[][]): PartDraft[] =>
+  steps.flatMap((parts, i) =>
+    parts.map((part, j): PartDraft => (i > 0 && j === 0 ? { ...part, link: "ALSO_AFTER_THAT" } : part)),
+  );
 
 export const ACT: Grammar = {
   // ---- after the colon: what it costs, targets and does ----
@@ -271,9 +282,24 @@ export const ACT: Grammar = {
       "activate 1 of these effects ( but you can only use each of these effects of {name} once per turn , also {t:lingeringPlayerMove} )",
       ({ t }): ModeChoice => ({ limit: hard(), also: t }),
     ],
+    // Battle Phase skip resolves as part of effect resolution (not onActivation): negating the effect prevents the skip,
+    // and multiple skips collapse onto the player's next Battle Phase they can enter (Konami FAQ, c20618850.lua / c31562086.lua)
+    [
+      "activate 1 of these effects , but skip your next Battle Phase after activation",
+      (): ModeChoice => ({
+        also: [
+          forPlayer(
+            [{ effect: "SKIP_BP", to: { players: "OWN" } }],
+            1,
+            ["NEXT_OWN_BATTLE_PHASE"],
+          ),
+        ],
+      }),
+    ],
   ],
   target: [
-    ["{p:pick}", ({ p }): PickDraft => ({ ...p, pick: "TARGETED" })],
+    // A card picked at random isn't targeted
+    ["{p:pick}", ({ p }): PickDraft | undefined => (p.pick === "RANDOM" ? undefined : { ...p, pick: "TARGETED" })],
     ...[
       "{x:cardPhrase} {at:fromOrInPlaces} up to the number of {c:counted}",
       "{x:cardPhrase} {at:fromOrInPlaces} , up to the number of {c:counted}",
@@ -371,6 +397,9 @@ export const ACT: Grammar = {
   ],
   counted: [
     ["{x:cardPhrase} {at:fromOrInPlaces}", ({ x, at }) => countOf(x, at)],
+    // Counters: those the effect removed ("loses 700 ATK for each Black Feather Counter removed"), or those on a card
+    ["{c:counter} removed", (): Value => ({ countOf: { moved: "REMOVE_COUNTER" } })],
+    ["{c:counter} on {m:moved}", ({ c, m }): Value | undefined => (m.picked ? undefined : { counters: c, on: m.cards })],
     // How many names those cards have between them ("monsters you control with different names")
     ...[
       "{x:cardPhrase} {at:fromOrInPlaces} with different names",
@@ -498,7 +527,15 @@ export const ACT: Grammar = {
       "You can target {t:target} ; {r:resolution} .",
       ({ t, r }): ModeDraft => ({ parts: r, targets: [t] }),
     ],
+    [
+      "Target {t:target} ; {r:resolution} .",
+      ({ t, r }): ModeDraft => ({ parts: r, targets: [t] }),
+    ],
   ],
+  /** A part of a resolution as a bullet of its own, before the last ("apply these effects in sequence"). */
+  step: [["{r:resolution} .", ({ r }): PartDraft[] => r]],
+  /** The last such bullet, whose period ends the sentence the bullets are part of. */
+  lastStep: [["{r:resolution}", ({ r }): PartDraft[] => r]],
   /** Parts that need a number to be at least, or exactly, the number before the colon. */
   threshold: [
     [
@@ -584,8 +621,75 @@ export const ACT: Grammar = {
   resolution: [
     ["{c:firstClause}", ({ c }) => partsOf(c)],
     ["{c:firstClause} {l:links}", ({ c, l }) => [...partsOf(c), ...l]],
+    // Cards chosen, some of them added to the hand and the rest Special Summoned: the chosen cards still where they were
+    // (Kewl Tune Remix). "The other" is the rest of what was chosen only here; elsewhere it is excavated cards (moves.ts)
+    ...["", " {l:links}"].map(
+      (rest): Pattern => [
+        `choose {p:pick} , add {n:number} of them to your hand , and if you do , Special Summon the other${rest}`,
+        ({ p, n, l }): PartDraft[] => {
+          const among: CardFilter = { among: [backTo("CHOOSE")] };
+          return [
+            {
+              moves: [
+                { move: "CHOOSE", cards: PICKED, picked: p },
+                { move: "TO_HAND", cards: PICKED, picked: { pick: "CHOSEN", count: exactly(n), from: p.from, card: among } },
+              ],
+              optional: false,
+            },
+            {
+              link: "AND_IF_YOU_DO",
+              moves: [
+                { move: "SPECIAL_SUMMON", cards: PICKED, picked: { pick: "ALL", count: "ALL", from: p.from, card: among } },
+              ],
+              optional: false,
+            },
+            ...(l ?? []),
+          ];
+        },
+      ],
+    ),
+    // As many times as counters were removed ("Remove all E.C. Counters from your field, and if you do, your opponent takes
+    // 900 damage for each"): "each" is each of the counters the move before it removed
+    [
+      "{m:moves} , and if you do , your opponent takes {n:number} damage for each",
+      ({ m, n }): PartDraft[] | undefined =>
+        m.at(-1)?.move === "REMOVE_COUNTER"
+          ? [
+              { moves: m, optional: false },
+              {
+                link: "AND_IF_YOU_DO",
+                moves: [
+                  { move: "DAMAGE", amount: { multiply: [n, { countOf: { moved: "REMOVE_COUNTER" } }] }, player: "OPPONENT" },
+                ],
+                optional: false,
+              },
+            ]
+          : undefined,
+    ],
+    // Its parts as bullets, each after the one before whatever it did (Kewl Tune Playlist: its script breaks between
+    // them), and then what applies once the card has resolved. The last bullet's period is the sentence's own
+    [
+      "apply these effects in sequence . {s:●step} {l:●lastStep}",
+      ({ s, l }) => inSequence([...s, ...l]),
+    ],
+    [
+      "apply these effects in sequence , also {m:afterCardResolves} . {s:●step} {l:●lastStep}",
+      ({ s, l, m }) => [...inSequence([...s, ...l]), { link: "AND", moves: m, optional: false }],
+    ],
   ],
   links: [
+    // A last part of its own, a bullet, which its player can apply once the part before it has been done (Kewl Tune
+    // Crackle's "Special Summon this card, then you can apply this effect. ● Look at ..."). What comes after its first
+    // part must depend on it, or declining it wouldn't decline all of it
+    [
+      ", then you can apply this effect . {l:●lastStep}",
+      ({ l }): PartDraft[] | undefined => {
+        const [[first, ...rest]] = l as PartDraft[][];
+        return rest.every((part) => part.link === "AND_IF_YOU_DO" || part.link === "THEN")
+          ? [{ ...first, link: "THEN", optional: true }, ...rest]
+          : undefined;
+      },
+    ],
     [
       "{k:link} {c:clause}",
       ({ k, c }): PartDraft[] => [
@@ -602,6 +706,7 @@ export const ACT: Grammar = {
   ],
   link: [
     [", and if you do ,", () => ({ link: "AND_IF_YOU_DO" })],
+    [", but if you do ,", () => ({ link: "AND_IF_YOU_DO" })],
     // A sentence of its own, still of the resolution before it (Tyrant Dino Fusion's "Fusion Summon 1 ... . If you do, ...")
     [". If you do ,", () => ({ link: "AND_IF_YOU_DO" })],
     [", then", () => ({ link: "THEN" })],
@@ -625,6 +730,11 @@ export const ACT: Grammar = {
     ],
   ],
   firstClause: [
+    ["{c:firstClauseBody}", ({ c }) => c],
+    // Meaningless reminder that a lingering/resolved effect outlives this card leaving the field
+    ["{c:firstClauseBody} ( even if this card leaves the field )", ({ c }) => c],
+  ],
+  firstClauseBody: [
     ["{m:moves}", ({ m }): Clause => ({ moves: m, optional: false })],
     ["{x:modal}", ({ x }): Clause => ({ modes: x, optional: false })],
     [
@@ -634,6 +744,10 @@ export const ACT: Grammar = {
     ...END_PHASE_CLAUSES,
   ],
   clause: [
+    ["{c:clauseBody}", ({ c }) => c],
+    ["{c:clauseBody} ( even if this card leaves the field )", ({ c }) => c],
+  ],
+  clauseBody: [
     ["{m:moves}", ({ m }): Clause => ({ moves: m, optional: false })],
     ...END_PHASE_CLAUSES,
     ["{m:afterCardResolves}", ({ m }): Clause => ({ moves: m, optional: false })],
@@ -652,12 +766,27 @@ export const ACT: Grammar = {
     ...["add to your hand , or Special Summon , {p:pick}", "add to your hand or Special Summon , {p:pick}"].map(
       (words): [string, (slots: any) => MoveDraft[][]] => [
         words,
-        ({ p }) => [[take("TO_HAND", p)], [take("SPECIAL_SUMMON", p)]],
+        ({ p }) => [
+          [take("TO_HAND", p, p.from.opponent ? { player: "OWN" } : {})],
+          [take("SPECIAL_SUMMON", p)],
+        ],
+      ],
+    ),
+    // Of the card mentioned last ("target 1 Tuner in your GY; add it to your hand or Special Summon it"): the other way is
+    // any move of it
+    ...["add it to your hand or", "either add it to your hand or", "either add it to your hand , or"].map(
+      (words): Pattern => [
+        `${words} {b:move}`,
+        ({ b }: { b: MoveDraft[] }) =>
+          b.every((move) => same(move.cards, BACK_ONE)) ? [[{ move: "TO_HAND", cards: BACK_ONE }], b] : undefined,
       ],
     ),
     [
       "take {p:pick} , and either add it to your hand or attach it to this card as material",
-      ({ p }) => [[take("TO_HAND", p)], [take("ATTACH", p, { to: THIS })]],
+      ({ p }) => [
+        [take("TO_HAND", p, p.from.opponent ? { player: "OWN" } : {})],
+        [take("ATTACH", p, { to: THIS })],
+      ],
     ],
     // For as long as it is on the field face-up
     [

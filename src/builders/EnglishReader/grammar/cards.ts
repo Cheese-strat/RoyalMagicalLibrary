@@ -86,7 +86,15 @@ const afterPlace = (make: MakePick): Pattern[] => [
 
 export const CARDS: Grammar = {
   // ---- cards: how many, of what, from where ----
-  pick: [...picks(pickOf), ...afterPlace(pickOf)],
+  pick: [
+    ...picks(pickOf),
+    ...afterPlace(pickOf),
+    // Picked at random, by no one's choice ("1 random card from your opponent's hand")
+    [
+      "{n:number} random {x:cardPhrase} {at:fromOrInPlaces}",
+      ({ n, x, at }) => pickOf(exactly(n), x, at, { pick: "RANDOM" }),
+    ],
+  ],
   tributes: [...picks(tribute), ...afterPlace(tribute)],
   quantifiedCards: [
     [
@@ -178,6 +186,32 @@ export const CARDS: Grammar = {
       "other than {x:cardName}",
       ({ x }): CardFilter => ({ none: [{ names: x }] }),
     ],
+    ["equipped with {e:equippedFilter}", ({ e }) => e],
+    ["that is equipped with {e:equippedFilter}", ({ e }) => e],
+    ["that are equipped with {e:equippedFilter}", ({ e }) => e],
+  ],
+  /**
+   * What a monster is equipped with ("an Equip Card", "an Equip Spell", "a "Fiendsmith" Equip Spell",
+   * ""Evil Eye of Selene""). Inside `equipped`, bare TYPE_EQUIP from "Equip Card" says nothing more because every
+   * card in c:GetEquipGroup() is an Equip Card; "Equip Spell" keeps `{ types: ["EQUIP"], allTypes: ["SPELL"] }`.
+   */
+  equippedFilter: [
+    ...["{s:quantifiedCards}", "{s:quantifiedCards} ( s )"].map(
+      (words): Pattern => [
+        words,
+        ({ s }): CardFilter | undefined => {
+          if (s.count === "ALL" || s.count.min !== 1 || s.count.max !== 1 || s.upTo)
+            return undefined;
+          const { types, ...rest } = s.noun.card;
+          const card =
+            !s.noun.card.allTypes && types?.length === 1 && types[0] === "EQUIP"
+              ? rest
+              : s.noun.card;
+          return { equipped: card };
+        },
+      ],
+    ),
+    ["{x:cardName}", ({ x }): CardFilter => ({ equipped: { names: x } })],
   ],
   /**
    * Its ATK or DEF compared with a number: a printed one ("with 2000 or more ATK"), or one worked out as the effect
@@ -248,7 +282,12 @@ export const CARDS: Grammar = {
   ],
   cardNoun: [
     ["{h:cardBaseNoun}", ({ h }) => h],
-    ["{m:cardPrefixMod} {x:cardNoun}", ({ m, x }) => modified(m, x)],
+    // "face-down" before a battle position is that position's own word ("face-down Defense Position")
+    [
+      "{m:cardPrefixMod} {x:cardNoun}",
+      ({ m, x }: { m: Partial<Noun>; x: Noun }) =>
+        m.card?.states?.includes("FACEDOWN") && x.card.positions ? undefined : modified(m, x),
+    ],
   ],
   cardBaseNoun: [
     ...["card", "cards"].map((word): [string, () => Noun] => [
@@ -259,23 +298,42 @@ export const CARDS: Grammar = {
       word,
       () => ({ card: { types: ["MONSTER"] }, monster: true }),
     ]),
-    ...["Spell / Trap", "Spells / Traps"].map((words): [string, () => Noun] => [
+    ...["Spell / Trap", "Spells / Traps", "Spell / Trap Card", "Spell / Trap Cards"].map(
+      (words): [string, () => Noun] => [
+        words,
+        () => ({ card: { types: ["SPELL", "TRAP"] }, monster: false }),
+      ],
+    ),
+    ...["Trap", "Traps", "Trap Card", "Trap Cards"].map((words): [string, () => Noun] => [
       words,
-      () => ({ card: { types: ["SPELL", "TRAP"] }, monster: false }),
+      () => ({ card: { types: ["TRAP"] }, monster: false }),
     ]),
-    ["Trap", (): Noun => ({ card: { types: ["TRAP"] }, monster: false })],
-    ...["Spell", "Spells"].map((word): [string, () => Noun] => [
-      word,
+    ...["Spell", "Spells", "Spell Card", "Spell Cards"].map((words): [string, () => Noun] => [
+      words,
       () => ({ card: { types: ["SPELL"] }, monster: false }),
     ]),
-    // TYPE_RITUAL is a Ritual Spell's as well as a Ritual Monster's
-    [
-      "Ritual Spell",
-      (): Noun => ({
-        card: { types: ["RITUAL"], allTypes: ["SPELL"] },
-        monster: false,
-      }),
-    ],
+    // Spell/Trap subtypes ("Field Spell(s)", "Normal Trap Card(s)", etc.); Continuous Spell/Trap composes via cardPrefixMod
+    ...(
+      [
+        ["Field Spell", { types: ["FIELD"], allTypes: ["SPELL"] }],
+        ["Equip Spell", { types: ["EQUIP"], allTypes: ["SPELL"] }],
+        ["Quick-Play Spell", { types: ["QUICKPLAY"], allTypes: ["SPELL"] }],
+        ["Ritual Spell", { types: ["RITUAL"], allTypes: ["SPELL"] }],
+        ["Counter Trap", { types: ["COUNTER"], allTypes: ["TRAP"] }],
+        ["Normal Spell", { exactTypes: ["SPELL"] }],
+        ["Normal Trap", { exactTypes: ["TRAP"] }],
+      ] as [string, CardFilter][]
+    ).flatMap(([base, filter]): Pattern[] =>
+      [base, `${base}s`, `${base} Card`, `${base} Cards`].map((words): Pattern => [
+        words,
+        (): Noun => ({ card: filter, monster: false }),
+      ]),
+    ),
+    // An Equip Card on the field (Equip Spell, or monster/Trap equipped as an Equip Card: TYPE_EQUIP)
+    ...["Equip Card", "Equip Cards"].map((words): [string, () => Noun] => [
+      words,
+      () => ({ card: { types: ["EQUIP"] }, monster: false }),
+    ]),
     // What it is as printed, wherever it is and whatever it is treated as (a monster placed as a Continuous Trap)
     ...["Monster Card", "Monster Cards"].map((words): [string, () => Noun] => [
       words,
@@ -312,6 +370,8 @@ export const CARDS: Grammar = {
   ],
   cardPrefixMod: [
     ["face-up", (): Partial<Noun> => ({ faceUp: true })],
+    // Face-down, where it says no battle position (Kewl Tune Clip's "1 random face-down card from your opponent's Extra Deck")
+    ["face-down", (): Partial<Noun> => ({ card: { states: ["FACEDOWN"] } })],
     ["other", (): Partial<Noun> => ({ card: { states: ["NOT_SELF"] } })],
     // Battle positions: only a monster on the field has one, and a face-down monster shows it (an Attack Position monster
     // is face-up)
@@ -337,6 +397,13 @@ export const CARDS: Grammar = {
       "Tribute Summoned",
       (): Partial<Noun> => ({
         card: { summonedBy: ["ADVANCE"] },
+        monster: true,
+      }),
+    ],
+    [
+      "Special Summoned",
+      (): Partial<Noun> => ({
+        card: { summonedBy: ["SPECIAL"] },
         monster: true,
       }),
     ],
@@ -384,9 +451,12 @@ export const CARDS: Grammar = {
     attribute,
     () => attribute,
   ]),
+  /** Attributes listed, for cards of any of them ("LIGHT or DARK"; Dominus Impulse's "LIGHT, EARTH, and WIND monsters"). */
   attributes: listPatterns("attribute", (a: string[]) => a, {
     conjunctions: ["or"],
+    tailKind: "attributeList",
   }),
+  attributeList: commaTailPatterns("attribute", "attributeList", ["or", "and"]),
   frame: FRAMES.map(([word, frame]): [string, () => string] => [
     word,
     () => frame,
@@ -442,8 +512,9 @@ export const CARDS: Grammar = {
     ["from your {l:placeList}", ({ l }): Where => ({ side: "OWN", ...l })],
     ["in your {l:placeList}", ({ l }): Where => ({ side: "OWN", ...l })],
     ["your opponent controls", () => FIELD("OPPONENT")],
-    ["your opponent currently controls", () => FIELD("OPPONENT")],
+    ["your opponent currently controls", () => ({ ...FIELD("OPPONENT"), currently: true })],
     ["you control", () => FIELD("OWN")],
+    ["you currently control", () => ({ ...FIELD("OWN"), currently: true })],
     ["on the field", () => FIELD("BOTH")],
     ["on the field or in either GY", () => where("BOTH", ["ONFIELD", "GRAVE"])],
     ["from the field", () => FIELD("BOTH")],
@@ -512,6 +583,7 @@ export const CARDS: Grammar = {
   theyControlPlace: [
     ["they control", () => FIELD("OPPONENT")],
     ["in their {l:placeList}", ({ l }): Where => ({ side: "OPPONENT", ...l })],
+    ["from their {l:placeList}", ({ l }): Where => ({ side: "OPPONENT", ...l })],
   ],
   placeList: listPatterns(
     "place",

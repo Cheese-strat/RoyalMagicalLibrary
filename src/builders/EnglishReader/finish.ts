@@ -176,6 +176,7 @@ export function finishEffect(
   draft: Draft,
   context: Context,
   nested = false,
+  outer?: References,
 ): EffectSchema {
   const where = whereOf(draft);
   const read = kindOf(draft, where, context);
@@ -184,7 +185,7 @@ export function finishEffect(
   const event =
     draft.events?.[0] ??
     (kind === "QUICK" || kind === "ACTIVATE" ? "FREE_CHAIN" : undefined);
-  const refs = new References(event, context, draft.eventOf);
+  const refs = new References(event, context, draft.eventOf, outer);
   // When its words say it can be used: an Ignition Effect is used in its player's Main Phase anyway
   const during = (draft.during ?? []).filter(
     (condition) =>
@@ -489,6 +490,7 @@ const GRAVE_ACTIONS = new Set([
 ]);
 /** The other moves out of the GY, which Necrovalley negates with the rest. */
 const LEAVES_GRAVE = new Set([
+  "ACTIVATE_CARD",
   "ATTACH",
   "EQUIP",
   "PLACE",
@@ -583,6 +585,8 @@ function categoriesOf(
       DRAW: ["DRAW"],
       DAMAGE: ["DAMAGE"],
       GAIN_LP: ["RECOVER"],
+      // Placing counters, not removing them (every script with CATEGORY_COUNTER adds counters)
+      ADD_COUNTER: ["COUNTER"],
       // To face-down Defense Position too: not a Set (ruling: to-face-down-defense-is-a-change-of-position)
       CHANGE_POSITION: [
         !holds("to-face-down-defense-is-a-change-of-position") &&
@@ -625,6 +629,8 @@ function categoriesOf(
   return CATEGORIES.filter((category) => found.has(category));
 }
 
+/** The places that hold only monsters, so whatever is picked there is one. */
+const MONSTER_PLACES = new Set<string>(["MZONE", "EXTRA"]);
 /** What a pronoun can refer back to: a pick of the effect, or cards it names. */
 type Referent = { pick: PickDraft } | { ref: CardRef };
 interface State {
@@ -711,9 +717,22 @@ class References {
     event: string | undefined,
     private readonly context: Context,
     eventOf?: string,
+    outer?: References,
   ) {
+    if (outer) {
+      this.ids = new Map(outer.ids);
+      this.descriptions = new Map(outer.descriptions);
+      this.numbers = new Map(outer.numbers);
+      this.everDescribed = new Set(outer.everDescribed);
+    }
     const last = eventReferent(event, eventOf);
-    this.eventMention = last;
+    this.eventMention = last ?? outer?.eventMention;
+    // A nested effect whose own event mentions nothing (PHASE_END, CONTINUOUS, FREE_CHAIN) inherits the outer
+    // effect's referents and described picks so pronouns inside it resolve without re-describing outer picks.
+    if (outer && !last) {
+      this.state = copy(outer.state);
+      return;
+    }
     // The card this card keeps targeting is "that target" of an effect that has none of its own, and "that monster"
     // where this card, a Spell or Trap, can't be ("When this card leaves the field, destroy that monster")
     const kept: Referent | undefined = context.keepsTarget
@@ -736,10 +755,10 @@ class References {
           ? kept
           : last,
       lastOne: battle ? undefined : last,
-      target: kept,
-      lastBy: new Map(),
-      allBy: new Map(),
-      described: new Set(),
+      target: outer ? outer.state.target : kept,
+      lastBy: outer ? new Map(outer.state.lastBy) : new Map(),
+      allBy: outer ? new Map(outer.state.allBy) : new Map(),
+      described: outer ? new Set(outer.state.described) : new Set(),
     };
   }
 
@@ -879,8 +898,37 @@ class References {
 
   /** A pick is what its pronouns refer back to now ("it" only when it takes one card at most). */
   private mention(pick: PickDraft): void {
+    // Whether it is of monsters, from what was mentioned before it
+    const monsters = this.ofMonsters(pick);
     this.say({ pick }, pick.count !== "ALL" && pick.count.max === 1);
-    if (pick.monster) this.state.lastMonster = { pick };
+    if (monsters) this.state.lastMonster = { pick };
+  }
+  /**
+   * Whether "that monster" can mean a pick's cards: its noun says monsters, or they can only be monsters, being in places
+   * that hold nothing else or among the cards of a pick of monsters (Kewl Tune Crackle's "look at your opponent's Extra
+   * Deck, and if you do, banish 1 card from it, then ... that monster's ATK").
+   */
+  private ofMonsters(pick: PickDraft): boolean {
+    if (pick.monster) return true;
+    const places = [...(pick.from.own ?? []), ...(pick.from.opponent ?? [])];
+    if (places.length) return places.every((place) => MONSTER_PLACES.has(place));
+    const among = pick.card.among ?? [];
+    return (
+      among.length > 0 &&
+      among.every((cards) => {
+        const ref = (cards as { ref?: unknown }).ref;
+        if (typeof ref !== "string" || !ref.startsWith("?back")) return false;
+        let referent: Referent;
+        try {
+          referent = this.referent(ref);
+        } catch (error) {
+          // Cards that can't be referred to here aren't known to be monsters; the move that takes them says why
+          if (error instanceof Unresolved) return false;
+          throw error;
+        }
+        return "pick" in referent && referent.pick !== pick && this.ofMonsters(referent.pick);
+      })
+    );
   }
 
   move(draft: MoveDraft): Move {
@@ -923,6 +971,7 @@ class References {
         { ...effect, applies: this.resolve(effect.applies, self) },
         this.context,
         true,
+        this,
       );
     if (out.cards)
       this.state.allBy.set(move, [

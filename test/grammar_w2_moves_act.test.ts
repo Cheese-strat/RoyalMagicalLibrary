@@ -167,8 +167,25 @@ test('"during the End Phase of this turn" makes its moves once at that End Phase
   assert.equal(later.effect?.does?.[0].moves?.[0].move, "TO_HAND");
   // What it adds is a search of this effect's
   assert.deepEqual(effect.categories, ["TOHAND", "SEARCH"]);
-  // Words referring back would mean the End Phase's cards there, not this effect's
-  assert.ok(!reads("destroy it during the End Phase of this turn"));
+  // Pronouns inside delayed End Phase clauses read cleanly and resolve against the outer effect in finish.ts
+  const endPhaseClause = readingWith(library.rulings, () =>
+    reader.read<{ moves?: MoveDraft[] }>("clause", "destroy it during the End Phase of this turn"),
+  );
+  assert.ok("value" in endPhaseClause);
+  const expectedDelayed: MoveDraft = {
+    move: "PLAYER_EFFECT",
+    player: "OWN",
+    effect: {
+      kind: "AUTO",
+      events: ["PHASE_END"],
+      eventOf: "ANY",
+      limit: { count: 1, per: "TURN", shared: "COPY", counter: 0, oath: false },
+      does: [{ moves: [{ move: "DESTROY", cards: { ref: "?back-one" } }], optional: false }],
+    },
+    until: ["END_PHASE"],
+  };
+  assert.deepEqual(endPhaseClause.value.moves, [expectedDelayed]);
+  assert.deepEqual(read("Special Summon it, but destroy it during the End Phase of this turn")[1], expectedDelayed);
 });
 
 test('"target X, then activate 1 of these effects" targets first, then chooses a mode ("Increase that target\'s Level by 1")', () => {

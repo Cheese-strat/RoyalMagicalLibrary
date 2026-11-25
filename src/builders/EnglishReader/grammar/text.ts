@@ -393,7 +393,7 @@ export const TEXT: Grammar = {
     // A reminder that only one effect that gives a Normal Summon more applies a turn, a rule that holds without it
     ["( You can only gain this effect once per turn . )", (): Sentence => ({})],
     ["Equip only to {e:equippable} .", ({ e }): Sentence => ({ equipTo: e })],
-    ["It {p:predicate} .", ({ p }): Sentence => ({ aboutIt: p })],
+    ["{r:itRules} .", ({ r }): Sentence => ({ aboutIt: r })],
     // An activation that keeps its target and only gives it rules: they are rules of this card on that card for as long
     // as this card targets it, not something done as it resolves (Spellbinding Circle's script registers them as
     // EFFECT_TYPE_TARGET effects, apart from the activation)

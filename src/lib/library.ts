@@ -23,7 +23,7 @@ export interface DataPaths {
   scripts: string;
   /** The card database (cards.cdb): each card's printed data and its text. */
   database: string;
-  /** strings.conf, for archetype names. */
+  /** strings.conf, for archetype and counter names. */
   strings: string;
   /** RML's corrections to strings.conf's archetype names (archetypes.conf). */
   archetypes: string;
@@ -61,6 +61,13 @@ export interface Library {
   archetypeName(setcode: number): string;
   /** The other way: an archetype's code from its name (any case), or from its code in hex. */
   archetypeCode(name: string): number | null;
+  /** Every counter strings.conf names, by code: its name as printed, singular ("Spell Counter", "Counter(Ursarctic Radiation)"). */
+  counters(): ReadonlyMap<number, string>;
+  /**
+   * A counter's code from its name as card text prints it, singular or plural ("Spell Counters"), or null when no counter
+   * has the name or two do (D Counter is 0x8 and 0x1c: which one a text means isn't in its words).
+   */
+  counterCode(name: string): number | null;
   /**
    * Every card RML describes, by code: everything in the database but alternate
    * artworks (a reader of the data places them as their original) and Tokens
@@ -102,6 +109,17 @@ function setnames(conf: string): Map<number, string[]> {
   return names;
 }
 
+/**
+ * The counter names in strings.conf: each !counter line's name under its code, singular (a line that prints its name
+ * plural, "Otoshidamashii Counters", is the counter its texts call "Otoshidamashii Counter(s)").
+ */
+function counterNames(conf: string): Map<number, string> {
+  const names = new Map<number, string>();
+  for (const [, hex, name] of conf.matchAll(/^!counter 0x([0-9a-fA-F]+) (.+)$/gm))
+    names.set(parseInt(hex, 16), name.trim().replace(/ Counters$/, " Counter"));
+  return names;
+}
+
 export async function openLibrary(paths: DataPaths = DEFAULT_PATHS): Promise<Library> {
   const rulingsDir = paths.rulings ?? DEFAULT_PATHS.rulings!;
   const region = paths.region ?? DEFAULT_PATHS.region ?? "TCG";
@@ -109,7 +127,9 @@ export async function openLibrary(paths: DataPaths = DEFAULT_PATHS): Promise<Lib
   const SQL = await initSqlJs();
   const db = new SQL.Database(new Uint8Array(readFileSync(paths.database)));
   // Each code's archetype names: a code archetypes.conf has takes its names from there
-  const archetypeNames = setnames(readFileSync(paths.strings, "utf8"));
+  const strings = readFileSync(paths.strings, "utf8");
+  const archetypeNames = setnames(strings);
+  const counters = counterNames(strings);
   for (const [setcode, names] of setnames(readFileSync(paths.archetypes, "utf8"))) archetypeNames.set(setcode, names);
   const wrapper = await createOcgcoreWrapper({ wasmBinary: loadOcgcoreWasm() });
   // ocgcore asks each script reader in turn: a script given in place of a card's own first.
@@ -149,6 +169,12 @@ export async function openLibrary(paths: DataPaths = DEFAULT_PATHS): Promise<Lib
       const wanted = name.toLowerCase();
       for (const [setcode, names] of archetypeNames) if (names.some((n) => n.toLowerCase() === wanted)) return setcode;
       return /^0x[0-9a-fA-F]+$/.test(name) ? parseInt(name, 16) : null;
+    },
+    counters: () => counters,
+    counterCode: (name) => {
+      const singular = name.replace(/ Counters$/, " Counter");
+      const codes = [...counters].filter(([, n]) => n === singular).map(([code]) => code);
+      return codes.length === 1 ? codes[0] : null;
     },
     cards: () =>
       (db.exec(`SELECT id FROM datas WHERE alias = 0 AND (type & ${TYPE_TOKEN}) = 0 ORDER BY id`)[0]?.values ?? []).map(([id]) =>
