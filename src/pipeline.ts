@@ -7,7 +7,12 @@ import {
 } from "./builders/EnglishReader/konamiReader.js";
 import { TextStop } from "./builders/EnglishReader/parts.js";
 import {
+  createTokenStatsLookup,
+  type TokenStatsLookup,
+} from "./builders/scriptWriters/library/tokenStats.js";
+import {
   writeYgopro,
+  type Bridge,
   type Written,
 } from "./builders/scriptWriters/YGOPRO/ygoproWriter.js";
 import { checkScript, type Check } from "./check.js";
@@ -36,12 +41,25 @@ export interface CardBuild {
   ygopro?: Written;
   /** Why the script isn't written, when the text is read completely but something in it can't be written yet. */
   unwritten?: string[];
+  /** The bridge decisions the written script's encodings follow (writeYgopro's side-table): in neither RML nor the script. */
+  bridge?: Bridge;
   /** Our script against MyCard's, when it is written and the check is asked for (it runs the engine). */
   check?: Check;
 }
 
 /** Whether the card's text was read completely, so it is built into a file. */
 export const complete = (card: CardBuild) => card.rml !== undefined;
+
+const tokenStatsCache = new WeakMap<Library, TokenStatsLookup>();
+
+function getTokenStats(library: Library): TokenStatsLookup {
+  let lookup = tokenStatsCache.get(library);
+  if (!lookup) {
+    lookup = createTokenStatsLookup(library.db);
+    tokenStatsCache.set(library, lookup);
+  }
+  return lookup;
+}
 
 export function buildCard(
   library: Library,
@@ -66,11 +84,17 @@ export function buildCard(
     else build.error = error instanceof Error ? error.message : String(error);
     return build;
   }
-  const written = writeYgopro(build.rml!, { constants: library.constants });
+  const written = writeYgopro(build.rml!, {
+    constants: library.constants,
+    tokenStats: getTokenStats(library),
+  });
   if (written.unwritten.length) build.unwritten = written.unwritten;
-  else build.ygopro = written.script;
+  else {
+    build.ygopro = written.script;
+    build.bridge = written.bridge;
+  }
   if (options.check && build.ygopro !== undefined)
-    build.check = checkScript(library, code, build.ygopro);
+    build.check = checkScript(library, code, build.ygopro, build.bridge);
   return build;
 }
 
