@@ -159,7 +159,7 @@ test("Black Luster Ritual and Polymerization match MyCard checkScript registrati
   const rehearsalLua = rehearsalScript.render();
   assertValidConstants(rehearsalLua, "Clown Crew Rehearsal GY Ritual");
   assert.match(rehearsalLua, /aux\.AddRitualProcGreater2\(c,aux\.FilterBoolFunction\(Card\.IsSetCard,0x1dc\),LOCATION_HAND,nil,nil,true\)/);
-  assert.match(rehearsalLua, /sm1:SetCost\(aux\.bfgcost\)/);
+  assert.match(rehearsalLua, /\be\d+:SetCost\(aux\.bfgcost\)/);
 
   // 3. Polymerization (24094653) via konamiReader + writeFusionSummon
   const polyCard = read(POLYMERIZATION);

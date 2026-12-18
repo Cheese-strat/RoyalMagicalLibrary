@@ -12,10 +12,11 @@ import type {
   Side,
   Value,
 } from "../../../lib/cardSchema.js";
+import type { Bindings } from "./bindings.js";
 import type { ScriptDialect } from "./dialect.js";
 import { and, atomic, hex, mask, or, Script, unwritten } from "./emit.js";
 import { expression, filterWithArgs, NUMBER_GETTERS } from "./filters.js";
-import { constant, locations } from "./tables.js";
+import { constant, locations, reasonMask } from "./tables.js";
 
 /**
  * Conditions, Values, CardRefs, and Comparisons as Lua expressions: an effect's condition (SetCondition), activation
@@ -30,6 +31,26 @@ export interface CheckedEffect {
   player?: string;
 }
 
+/**
+ * Resolver request emitted by `ConditionContext.globalCheck`: what `happened` in a turn (counted, or its card types),
+ * whether it happened to one card (`happenedTo`: "if this card was banished last turn"), `activations`, and whether a
+ * card was activated this turn (`activated`, a filter's ACTIVATED_THIS_TURN). `card` is Lua for the one card.
+ */
+export type GlobalCheckRequest =
+  | {
+      kind: "happened";
+      happened: Extract<CardRef, { happened: unknown }>["happened"];
+      countMode?: "COUNT" | "CARD_TYPES";
+      countThreshold?: number;
+    }
+  | { kind: "happenedTo"; happened: Extract<CardRef, { happened: unknown }>["happened"]; card: string; isSelf?: boolean }
+  | { kind: "activated"; card: string }
+  | { kind: "whenActivated"; condition: Condition }
+  | {
+      kind: "activations";
+      activations: Extract<Value, { activations: unknown }>["activations"];
+    };
+
 export interface ConditionContext {
   script: Script;
   /** Lua for the effect's player: tp, or e:GetHandlerPlayer() where the function isn't given it. */
@@ -40,6 +61,8 @@ export interface ConditionContext {
   effect?: CheckedEffect;
   /** The Summon type a summon condition is given (st). */
   summonType?: string;
+  /** The Summon position bitmask a summon lock target is given (sumpos). */
+  summonPosition?: string;
   /** The card a value function checks (CHECKED_CARD), if it is given one. */
   checked?: string;
   /** Lua variable names for event/chain callback args when in scope (`eg`, `ep`, `ev`, `re`, `r`, `rp`). */
@@ -51,18 +74,14 @@ export interface ConditionContext {
   rp?: string;
   /** Formal-parameter renames for nested filter callbacks: `{ paramName: callerArgExpr }`. */
   argBindings?: Record<string, string>;
-  /** Named CardRef bindings in scope (`TARGET`, `CHOSEN1`, `ALL1`, `MOVED_BY_LAST_STEP`, `AFFECTED_CARD`, etc.). */
-  refs?: Record<string, string>;
-  /** Keys in `refs` that hold a single `Card` variable rather than a `Group`. */
-  singleRefs?: Set<string>;
+  /** Unified binding table for card/group/number refs, declared values, and moved counts/groups. */
+  bindings?: Bindings;
   /** Ordered `{ atLeast, of: { matching } }` Needs from `requires`, backing lazy `COUNTED1..N` references. */
   counted?: Need[];
-  /** Named Lua variables for numbered/referenced effects (`"1"`, `"THIS"`, `"CHAIN_LINK"`). */
-  effectVars?: Record<string, string>;
-  /** Recorded variables for earlier moves in the same effect (`{ moved, result }`). */
-  moveVars?: Record<string, { moved?: string; result?: string }>;
   /** Summoning player expression when inside a Summon/cost check (`SUMMONING_PLAYER`). */
   summonPlayer?: string;
+  /** Optional duel-wide global check resolver for `CardRef.happened` and `Value.activations`. */
+  globalCheck?: (req: GlobalCheckRequest) => string;
 }
 
 const HANDLER = "e:GetHandler()";
@@ -85,6 +104,7 @@ export const PROPERTY_GETTERS: Partial<Record<Property, { method: string; bitmas
   ATTRIBUTE: { method: "GetAttribute", bitmask: true },
   RACE: { method: "GetRace", bitmask: true },
   LEVEL: { method: "GetLevel", bitmask: false },
+  ORIGINAL_LEVEL: { method: "GetOriginalLevel", bitmask: false },
   RANK: { method: "GetRank", bitmask: false },
   PLACE: { method: "GetLocation", bitmask: false },
 };
@@ -113,10 +133,11 @@ export function flagCodeExpr(flag: string, dialect: ScriptDialect): string {
 /** Whether a CardRef evaluates to a Lua Group rather than a single Card (or Effect). */
 export function isGroupRef(ref: CardRef, context?: ConditionContext): boolean {
   if ("cards" in ref || "all" in ref || "deckTop" in ref || "happened" in ref) return true;
+  if ("moved" in ref) return !(context?.bindings?.getMoved(ref.moved)?.single ?? false);
   if ("memory" in ref) return false;
   if ("ref" in ref) {
     if (ref.plus?.length || ref.minus?.length) return true;
-    return !(context?.singleRefs?.has(ref.ref) ?? false);
+    return !(context?.bindings?.isSingleCard(ref.ref) ?? false);
   }
   if ("who" in ref) {
     return (
@@ -124,9 +145,12 @@ export function isGroupRef(ref: CardRef, context?: ConditionContext): boolean {
       ref.who === "CHAIN_LINK_TARGETS" ||
       ref.who === "SUMMON_MATERIALS" ||
       ref.who === "MATERIALS_OF" ||
+      ref.who === "EQUIPS_OF" ||
+      ref.who === "EQUIPPED_BY_THIS" ||
       ref.who === "FUSION_MATERIALS" ||
       ref.who === "CHAIN_MATERIAL_MATERIALS" ||
       ref.who === "TRIBUTABLE" ||
+      ref.who === "REPLACED_CARDS" ||
       ref.who === "HIGHEST" ||
       ref.who === "LOWEST"
     );
@@ -147,11 +171,21 @@ export function condition(c: Condition, context: ConditionContext): string {
   if ("not" in c) return `not ${atomic(condition(c.not, context))}`;
   if ("atLeast" in c) return atLeast(c.atLeast, c.of, context);
   if ("exists" in c) {
+    if ("happened" in c.exists && context.globalCheck) {
+      return context.globalCheck({ kind: "happened", happened: c.exists.happened, countThreshold: 1 });
+    }
     const expr = cardRefExpr(c.exists, context);
     return isGroupRef(c.exists, context) ? `#${expr}>0` : `${expr}~=nil`;
   }
   if ("is" in c) {
-    if (isGroupRef(c.is.cards, context)) unwritten("conditions: is on a group of cards");
+    if (isGroupRef(c.is.cards, context)) {
+      const grp = cardRefExpr(c.is.cards, context, true);
+      const { notSelf, cleaned } = splitNotSelf(c.is.filter);
+      const { fn, args } = filterWithArgs(context.script, cleaned, toFilterCtx(context), "cfilter");
+      const exc = notSelf ? `${eVar}:GetHandler()` : "nil";
+      const f = fn === "nil" ? "aux.TRUE" : fn;
+      return `(#${grp}>0 and ${grp}:FilterCount(${f},${exc}${args.length ? `,${args.join(",")}` : ""})==#${grp})`;
+    }
     return expression(c.is.filter, {
       ...toFilterCtx(context),
       card: card(c.is.cards, context),
@@ -159,6 +193,15 @@ export function condition(c: Condition, context: ConditionContext): string {
   }
   if ("stillOnChain" in c) return stillOnChain(c.stillOnChain, context);
   if ("contains" in c) {
+    if ("happened" in c.contains.group && context.globalCheck) {
+      const isSelf = "who" in c.contains.card && c.contains.card.who === "THIS_CARD";
+      return context.globalCheck({
+        kind: "happenedTo",
+        happened: c.contains.group.happened,
+        card: card(c.contains.card, context),
+        isSelf,
+      });
+    }
     if (!isGroupRef(c.contains.group, context)) unwritten("conditions: contains in a non-group ref");
     return `${cardRefExpr(c.contains.group, context)}:IsContains(${card(c.contains.card, context)})`;
   }
@@ -188,6 +231,11 @@ export function condition(c: Condition, context: ConditionContext): string {
   }
   if ("turn" in c) return `Duel.GetTurnPlayer()${c.turn === "OWN" ? "==" : "~="}${context.tp}`;
   if ("phase" in c) return or(c.phase.map((name) => phaseExpr(name)));
+  if ("phaseStart" in c) return "not Duel.CheckPhaseActivity()";
+  if ("whenActivated" in c) {
+    if (!context.globalCheck) unwritten("conditions: whenActivated without global check");
+    return context.globalCheck({ kind: "whenActivated", condition: c.whenActivated });
+  }
   if ("damageCalculated" in c) return "Duel.IsDamageCalculated()";
   if ("canEnterBattlePhase" in c) return "Duel.IsAbleToEnterBP()";
   if ("chainLink" in c) return chainLinkExpr(c.chainLink, context);
@@ -227,6 +275,14 @@ export function condition(c: Condition, context: ConditionContext): string {
     if (!context.summonType) unwritten("conditions: a Summon type, where none is given");
     return or(c.summonType.map((name) => `${context.summonType}&${constant("SUMMON_TYPE_", name)}==${constant("SUMMON_TYPE_", name)}`));
   }
+  if ("summonPosition" in c) {
+    const posVar =
+      context.summonPosition ??
+      (context.summonType === "sumtype" && context.effect?.name === "se" ? "sumpos" : undefined);
+    if (!posVar) unwritten("conditions: a Summon position, where none is given");
+    const posMask = mask(c.summonPosition.map((name) => constant("POS_", name)));
+    return `${posVar}&${posMask}~=0`;
+  }
   if ("mode" in c) return `${eVar}:GetLabel()==${c.mode}`;
   if ("never" in c) return "false";
   return unwritten(`conditions: ${Object.keys(c)[0]}`);
@@ -252,8 +308,7 @@ function toFilterCtx(context: ConditionContext) {
     effect: eVar,
     checked: context.checked,
     argBindings: context.argBindings,
-    refs: context.refs,
-    singleRefs: context.singleRefs,
+    bindings: context.bindings,
     counted: context.counted,
     eg: context.eg,
     ep: context.ep,
@@ -262,6 +317,7 @@ function toFilterCtx(context: ConditionContext) {
     r: context.r,
     rp: context.rp,
     summonPlayer: context.summonPlayer,
+    globalCheck: context.globalCheck,
   };
 }
 
@@ -275,10 +331,68 @@ function splitNotSelf(filter: CardFilter): { notSelf: boolean; cleaned: CardFilt
   return { notSelf: true, cleaned };
 }
 
-/** Resolves a CardRef as an expression for one Card (throwing if given a group where a single Card is expected). */
+/** Resolves a CardRef as an expression for one Card (extracting `:GetFirst()` for 1-card groups, EVENT_CARDS, or SUMMON_MATERIALS). */
 function card(ref: CardRef, context: ConditionContext): string {
+  if ("ref" in ref && !ref.plus?.length && !ref.minus?.length) {
+    const single = context.bindings?.singleCardExpr(ref.ref);
+    if (single) return single;
+  }
+  if ("who" in ref && (ref.who === "EVENT_CARDS" || ref.who === "SUMMON_MATERIALS")) {
+    return `${cardRefExpr(ref, context, true)}:GetFirst()`;
+  }
+  if ("moved" in ref) {
+    const moved = context.bindings?.getMoved(ref.moved);
+    if (moved?.cardsExpr) return moved.single ? moved.cardsExpr : `${moved.cardsExpr}:GetFirst()`;
+  }
+  if (isGroupRef(ref, context)) unwritten(`conditions: single card expected for ${JSON.stringify(ref)}`);
   return cardRefExpr(ref, context, false);
 }
+
+/**
+ * The Xyz Monster a DETACH takes materials from: the one whose materials its cards are among (card: { among:
+ * [MATERIALS_OF x] }, as RML reads "detach 1 material from this card"), or, for a move that names no materials, this
+ * card. Card:RemoveOverlayCard takes no filter, so a DETACH whose materials must also match one stops the card.
+ */
+export function detachedFrom(move: Move, context: ConditionContext): string {
+  const among = move.card?.among;
+  if (among) {
+    const of = among.length === 1 && "who" in among[0] && among[0].who === "MATERIALS_OF" ? among[0] : undefined;
+    if (!of || Object.keys(move.card!).length > 1) unwritten("moves: DETACH of materials that must match a filter");
+    return of.of ? card(of.of, context) : `${context.e ?? "e"}:GetHandler()`;
+  }
+  if (move.cards && "ref" in move.cards) unwritten("moves: DETACH of cards it doesn't say are an Xyz Monster's materials");
+  return move.cards ? cardRefExpr(move.cards, context) : `${context.e ?? "e"}:GetHandler()`;
+}
+
+/**
+ * Where a REMOVE_COUNTER takes counters from: a card (`cards`, this card when none is named), or any of the cards a
+ * player has on the field (from: ONFIELD, "remove 1 Spell Counter from your field"), as Duel.RemoveCounter(tp,s,o,…)
+ * does (MyCard's Arcanite Magician, Power of the Guardians). `check` is whether they can be removed.
+ */
+export function counterRemoval(move: Move, context: ConditionContext): { check: string; remove: string } {
+  if (!move.counter) unwritten("moves: REMOVE_COUNTER without counter");
+  const counter = /^(0x|\d+)/i.test(move.counter) ? move.counter : constant("COUNTER_", move.counter);
+  const amount = move.amount !== undefined ? valueExpr(move.amount, context) : "1";
+  const tp = context.tp;
+  const tail = `${counter},${amount},${reasonMask(move)}`;
+  if (!move.cards && move.from) {
+    const fields = [move.from.own ?? [], move.from.opponent ?? []];
+    if (fields.some((places) => places.some((place) => place !== "ONFIELD")) || move.card) {
+      unwritten("moves: REMOVE_COUNTER from cards other than any on the field");
+    }
+    const [s, o] = fields.map((places) => (places.length ? 1 : 0));
+    return { check: `Duel.IsCanRemoveCounter(${tp},${s},${o},${tail})`, remove: `Duel.RemoveCounter(${tp},${s},${o},${tail})` };
+  }
+  if (move.from) unwritten("moves: REMOVE_COUNTER from named cards and places");
+  const holder = move.cards ? cardRefExpr(move.cards, context) : `${context.e ?? "e"}:GetHandler()`;
+  return { check: `${holder}:IsCanRemoveCounter(${tp},${tail})`, remove: `${holder}:RemoveCounter(${tp},${tail})` };
+}
+
+/**
+ * Where a context's refs keep what the effect's activation declared (a DECLARE's RACE, ATTRIBUTE...), for the
+ * { declared } values of its operation: a name no RML ref has.
+ */
+export const declaredRef = (kind: string) => `DECLARED_${kind}`;
 
 /** Resolves a CardRef to Lua (Card, Group, or Effect depending on the ref). */
 export function cardRefExpr(ref: CardRef, context: ConditionContext, expectGroup = false): string {
@@ -312,8 +426,15 @@ export function cardRefExpr(ref: CardRef, context: ConditionContext, expectGroup
     return `Duel.GetMatchingGroup(${fn},${context.tp},${locations(ref.all.from.own)},${locations(ref.all.from.opponent)},${exc}${args.length ? `,${args.join(",")}` : ""})`;
   }
   if ("happened" in ref) unwritten("conditions: happened card ref without global check");
+  if ("moved" in ref) {
+    const moved = context.bindings?.getMoved(ref.moved);
+    if (moved?.cardsExpr) {
+      return expectGroup && moved.single ? `Group.FromCards(${moved.cardsExpr})` : moved.cardsExpr;
+    }
+    unwritten(`conditions: the card ${JSON.stringify(ref)}`);
+  }
   if ("ref" in ref) {
-    let base: string | undefined = context.refs?.[ref.ref];
+    let base: string | undefined = context.bindings?.get(ref.ref)?.expr;
     if (!base) {
       const m = /^COUNTED(\d+)$/.exec(ref.ref);
       const need = m ? context.counted?.[Number(m[1]) - 1] : undefined;
@@ -330,14 +451,16 @@ export function cardRefExpr(ref: CardRef, context: ConditionContext, expectGroup
     return base;
   }
   if ("who" in ref) {
-    const owner = ref.of ? cardRefExpr(ref.of, context) : `${eVar}:GetHandler()`;
+    // The card whose battle target, equip target, materials, etc. are meant: one Card, never a Group
+    const ofRef = ref.of;
+    const ownerCard = (): string => (ofRef ? card(ofRef, context) : `${eVar}:GetHandler()`);
     switch (ref.who) {
       case "THIS_CARD":
-        return `${eVar}:GetHandler()`;
+        return context.bindings?.get("THIS_CARD")?.expr ?? `${eVar}:GetHandler()`;
       case "CHECKED_CARD":
         return context.checked ?? unwritten("conditions: CHECKED_CARD where no card is given");
       case "AFFECTED_CARD":
-        return context.refs?.AFFECTED_CARD ?? context.checked ?? unwritten("conditions: AFFECTED_CARD where none is given");
+        return context.bindings?.get("AFFECTED_CARD")?.expr ?? context.checked ?? unwritten("conditions: AFFECTED_CARD where none is given");
       case "EVENT_CARDS":
         return context.eg ?? unwritten("conditions: EVENT_CARDS where eg is not given");
       case "CHAIN_LINK":
@@ -345,7 +468,11 @@ export function cardRefExpr(ref: CardRef, context: ConditionContext, expectGroup
       case "CHAIN_LINK_CARD":
         return `${context.re ?? unwritten("conditions: CHAIN_LINK_CARD where re is not given")}:GetHandler()`;
       case "CHAIN_LINK_TARGETS":
-        return context.refs?.CHAIN_LINK_TARGETS ?? context.script.dialect.chainTargets;
+        return context.bindings?.get("CHAIN_LINK_TARGETS")?.expr ?? context.script.dialect.chainTargets;
+      case "REASON_CARD":
+        return `${ownerCard()}:GetReasonCard()`;
+      case "REPLACED_CARDS":
+        return context.bindings?.get("REPLACED_CARDS")?.expr ?? unwritten(`conditions: the card ${JSON.stringify(ref)}`);
       case "PREVIOUS_CHAIN_LINK": {
         const ev = context.ev ?? unwritten("conditions: PREVIOUS_CHAIN_LINK where ev is not given");
         return `Duel.GetChainInfo(${ev}-1,CHAININFO_TRIGGERING_EFFECT)`;
@@ -359,16 +486,26 @@ export function cardRefExpr(ref: CardRef, context: ConditionContext, expectGroup
       case "ATTACK_TARGET":
         return "Duel.GetAttackTarget()";
       case "BATTLE_TARGET":
-        return `${owner}:GetBattleTarget()`;
+        return `${ownerCard()}:GetBattleTarget()`;
       case "EQUIPPED_MONSTER":
-        return `${owner}:GetEquipTarget()`;
+        return `${ownerCard()}:GetEquipTarget()`;
       case "CARD_IT_TARGETS":
-        return `${owner}:GetFirstCardTarget()`;
+        return `${ownerCard()}:GetFirstCardTarget()`;
       case "OWN_BATTLING_MONSTER":
         return `(Duel.GetBattleMonster(${context.tp}))`;
       case "OPPONENT_BATTLING_MONSTER":
         return `(select(2,Duel.GetBattleMonster(${context.tp})))`;
       case "SUMMON_MATERIALS": {
+        const bound = context.bindings?.get("SUMMON_MATERIALS");
+        if (bound) {
+          const mats = bound.expr;
+          if (!ref.role) return mats;
+          const owner = ownerCard();
+          return ref.role === "TUNER"
+            ? `${mats}:Filter(Card.IsTuner,nil,${owner})`
+            : `${mats}:Filter(Card.IsNotTuner,nil,${owner})`;
+        }
+        const owner = ownerCard();
         const mats = `${owner}:GetMaterial()`;
         if (!ref.role) return mats;
         return ref.role === "TUNER"
@@ -376,17 +513,26 @@ export function cardRefExpr(ref: CardRef, context: ConditionContext, expectGroup
           : `${mats}:Filter(Card.IsNotTuner,nil,${owner})`;
       }
       case "MATERIALS_OF":
-        return `${owner}:GetOverlayGroup()`;
+        return `${ownerCard()}:GetOverlayGroup()`;
+      case "EQUIPS_OF":
+        return `${ownerCard()}:GetEquipGroup()`;
+      case "EQUIPPED_BY_THIS": {
+        const eqFlag = context.script.once("equipped_by_this_flag", () => context.script.autoFlag()) as string;
+        const fn = context.script.fn("eqchk", "c", [`return c:GetFlagEffect(${eqFlag})>0`]);
+        return `${ownerCard()}:GetEquipGroup():Filter(${fn},nil)`;
+      }
       case "HIGHEST":
       case "LOWEST": {
         const by = ref.by ?? "ATTACK";
         const getter = NUMBER_GETTERS[by] ?? (by === "ATTACK" ? "GetAttack" : by === "DEFENSE" ? "GetDefense" : by === "LEVEL" ? "GetLevel" : by === "RANK" ? "GetRank" : by === "LINK" ? "GetLink" : undefined);
         if (!getter) unwritten(`conditions: ${ref.who} by ${by}`);
         const method = ref.who === "HIGHEST" ? "GetMaxGroup" : "GetMinGroup";
-        return `${owner}:${method}(Card.${getter})`;
+        // GetMaxGroup/GetMinGroup are Group methods: the cards compared must be a Group
+        if (!ofRef || !isGroupRef(ofRef, context)) unwritten(`conditions: ${ref.who} of something that isn't a group of cards`);
+        return `${cardRefExpr(ofRef, context, true)}:${method}(Card.${getter})`;
       }
       default:
-        if (context.refs?.[ref.who]) return context.refs[ref.who];
+        if (context.bindings?.has(ref.who)) return context.bindings.get(ref.who)!.expr;
         if (!expectGroup) return unwritten(`conditions: the card ${JSON.stringify(ref)}`);
         return unwritten(`conditions: the card group ${JSON.stringify(ref)}`);
     }
@@ -396,8 +542,18 @@ export function cardRefExpr(ref: CardRef, context: ConditionContext, expectGroup
 
 /** Resolves an EffectRef (`number | "THIS" | "CHAIN_LINK" | { memory }`) to Lua. */
 export function effectRefExpr(ref: EffectRef, context: ConditionContext): string {
-  if (typeof ref === "number") return context.effectVars?.[String(ref)] ?? unwritten(`conditions: effect #${ref}`);
-  if (ref === "THIS") return context.effectVars?.THIS ?? context.e ?? "e";
+  if (typeof ref === "number") {
+    const registered = context.script.setup.flatMap((line) => /^c:RegisterEffect\((e\d+)\)$/.exec(line)?.[1] ?? []);
+    const targetHandle = registered[ref - 1];
+    if (!targetHandle) unwritten(`conditions: effect #${ref}`);
+    const key = context.script.once(`effectRef:${ref}:${targetHandle}`, () => {
+      const k = context.script.count("s[k]");
+      context.script.setup.push(`if not s[${k}] then s[${k}]={} end`, `s[${k}][c]=${targetHandle}`);
+      return k;
+    }) as number;
+    return `s[${key}][${context.e ?? "e"}:GetOwner()]`;
+  }
+  if (ref === "THIS") return context.e ?? "e";
   if (ref === "CHAIN_LINK") return context.re ?? unwritten("conditions: CHAIN_LINK effect where re is not given");
   if ("memory" in ref && "effect" in ref.memory && ref.memory.slot === "OBJECT") {
     return `${effectRefExpr(ref.memory.effect, context)}:GetLabelObject()`;
@@ -423,6 +579,13 @@ function stillOnChain(ref: CardRef, context: ConditionContext): string {
 /** Evaluates a Counted expression to its numeric Lua count (number of cards, free zones, distinct classes, etc.). */
 export function countOfExpr(of: Counted, context: ConditionContext): string {
   if ("cards" in of) {
+    if ("happened" in of.cards && context.globalCheck) {
+      return context.globalCheck({ kind: "happened", happened: of.cards.happened });
+    }
+    if ("ref" in of.cards && !of.cards.plus?.length && !of.cards.minus?.length) {
+      const b = context.bindings?.get(of.cards.ref);
+      if (b?.kind === "number") return b.expr;
+    }
     const expr = cardRefExpr(of.cards, context);
     return isGroupRef(of.cards, context) ? `#${expr}` : `(${expr} and 1 or 0)`;
   }
@@ -445,6 +608,17 @@ export function countOfExpr(of: Counted, context: ConditionContext): string {
     return `${grp}:GetClassCount(Card.${prop.method})`;
   }
   if ("cardTypes" in of) {
+    if ("happened" in of.cardTypes.cards && context.globalCheck) {
+      if (!of.cardTypes.among.length) return "0";
+      const bitmask = context.globalCheck({
+        kind: "happened",
+        happened: of.cardTypes.cards.happened,
+        countMode: "CARD_TYPES",
+      });
+      return of.cardTypes.among
+        .map((t) => `(bit.band(${bitmask},${constant("TYPE_", t)})~=0 and 1 or 0)`)
+        .join("+");
+    }
     const grp = cardRefExpr(of.cardTypes.cards, context, true);
     if (!of.cardTypes.among.length) return "0";
     return of.cardTypes.among
@@ -455,10 +629,10 @@ export function countOfExpr(of: Counted, context: ConditionContext): string {
     return freeZonesExpr(of.freeZones, of.forExtraDeck, context.tp);
   }
   if ("moved" in of) {
-    return context.moveVars?.[of.moved]?.moved ?? unwritten(`conditions: moved count for ${of.moved}`);
+    return context.bindings?.getMoved(of.moved)?.countExpr ?? unwritten(`conditions: moved count for ${of.moved}`);
   }
   if ("result" in of) {
-    return context.moveVars?.[of.result]?.result ?? unwritten(`conditions: result of ${of.result}`);
+    return context.bindings?.getMoved(of.result)?.countExpr ?? unwritten(`conditions: result of ${of.result}`);
   }
   return unwritten(`conditions: countOf ${Object.keys(of)[0]}`);
 }
@@ -490,6 +664,9 @@ function freeZonesExpr(places: { own?: string[]; opponent?: string[] }, forExtra
 export function valueExpr(v: Value, context: ConditionContext): string {
   if (typeof v === "number") return String(v);
   if ("unread" in v) unwritten(`conditions: unread value (${v.unread})`);
+  if ("declared" in v) {
+    return context.bindings?.get(declaredRef(v.declared))?.expr ?? unwritten(`conditions: the declared ${v.declared} where the effect that declared it isn't resolving`);
+  }
   if ("number" in v) {
     const method = NUMBER_GETTERS[v.number];
     const cardMethod =
@@ -504,13 +681,47 @@ export function valueExpr(v: Value, context: ConditionContext): string {
               ? "GetAttack"
               : v.number === "DEFENSE"
                 ? "GetDefense"
-                : undefined);
+                : v.number === "PREVIOUS_MATERIALS"
+                  ? "GetPreviousOverlayCountOnField"
+                  : undefined);
     if (!cardMethod) unwritten(`conditions: card number ${v.number}`);
+    if (
+      "who" in v.of &&
+      v.of.who === "EQUIPPED_BY_THIS" &&
+      (v.number === "ATTACK" || v.number === "DEFENSE" || v.number === "BASE_ATTACK" || v.number === "BASE_DEFENSE")
+    ) {
+      const grp = cardRefExpr(v.of, context, true);
+      const textMethod = v.number === "ATTACK" || v.number === "BASE_ATTACK" ? "GetTextAttack" : "GetTextDefense";
+      const fn = context.script.fn(`eq${textMethod.slice(7).toLowerCase()}`, "g", [
+        "local tc=g:GetFirst()",
+        "if not tc or tc:GetOriginalType()&TYPE_MONSTER==0 then return 0 end",
+        `return math.max(tc:${textMethod}(),0)`,
+      ]);
+      return `${fn}(${grp})`;
+    }
     return `${card(v.of, context)}:${cardMethod}()`;
   }
-  if ("counters" in v) return `${card(v.on, context)}:GetCounter(${hex(v.counters)})`;
+  if ("counters" in v) {
+    if (isGroupRef(v.on, context)) {
+      return `${cardRefExpr(v.on, context, true)}:GetSum(Card.GetCounter,${hex(v.counters)})`;
+    }
+    return `${card(v.on, context)}:GetCounter(${hex(v.counters)})`;
+  }
   if ("countOf" in v) return countOfExpr(v.countOf, context);
   if ("code" in v) return `${card(v.code, context)}:${v.original ? "GetOriginalCodeRule" : "GetCode"}()`;
+  if ("race" in v || "attribute" in v) {
+    const [ref, property] = "race" in v ? [v.race, "Race"] : [v.attribute, "Attribute"];
+    // Of a group, the Types or Attributes any of its cards has (Number 76: Harmonizer Gradielle's Xyz Materials)
+    if (isGroupRef(ref, context)) {
+      const together = context.script.fn(`${property.toLowerCase()}s`, "g", [
+        "local v=0",
+        `for tc in aux.Next(g) do v=v|tc:Get${property}() end`,
+        "return v",
+      ]);
+      return `${together}(${cardRefExpr(ref, context, true)})`;
+    }
+    return `${card(ref, context)}:Get${property}()`;
+  }
   if ("fieldId" in v) return `${card(v.fieldId, context)}:GetFieldID()`;
   if ("turn" in v) return "Duel.GetTurnCount()";
   if ("chainLinks" in v) return "Duel.GetCurrentChain()";
@@ -541,7 +752,9 @@ export function valueExpr(v: Value, context: ConditionContext): string {
               ? "GetAttack"
               : v.sum.number === "DEFENSE"
                 ? "GetDefense"
-                : undefined);
+                : v.sum.number === "PREVIOUS_MATERIALS"
+                  ? "GetPreviousOverlayCountOnField"
+                  : undefined);
     if (!getter) unwritten(`conditions: sum of ${v.sum.number}`);
     let grp = cardRefExpr(v.sum.cards, context, true);
     if (v.sum.card) {
@@ -550,6 +763,21 @@ export function valueExpr(v: Value, context: ConditionContext): string {
       const exc = notSelf ? `${context.e ?? "e"}:GetHandler()` : "nil";
       const f = fn === "nil" ? "aux.TRUE" : fn;
       grp = `${grp}:Filter(${f},${exc}${args.length ? `,${args.join(",")}` : ""})`;
+    }
+    if (
+      "who" in v.sum.cards &&
+      v.sum.cards.who === "EQUIPPED_BY_THIS" &&
+      (v.sum.number === "ATTACK" || v.sum.number === "DEFENSE" || v.sum.number === "BASE_ATTACK" || v.sum.number === "BASE_DEFENSE")
+    ) {
+      const textMethod = v.sum.number === "ATTACK" || v.sum.number === "BASE_ATTACK" ? "GetTextAttack" : "GetTextDefense";
+      const fn = context.script.fn(`eqsum${textMethod.slice(7).toLowerCase()}`, "g", [
+        "local v=0",
+        "for tc in aux.Next(g) do",
+        `\tif tc:IsFaceup() and tc:GetOriginalType()&TYPE_MONSTER~=0 then v=v+math.max(tc:${textMethod}(),0) end`,
+        "end",
+        "return v",
+      ]);
+      return `${fn}(${grp})`;
     }
     return `${grp}:GetSum(Card.${getter})`;
   }
@@ -573,7 +801,23 @@ export function valueExpr(v: Value, context: ConditionContext): string {
     const target = v.on ? card(v.on, context) : `${context.e ?? "e"}:GetHandler()`;
     return v.count ? `${target}:GetFlagEffect(${code})` : `${target}:GetFlagEffectLabel(${code})`;
   }
-  if ("activations" in v) unwritten("conditions: activations Value without global check");
+  if ("chosen" in v) {
+    const min = valueExpr(v.chosen.min, context);
+    const max = v.chosen.max !== undefined ? valueExpr(v.chosen.max, context) : min;
+    const fn = context.script.fn("choosenum", "tp,min,max", [
+      "local t={}",
+      "for i=min,max do t[#t+1]=i end",
+      "if #t==0 then return 0 end",
+      "if #t==1 then return t[1] end",
+      "return Duel.AnnounceNumber(tp,table.unpack(t))",
+    ]);
+    return `${fn}(${context.tp},${min},${max})`;
+  }
+  if ("activations" in v) {
+    return context.globalCheck
+      ? context.globalCheck({ kind: "activations", activations: v.activations })
+      : unwritten("conditions: activations Value without global check");
+  }
   return unwritten(`conditions: value ${Object.keys(v)[0]}`);
 }
 
@@ -584,6 +828,9 @@ export function compareExpr(cmp: { value: Value; is: Comparison; to: Value }, co
 
 /** At least n of what is counted: cards that match in places, or cards among any group. */
 function atLeast(n: number, of: Counted, context: ConditionContext): string {
+  if ("cards" in of && "happened" in of.cards && context.globalCheck) {
+    return context.globalCheck({ kind: "happened", happened: of.cards.happened, countThreshold: n });
+  }
   if ("matching" in of) {
     if (of.matching.count !== n) unwritten(`conditions: at least ${n} of ${of.matching.count} that match`);
     const { group, exclude, args, tp } = matching(of.matching, context);
@@ -611,7 +858,7 @@ export function matching(need: Need, context: ConditionContext) {
     const c = context.checked ?? unwritten("conditions: viewOf CHECKED_CARD where none is given");
     effectiveTp = `${c}:GetControler()`;
   } else if (need.viewOf === "AFFECTED_CARD") {
-    const c = context.refs?.AFFECTED_CARD ?? context.checked ?? unwritten("conditions: viewOf AFFECTED_CARD where none is given");
+    const c = context.bindings?.get("AFFECTED_CARD")?.expr ?? context.checked ?? unwritten("conditions: viewOf AFFECTED_CARD where none is given");
     effectiveTp = `${c}:GetControler()`;
   }
   const { notSelf, cleaned } = splitNotSelf(need.card);
@@ -733,6 +980,9 @@ function chainLinkInnerChecks(
       }),
     );
   }
+  if (cl.activatedWhileOnField) {
+    checks.push(`${context.e ?? "e"}:GetHandler():GetFlagEffect(FLAG_ID_CHAINING)>0`);
+  }
   return { checks, usesTe };
 }
 
@@ -798,8 +1048,18 @@ function checkedEffect(checks: Extract<Condition, { effect: unknown }>["effect"]
   if (checks.activated !== undefined) out.push(`${checks.activated ? "" : "not "}${te}:IsActivated()`);
   if (checks.effectTypes?.length) out.push(`${te}:IsHasType(${mask(checks.effectTypes.map((t) => constant("EFFECT_TYPE_", t)))})`);
   if (checks.card) {
+    // "monsters Special Summoned from X" in an effect check (e.g. CANNOT_ACTIVATE) refers to monsters currently on the
+    // field that were Special Summoned from X (not Normal Summoned from hand, nor activating in the GY after leaving).
+    const cardFilter =
+      checks.types?.includes("MONSTER") && checks.card.summonedFrom?.length
+        ? {
+            ...checks.card,
+            ...(checks.card.summonedBy?.length ? {} : { summonedBy: ["SPECIAL"] }),
+            ...(checks.card.places?.length ? {} : { places: ["MZONE" as const] }),
+          }
+        : checks.card;
     out.push(
-      expression(checks.card, {
+      expression(cardFilter, {
         ...toFilterCtx(context),
         card: `${te}:GetHandler()`,
       }),

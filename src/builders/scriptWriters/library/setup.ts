@@ -20,11 +20,15 @@ export function writeRules(script: Script, card: CardSchema) {
   }
   if (rules.cannotNormalSummon) writeCannotNormalSummon(script, card);
   if (rules.onlyOne) writeOnlyOne(script, rules.onlyOne);
-  if (rules.summonLimit) writeSummonLimit(script, rules.summonLimit);
+  if (rules.summonLimit) writeSummonLimit(script, card, rules.summonLimit);
   for (const counter of rules.counters ?? []) script.setup.push(`c:EnableCounterPermit(${hex(counter)})`);
+  for (const limit of rules.counterLimits ?? []) script.setup.push(`c:SetCounterLimit(${hex(limit.counter)},${limit.max})`);
   if (rules.unread?.length) unwritten("rules: something not read (rules.unread)");
 
-  if (rules.listed) script.dialect.writeListed(script, rules.listed);
+  script.listedAt = script.setup.length;
+  if (rules.listed?.mentionsMonsterArchetypes?.length) {
+    script.bridge("setname-monster-list", { setup: "setup only in ours: aux.AddSetNameMonsterList" });
+  }
 
   // A Pendulum Monster can be activated as a Spell from the hand and Pendulum Summons from its Pendulum Zone;
   // Extra Deck Pendulum Monsters or those with an ACTIVATE effect skip the default hand Spell activation.
@@ -48,13 +52,62 @@ function writeOnlyOne(script: Script, onlyOne: NonNullable<CardSchema["rules"]["
   script.setup.push(`c:SetUniqueOnField(${self},${opponent},${f}${places?.length ? `,${locations(places)}` : ""})`);
 }
 
-function writeSummonLimit(script: Script, limit: Limit) {
-  if (limit.count === 1 && limit.per === "TURN" && limit.shared === "NAME" && !limit.oath) {
-    script.setup.push("c:SetSPSummonOnce(id)");
+/**
+ * Whether a Fusion + PROCEDURE monster's `summonLimit` is the "once per turn this way, no matter which method you use"
+ * flag idiom (Artmage Non-Finito, `c74631897.lua`): Konami QA#24376 distinguishes it from `"You can only Special
+ * Summon X(s) once per turn"` (`SetSPSummonOnce`): a Special Summon ignoring Summoning conditions neither consumes nor
+ * is blocked by the flag idiom, whereas `SetSPSummonOnce` blocks all Special Summons (QA#7100).
+ */
+function isFusionProcedureSummonLimit(card: CardSchema): boolean {
+  const hasFusion = card.summons?.some((s) => s.method === "FUSION") ?? false;
+  const hasProcedure = card.summons?.some((s) => s.method === "PROCEDURE") ?? false;
+  if (!hasFusion || !hasProcedure) return false;
+  const byFusion = JSON.stringify([{ summonType: ["FUSION"] }]);
+  return (
+    card.effects?.some(
+      (e) =>
+        e.kind === "CONDITION" &&
+        !e.from?.length &&
+        e.applies?.some(
+          (a) => a.effect === "SPSUMMON_CONDITION" && a.to === "THIS_CARD" && JSON.stringify(a.requires) === byFusion,
+        ),
+    ) ?? false
+  );
+}
+
+/**
+ * "You can only Special Summon X once per turn" counts every Special Summon of the card (`c:SetSPSummonOnce(id)`).
+ * ocgcore gives its count back when the Summon is negated (a duel in `test/ygoproLimits.test.ts`), so it is an oath,
+ * and a `summonLimit` that isn't one can't be written with it. When a Fusion + PROCEDURE monster shares a single limit
+ * across its Fusion Summon and its procedure (Artmage Non-Finito), it uses the flag idiom instead: an
+ * `EVENT_SPSUMMON_SUCCESS` continuous listener registers the player flag on Fusion Summon or when the procedure's
+ * card flag is present, and both `SPSUMMON_CONDITION` and `EFFECT_SPSUMMON_PROC` check that player flag.
+ */
+function writeSummonLimit(script: Script, card: CardSchema, limit: Limit) {
+  if (limit.count !== 1 || limit.per !== "TURN" || limit.shared !== "NAME") {
+    unwritten(`rules: summonLimit (${limit.count}/${limit.per}/${limit.shared})`);
+  }
+  if (!limit.oath) unwritten("rules: a summonLimit that a negated Summon still uses (SetSPSummonOnce gives it back)");
+  if (isFusionProcedureSummonLimit(card)) {
+    const flag = script.dialect.flagCode(limit.counter);
+    script.summonLimitFlag = flag;
+    const splimcon = script.fn("splimcon", "e,tp,eg,ep,ev,re,r,rp", [
+      "local c=e:GetHandler()",
+      `return c:IsSummonType(SUMMON_TYPE_FUSION) or c:GetFlagEffect(${flag})>0`,
+    ]);
+    const splimop = script.fn("splimop", "e,tp,eg,ep,ev,re,r,rp", [
+      `Duel.RegisterFlagEffect(tp,${flag},RESET_PHASE+PHASE_END,0,1)`,
+    ]);
+    script.effect([
+      "SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)",
+      "SetProperty(EFFECT_FLAG_CANNOT_DISABLE)",
+      "SetCode(EVENT_SPSUMMON_SUCCESS)",
+      `SetCondition(${splimcon})`,
+      `SetOperation(${splimop})`,
+    ]);
     return;
   }
-  if (limit.oath) unwritten("rules: oath summonLimit shared across Fusion and PROCEDURE (flag idiom)");
-  unwritten(`rules: summonLimit (${limit.count}/${limit.per}/${limit.shared})`);
+  script.setup.push("c:SetSPSummonOnce(id)");
 }
 
 /**

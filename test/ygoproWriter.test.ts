@@ -32,7 +32,7 @@ const FLASH_KNIGHT = 17390179; // Normal Pendulum Monster
 const BLACK_LUSTER_SOLDIER = 5405694; // Ritual Monster without effects
 const RARE_METAL_DRAGON = 25236056; // "Cannot be Normal Summoned or Set.", Level 4, TYPE_SPSUMMON
 const GEM_KNIGHT_PEARL = 71594310; // 2 Level 4 monsters
-const SCRAP_ARCHFIEND = 45815891; // Level 7: 1 Tuner + 1+ non-Tuner monsters
+const WIND_PEGASUS = 98506199; // Level 7: 1 Tuner + 1+ non-Tuner monsters
 const LANPHORHYNCHUS = 77637979; // Link-2: 2 monsters
 const BERSERKER_OF_THE_TENYI = 5402805; // Link-3: 2+ monsters, including a Link Monster
 const LINKURIBOH = 41999284; // Link-1
@@ -61,7 +61,7 @@ test("a Normal Monster needs no script, as MyCard's have none", () => {
 });
 
 test("cards that need only their setup register what MyCard's scripts do", () => {
-  for (const code of [FLASH_KNIGHT, GEM_KNIGHT_PEARL, SCRAP_ARCHFIEND, LANPHORHYNCHUS]) {
+  for (const code of [FLASH_KNIGHT, GEM_KNIGHT_PEARL, LANPHORHYNCHUS]) {
     const check = checkScript(library, code, written(read(code)));
     assert.equal(check.status, "MATCHES", `${code}: ${check.differences.join("; ")}`);
   }
@@ -69,15 +69,20 @@ test("cards that need only their setup register what MyCard's scripts do", () =>
 
 test("Extra Deck procedures are written from the materials", () => {
   assert.match(written(read(GEM_KNIGHT_PEARL))!, /\taux\.AddXyzProcedure\(c,nil,4,2\)\n/);
-  assert.match(written(read(SCRAP_ARCHFIEND))!, /\taux\.AddSynchroProcedure\(c,nil,aux\.NonTuner\(nil\),1\)\n/);
+  assert.match(written(read(WIND_PEGASUS))!, /\taux\.AddSynchroProcedure\(c,nil,aux\.NonTuner\(nil\),1\)\n/);
   // 2+ materials including a Link Monster: no filter, and a group check that one is a Link Monster
   const berserker = written(read(BERSERKER_OF_THE_TENYI))!;
   assert.match(berserker, /\taux\.AddLinkProcedure\(c,nil,2,nil,s\.lcheck\)\n/);
   assert.match(berserker, /function s\.lcheck\(g,lc\)\n\treturn g:IsExists\(Card\.IsLinkType,1,nil,TYPE_LINK\)\nend/);
 });
 
-test("a Ritual Monster only gets its revive limit: the database's TYPE_RITUAL stops a Normal Summon", () => {
-  assert.equal(written(read(BLACK_LUSTER_SOLDIER)), "--Black Luster Soldier\nlocal s,id,o=GetID()\nfunction s.initial_effect(c)\n\tc:EnableReviveLimit()\nend\n");
+test("a Ritual Monster only gets its revive limit and listed Ritual Spell: the database's TYPE_RITUAL stops a Normal Summon", () => {
+  const script = written(read(BLACK_LUSTER_SOLDIER));
+  assert.equal(
+    script,
+    "--Black Luster Soldier\nlocal s,id,o=GetID()\nfunction s.initial_effect(c)\n\tc:EnableReviveLimit()\n\taux.AddCodeList(c,55761792)\nend\n",
+  );
+  assert.equal(checkScript(library, BLACK_LUSTER_SOLDIER, script).status, "MATCHES");
 });
 
 /** A Fusion's summon with what the reader doesn't say yet said. */
@@ -87,8 +92,9 @@ function withFusion(code: number, said: Partial<SummonMethod>): CardSchema {
 }
 
 test("a Fusion isn't written while RML doesn't say whether Fusion Substitutes or no materials can be used", () => {
-  const card = read(FUSIONIST);
-  assert.equal(card.summons![0].withoutMaterials, undefined, "the reader says it now: test what it says");
+  // RML says it now (a-fusion-summon-can-use-no-materials, task 030): the field left out still stops the card
+  assert.equal(read(FUSIONIST).summons![0].withoutMaterials, true);
+  const card = withFusion(FUSIONIST, { withoutMaterials: undefined });
   assert.ok(writeYgopro(card, context).unwritten.some((reason) => reason.includes("withoutMaterials")));
   // Without named materials, substitutes isn't needed; with named materials & substitutes omitted, it still stops
   assert.deepEqual(writeYgopro(withFusion(FUSIONIST, { substitutes: undefined, withoutMaterials: true }), context).unwritten, [
@@ -108,10 +114,29 @@ test("a Fusion is written as RML says it, false included", () => {
 });
 
 test("cards whose effects apply register what MyCard's scripts do", () => {
-  for (const code of [INSECT_BARRIER, PROTO_CYBER_DRAGON, WILDHEART, TALAYA, HARPIES_PET_DRAGON, LANCEPHORHYNCHUS]) {
+  for (const code of [INSECT_BARRIER, WILDHEART, TALAYA, LANCEPHORHYNCHUS]) {
     const check = checkScript(library, code, written(read(code)));
     assert.equal(check.status, "MATCHES", `${code}: ${check.differences.join("; ")}`);
   }
+  // Proto-Cyber Dragon deduplicates aux.AddCodeList(70095154) against aux.EnableChangeCode; MyCard omits AddSetNameMonsterList(4243)
+  const protoCheck = checkScript(library, PROTO_CYBER_DRAGON, written(read(PROTO_CYBER_DRAGON)));
+  assert.equal(protoCheck.status, "DIFFERS");
+  assert.deepEqual(protoCheck.differences, ["setup only in ours: aux.AddSetNameMonsterList(4243)"]);
+  // Harpie's Pet Dragon matches EDOPro (s.listed_names={CARD_HARPIE_LADY}); MyCard added AddCodeList(76812113) and omits AddSetNameMonsterList(4196)
+  const petCheck = checkScript(library, HARPIES_PET_DRAGON, written(read(HARPIES_PET_DRAGON)));
+  assert.equal(petCheck.status, "DIFFERS");
+  assert.deepEqual(petCheck.differences, [
+    "setup only in ours: aux.AddSetNameMonsterList(4196)",
+  ]);
+});
+
+test("YGOPro emits aux.AddSetNameMonsterList only for mentioned monsters, not archetype searches", () => {
+  const eCall = written(read(213326))!;
+  assert.ok(!eCall.includes("AddSetNameMonsterList"), "E - Emergency Call should not list 0x3008 as a mentioned monster archetype");
+  assert.equal(checkScript(library, 213326, eCall).status, "MATCHES");
+
+  const roseBud = written(read(25090294))!;
+  assert.ok(roseBud.includes("aux.AddSetNameMonsterList(c,0x3008)"), "Rose Bud mentions Elemental HERO monsters so it emits 0x3008");
 });
 
 test("an Equip Spell's activation targets what its legality says and equips it; its equip limit has no range", () => {
@@ -137,7 +162,7 @@ test("an EFFECT_ whose value isn't known yet stops the card", () => {
 });
 
 test("every constant a written script uses is in constant.lua", () => {
-  for (const code of [FLASH_KNIGHT, GEM_KNIGHT_PEARL, SCRAP_ARCHFIEND, BERSERKER_OF_THE_TENYI, GEM_KNIGHT_ZIRCONIA, DARK_ENERGY, TALAYA, WILDHEART]) {
+  for (const code of [FLASH_KNIGHT, GEM_KNIGHT_PEARL, WIND_PEGASUS, BERSERKER_OF_THE_TENYI, GEM_KNIGHT_ZIRCONIA, DARK_ENERGY, TALAYA, WILDHEART]) {
     const card = code === GEM_KNIGHT_ZIRCONIA ? withFusion(code, { withoutMaterials: true }) : read(code);
     const script = written(card)!;
     for (const name of script.match(/\b[A-Z][A-Z0-9]*_[A-Z0-9_]*[A-Z0-9]\b/g) ?? [])
@@ -267,24 +292,24 @@ test("in a duel, our Xyz procedure Xyz Summons Gem-Knight Pearl with 2 Level 4 m
   }
 });
 
-test("in a duel, our Synchro procedure Synchro Summons Scrap Archfiend with a Level 3 Tuner and a Level 4", () => {
-  const script = written(read(SCRAP_ARCHFIEND))!;
+test("in a duel, our Synchro procedure Synchro Summons Wind Pegasus @Ignister with a Level 3 Tuner and a Level 4", () => {
+  const script = written(read(WIND_PEGASUS))!;
   let offered = false;
   const { duel: d, errors } = duel(
-    { [SCRAP_ARCHFIEND]: script },
-    [card(TUNE_WARRIOR, MZONE, 0), card(KOJIKOCY, MZONE, 1), card(SCRAP_ARCHFIEND, EXTRA)],
+    { [WIND_PEGASUS]: script },
+    [card(TUNE_WARRIOR, MZONE, 0), card(KOJIKOCY, MZONE, 1), card(WIND_PEGASUS, EXTRA)],
     (idle, turn) => {
       if (turn > 0) return undefined;
-      const archfiend = at(idle.spSummonableCards, SCRAP_ARCHFIEND);
-      offered = !!archfiend;
-      return archfiend && idle.prepareResponse(IDLE.SPSUMMON, archfiend);
+      const pegasus = at(idle.spSummonableCards, WIND_PEGASUS);
+      offered = !!pegasus;
+      return pegasus && idle.prepareResponse(IDLE.SPSUMMON, pegasus);
     },
     [{ code: TUNE_WARRIOR }, { code: KOJIKOCY }],
   );
   try {
     assert.deepEqual(errors, []);
-    assert.ok(offered, "Scrap Archfiend isn't offered as a Special Summon");
-    assert.ok(onField(d, SCRAP_ARCHFIEND), "Scrap Archfiend isn't on the field");
+    assert.ok(offered, "Wind Pegasus @Ignister isn't offered as a Special Summon");
+    assert.ok(onField(d, WIND_PEGASUS), "Wind Pegasus @Ignister isn't on the field");
   } finally {
     d.endDuel();
   }
@@ -364,9 +389,7 @@ test("in a duel, a Ritual Monster or Special Summon Monster with our script can'
     return offer;
   };
   assert.deepEqual(offers(BLACK_LUSTER_SOLDIER, written(read(BLACK_LUSTER_SOLDIER))!), { summon: false, set: false, control: true });
-  // Rare Metal Dragon's script is none (its RML has no Summon condition, a-monster-that-only-cannot-be-normal-summoned
-  // is waiting): an initial_effect that registers nothing is what no script does
-  assert.equal(written(read(RARE_METAL_DRAGON)), null);
+  // Rare Metal Dragon's TYPE_SPSUMMON alone stops a Normal Summon or Set in ocgcore even with no script
   const none = "local s,id,o=GetID()\nfunction s.initial_effect(c)\nend\n";
   assert.deepEqual(offers(RARE_METAL_DRAGON, none), { summon: false, set: false, control: true });
 });

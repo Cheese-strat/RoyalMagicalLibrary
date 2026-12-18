@@ -9,6 +9,7 @@ import {
   type Advancor,
   type OcgcoreNewCardParams,
 } from "koishipro-core.js";
+import { Bindings } from "../src/builders/scriptWriters/library/bindings.js";
 import {
   cardRefExpr,
   compareExpr,
@@ -270,8 +271,10 @@ test("conditions, values, cardRefs, and comparisons compile cleanly with valid c
     r: "r",
     rp: "rp",
     checked: "c",
-    refs: { TARGET: "tc", CHOSEN1: "g1" },
-    singleRefs: new Set(["TARGET"]),
+    bindings: Bindings.fromRecord({
+      TARGET: { expr: "tc", kind: "card", origin: "target" },
+      CHOSEN1: { expr: "g1", kind: "group", origin: "part" },
+    }),
     summonPlayer: "sp",
   };
   const lua = conditions(

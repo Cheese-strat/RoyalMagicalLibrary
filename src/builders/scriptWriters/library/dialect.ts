@@ -20,9 +20,9 @@ export interface SynchroSpec {
   /** For standard: 1 Tuner + non-Tuners. */
   tuner?: CardFilter;
   nonTuner?: CardFilter;
-  /** For mix: head slots (1..1 each) + variable tail slot. */
+  /** For mix: head slots (1..1 each) + a variable number of tail materials, each one of these. */
   head?: Material[];
-  tail?: Material;
+  tail?: Material[];
   min: number;
   max: number;
   doubleTuner?: boolean;
@@ -39,6 +39,8 @@ export interface XyzSpec {
     desc: string;
     op?: string;
   };
+  /** What the materials must be together (materialsRequire). */
+  relations?: FusionGroupRelation[];
 }
 
 /** Engine-agnostic Link Summon procedure specification. */
@@ -49,6 +51,8 @@ export interface LinkSpec {
   check?:
     | { kind: "exists"; filter: CardFilter; count: number }
     | { kind: "pair"; first: CardFilter; second: CardFilter };
+  /** What the materials must be together (materialsRequire). */
+  relations?: FusionGroupRelation[];
 }
 
 /** Group-level relation constraint among Fusion Materials (e.g. different attributes / same race). */
@@ -70,6 +74,8 @@ export interface ContactFusionSpec {
   materials: Material[];
   hasNormalFusion: boolean;
   costMove: string;
+  /** The cost's REASON_ mask (reasonMask). */
+  costReasons: string;
   ownLoc: string;
   oppoLoc: string;
 }
@@ -134,6 +140,12 @@ export interface ScriptDialect {
   writePendulumReviveLimit(script: Script, from?: Place[]): void;
   /** Returns true if emitted via dialect shortcut (e.g. YGOPro `aux.EnableChangeCode`), false to emit standard `EFFECT_CHANGE_CODE`. */
   writeChangeCode(script: Script, card: CardSchema, code: number, from: Place[], condition?: string): boolean;
+  /**
+   * ACTIVATE_AS_QUICK, which no engine has an EFFECT_ for (Ars Magna - "Citrinitas"): the code the cards it reaches are
+   * given in its place, and the effects (Set* lists, the first time a script asks) that let a monster with that code in
+   * `range` activate its Ignition Effects as Quick Effects. Left out where the dialect can't write it.
+   */
+  activateAsQuick?(script: Script, from: Place[], range: string): { code: string; effects: string[][] };
   readonly procedures: DialectProcedures;
   postProcess?(text: string): string;
 }

@@ -41,6 +41,24 @@ interface FusionItem {
   max: number;
 }
 
+/**
+ * What a Link or Xyz Summon's materials must be together, as MyCard's scripts check it: each a different value
+ * (`g:GetClassCount(f)==#g`: Aleister the Invoker of Madness, Rilliona) or one they share (`aux.SameValueCheck`, which
+ * ANDs the values: Ra'ten). A Link material's values are its Link ones; YGOPro has no Xyz ones. SameValueCheck is for
+ * bitmasks, so "the same name" isn't written with it.
+ */
+const GROUP_VALUES: Record<"LINK" | "XYZ", Record<string, string>> = {
+  LINK: { NAME: "Card.GetLinkCode", ATTRIBUTE: "Card.GetLinkAttribute", RACE: "Card.GetLinkRace" },
+  XYZ: { NAME: "Card.GetCode", ATTRIBUTE: "Card.GetAttribute", RACE: "Card.GetRace" },
+};
+
+function groupRelation(relation: { by: string; same: boolean }, method: "LINK" | "XYZ"): string {
+  const getter = GROUP_VALUES[method][relation.by] ?? unwritten(`summons: a ${method} Summon's materialsRequire`);
+  if (!relation.same) return `g:GetClassCount(${getter})==#g`;
+  if (relation.by === "NAME") unwritten(`summons: a ${method} Summon's materials with the same name`);
+  return `aux.SameValueCheck(g,${getter})`;
+}
+
 function ygoproFlagCode(counter: number): string {
   return counter === 0 ? "id" : counter === 1 ? "id+o" : `id+o*${counter}`;
 }
@@ -78,12 +96,12 @@ function buildFusionItems(
     const code = groupCheckExprs.length ? undefined : codeOf(filter);
     if (code) return { arg: code, code: true, min, max };
     if (groupCheckExprs.length && i === 0) {
-      const base = expression(filter, { card: "c", material: "FUSION", dialect: YGOPRO_DIALECT });
+      const base = expression(filter, { card: "c", material: "FUSION", tp: "fc:GetControler()", dialect: YGOPRO_DIALECT });
       const groupGuard = `(not sg or sg:FilterCount(aux.TRUE,c)==0 or ${and(groupCheckExprs)})`;
       const fn = script.fn("ffilter", "c,fc,sub,mg,sg", [`return ${and([...(base === "true" ? [] : [base]), groupGuard])}`]);
       return { arg: fn, code: false, min, max };
     }
-    const f = filterFunction(script, filter, { material: "FUSION" }, "ffilter");
+    const f = filterFunction(script, filter, { material: "FUSION", tp: "fc:GetControler()" }, "ffilter");
     return { arg: f === "nil" ? "aux.TRUE" : f, code: false, min, max };
   });
 }
@@ -117,11 +135,16 @@ function fusionProcedure(items: FusionItem[], sub: string, insf: string): string
   return call("Mix", [sub, insf, ...each]);
 }
 
-const CONTACT_COST: Record<string, { check: string; op: string }> = {
-  BANISH: { check: "Card.IsAbleToRemoveAsCost", op: "Duel.Remove,POS_FACEUP,REASON_COST" },
-  TO_DECK: { check: "Card.IsAbleToDeckOrExtraAsCost", op: "aux.ContactFusionSendToDeck(c)" },
-  TO_GRAVE: { check: "Card.IsAbleToGraveAsCost", op: "Duel.SendtoGrave,REASON_COST" },
-  TRIBUTE: { check: "Card.IsReleasable", op: "Duel.Release,REASON_COST" },
+/** aux.AddContactFusionProcedure's check and operation for each cost move; rsn is the cost's REASON_ mask. */
+const CONTACT_COST: Record<string, { check: string; op: (rsn: string) => string }> = {
+  BANISH: { check: "Card.IsAbleToRemoveAsCost", op: (rsn) => `Duel.Remove,POS_FACEUP,${rsn}` },
+  TO_DECK: {
+    check: "Card.IsAbleToDeckOrExtraAsCost",
+    // procedure.lua's helper shows the cards and sends them with REASON_COST
+    op: (rsn) => (rsn === "REASON_COST" ? "aux.ContactFusionSendToDeck(c)" : unwritten(`summons: a Contact Fusion that shuffles its materials for ${rsn}`)),
+  },
+  TO_GRAVE: { check: "Card.IsAbleToGraveAsCost", op: (rsn) => `Duel.SendtoGrave,${rsn}` },
+  TRIBUTE: { check: "Card.IsReleasable", op: (rsn) => `Duel.Release,${rsn}` },
 };
 
 /**
@@ -132,8 +155,11 @@ export const YGOPRO_DIALECT: ScriptDialect = {
   engine: "ygopro",
   header: "local s,id,o=GetID()",
   flagCode: ygoproFlagCode,
+  // A hard limit per chain is the card's code with EFFECT_COUNT_CODE_CHAIN: ocgcore counts it for the player across
+  // every copy, until the chain ends (MyCard's Unending Nightmare; a duel in test/ygoproLimits.test.ts)
   countLimit(limit: Limit): string {
-    if (limit.per !== "TURN" && limit.per !== "DUEL") unwritten(`effects: a limit per ${limit.per}`);
+    const perChain = limit.per === "CHAIN" && limit.shared === "NAME";
+    if (limit.per !== "TURN" && limit.per !== "DUEL" && !perChain) unwritten(`effects: a limit per ${limit.per}`);
     if (limit.shared === "COPY") {
       if (limit.per !== "TURN" || limit.oath) unwritten("effects: a limit for this copy, per duel or oath");
       return `SetCountLimit(${limit.count})`;
@@ -143,6 +169,7 @@ export const YGOPRO_DIALECT: ScriptDialect = {
       ygoproFlagCode(limit.counter),
       ...(limit.oath ? ["EFFECT_COUNT_CODE_OATH"] : []),
       ...(limit.per === "DUEL" ? ["EFFECT_COUNT_CODE_DUEL"] : []),
+      ...(perChain ? ["EFFECT_COUNT_CODE_CHAIN"] : []),
     ];
     return `SetCountLimit(${limit.count},${parts.join("+")})`;
   },
@@ -156,22 +183,33 @@ export const YGOPRO_DIALECT: ScriptDialect = {
   },
   materialFilterFunction(script, _filter, _method, prefix, checks: Term[], expr: () => string): string {
     if (!checks.length) return "nil";
-    if (checks.length === 1 && "method" in checks[0] && checks[0].args.length)
+    const bodyExpr = expr();
+    // Fusion material filters referencing fc receive it as their second parameter in AddFusionProcMix/MixRep.
+    const usesFc = /\bfc\b/.test(bodyExpr);
+    if (!usesFc && checks.length === 1 && "method" in checks[0] && checks[0].args.length)
       return `aux.FilterBoolFunction(Card.${checks[0].method},${checks[0].args.join(",")})`;
-    return script.fn(prefix, "c", [`return ${expr()}`]);
+    return script.fn(prefix, usesFc ? "c,fc" : "c", [`return ${bodyExpr}`]);
   },
   writeListed(script, listed) {
-    if (listed.mentions?.length) script.setup.push(`aux.AddCodeList(c,${listed.mentions.join(",")})`);
-    if (listed.mentionsArchetypes?.length)
-      script.setup.push(`aux.AddSetNameMonsterList(c,${listed.mentionsArchetypes.map(hex).join(",")})`);
-    if (listed.materials?.length) script.setup.push(`aux.AddMaterialCodeList(c,${listed.materials.join(",")})`);
+    const lines: string[] = [];
+    const materials = listed.materials ?? [];
+    const needMaterialList = materials.length > 0 && materials.some((code) => !script.implicitMaterialCodes.has(code));
+    // aux.AddMaterialCodeList also calls aux.AddCodeList for every code in `materials`
+    const materialCovered = new Set(materials);
+    const mentions = (listed.mentions ?? []).filter((code) => !script.implicitCodes.has(code) && !materialCovered.has(code));
+    if (mentions.length) lines.push(`aux.AddCodeList(c,${mentions.join(",")})`);
+    // YGOPro's aux.AddSetNameMonsterList tracks setcodes of specific monsters mentioned by name, not archetype references
+    if (listed.mentionsMonsterArchetypes?.length)
+      lines.push(`aux.AddSetNameMonsterList(c,${listed.mentionsMonsterArchetypes.map(hex).join(",")})`);
+    if (needMaterialList) lines.push(`aux.AddMaterialCodeList(c,${materials.join(",")})`);
     if (listed.materialArchetypes?.length)
-      script.setup.push(
+      lines.push(
         `s.material_setcode=${listed.materialArchetypes.length === 1 ? hex(listed.materialArchetypes[0]) : `{${listed.materialArchetypes.map(hex).join(",")}}`}`,
       );
-    if (listed.countersPlaced?.length) script.setup.push(`s.counter_add_list={${listed.countersPlaced.map(hex).join(",")}}`);
+    if (listed.countersPlaced?.length) lines.push(`s.counter_add_list={${listed.countersPlaced.map(hex).join(",")}}`);
     if (listed.countersMentioned?.length)
-      script.setup.push(`s.mentioned_counter={${listed.countersMentioned.map((counter) => `[${hex(counter)}]=true`).join(",")}}`);
+      lines.push(`s.mentioned_counter={${listed.countersMentioned.map((counter) => `[${hex(counter)}]=true`).join(",")}}`);
+    script.insertListedSetup(lines);
   },
   writePendulumAttribute(script, customActivate) {
     script.setup.push(customActivate ? "aux.EnablePendulumAttribute(c,false)" : "aux.EnablePendulumAttribute(c)");
@@ -183,8 +221,52 @@ export const YGOPRO_DIALECT: ScriptDialect = {
     const range = card.printed.kind === "MONSTER" ? "LOCATION_MZONE" : "LOCATION_SZONE";
     const args = [String(code), locations(from) === range && !condition ? undefined : locations(from), condition];
     while (args.length && args[args.length - 1] === undefined) args.pop();
+    script.implicitCodes.add(code);
     script.setup.push(`aux.EnableChangeCode(c,${args.join(",")})`);
     return true;
+  },
+  /**
+   * The cards it reaches get the card's own number as a code, as MyCard's Citrinitas gives its player (SetCode(id)). At
+   * each adjust, a monster in `range` that has it, and not yet the flag, gets a Quick copy of each Ignition Effect of its
+   * own script, sharing its count limit, that applies while the monster has that code; the original Ignition Effect's
+   * condition is swapped to require not having the code (recording its original condition in `s.owncon` once, so leaving
+   * and returning doesn't double-wrap it), so only one of the two is listed at a time. Flag and copies go when it leaves.
+   * Card.GetCardRegistered(f,1): koishipro-core.js's libcard.cpp, whose 1 is GETEFFECT_INITIAL, the effects the card's
+   * script registered (constant.lua names none; without the number the core misreads its arguments, and a gained effect
+   * could end before its copy does). Nothing in the monsters' own scripts checks for it (MyCard's aux.IsCanBeQuickEffect
+   * is in every "Ars Magna" script): Cheesestrat's rule. Duels in test/ygoproEffectCodes.test.ts.
+   */
+  activateAsQuick(script, from, range) {
+    let effects: string[][] = [];
+    script.once("activateAsQuick", () => {
+      const flag = script.autoFlag();
+      script.meta.push("s.owncon={}");
+      const ignition = script.fn("ignition", "te", ["return te:IsHasType(EFFECT_TYPE_IGNITION)"]);
+      const swapcon = script.fn("swapcon", "con,quick", [
+        "return function(e,...)",
+        "\treturn (e:GetHandler():IsHasEffect(id)~=nil)==quick and con(e,...)",
+        "end",
+      ]);
+      const quickop = script.fn("quickop", "e,tp", [
+        `for tc in aux.Next(Duel.GetMatchingGroup(Card.IsHasEffect,tp,${range},nil,id)) do`,
+        `\tif tc:GetFlagEffect(${flag})==0 then`,
+        `\t\ttc:RegisterFlagEffect(${flag},RESET_EVENT+RESETS_STANDARD,0,1)`,
+        `\t\tfor _,te in ipairs({tc:GetCardRegistered(${ignition},1)}) do`,
+        "\t\t\ts.owncon[te]=s.owncon[te] or te:GetCondition() or aux.TRUE",
+        "\t\t\tlocal ce=te:Clone()",
+        "\t\t\tce:SetType(EFFECT_TYPE_QUICK_O)",
+        "\t\t\tce:SetCode(EVENT_FREE_CHAIN)",
+        `\t\t\tce:SetCondition(${swapcon}(s.owncon[te],true))`,
+        "\t\t\tce:SetReset(RESET_EVENT+RESETS_STANDARD)",
+        "\t\t\ttc:RegisterEffect(ce,true)",
+        `\t\t\tte:SetCondition(${swapcon}(s.owncon[te],false))`,
+        "\t\tend",
+        "\tend",
+        "end",
+      ]);
+      effects = [["SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)", "SetCode(EVENT_ADJUST)", `SetRange(${locations(from)})`, `SetOperation(${quickop})`]];
+    });
+    return { code: "id", effects };
   },
   procedures: {
     synchro(script, spec) {
@@ -212,11 +294,21 @@ export const YGOPRO_DIALECT: ScriptDialect = {
         return filterFunction(script, mat.card, { material: "SYNCHRO" }, "synfilter");
       };
 
+      // A tail of several kinds: a material that is any one of them, as the role helpers check it (aux.Tuner, aux.NonTuner)
+      const tailBranch = (mat: Material): string => {
+        if (mat.role === "ANY" && mat.card.anyOf?.some((branch) => JSON.stringify(sorted(branch)) === '{"types":["TUNER"]}'))
+          unwritten("summons: a Synchro tail of several kinds, one that is a Tuner or something else");
+        const base = expression(mat.card, { card: "c", material: "SYNCHRO", dialect: YGOPRO_DIALECT });
+        const role = mat.role === "TUNER" ? ["c:IsTuner(syncard)"] : mat.role === "NON_TUNER" ? ["c:IsNotTuner(syncard)"] : [];
+        return atomic(and([...(base === "true" ? [] : [base]), ...role]));
+      };
+
       const head = spec.head!;
+      const tail = spec.tail!;
       const f1 = slotFilter(head[0]);
       const f2 = head[1] ? slotFilter(head[1]) : "nil";
       const f3 = head[2] ? slotFilter(head[2]) : "nil";
-      const f4 = slotFilter(spec.tail!);
+      const f4 = tail.length === 1 ? slotFilter(tail[0]) : script.fn("matfilter", "c,syncard", [`return ${or(tail.map(tailBranch))}`]);
       script.setup.push(`aux.AddSynchroMixProcedure(c,${f1},${f2},${f3},${f4},${spec.min},${Math.min(spec.max, MANY)})`);
 
       if (spec.doubleTuner) {
@@ -228,12 +320,23 @@ export const YGOPRO_DIALECT: ScriptDialect = {
       let alterdesc: string | undefined;
       let alterop: string | undefined;
       if (spec.alt) {
-        const altExpr = expression(spec.alt.card, { card: "c", material: "XYZ", self: "e:GetHandler()", tp: "tp", dialect: YGOPRO_DIALECT });
+        const altExpr = expression(spec.alt.card, { card: "c", material: "XYZ", self: "e:GetHandler()", tp: "tp", dialect: YGOPRO_DIALECT, script });
         const fullExpr = and(["c:IsFaceup()", ...(altExpr === "true" ? [] : [altExpr])]);
         const needsE = /\b(e|tp)\b/.test(fullExpr);
         alterf = script.fn("ovfilter", needsE ? "c,e,tp" : "c", [`return ${fullExpr}`]);
         alterdesc = spec.alt.desc;
         alterop = spec.alt.op;
+      }
+
+      // What the materials must be together needs the procedure that takes a group check, with the Level in the filter
+      if (spec.relations?.length) {
+        const rest = expression(spec.filter, { card: "c", material: "XYZ", dialect: YGOPRO_DIALECT });
+        const checks = [...(spec.level !== undefined ? [`c:IsXyzLevel(xyzc,${spec.level})`] : []), ...(rest === "true" ? [] : [rest])];
+        const f = checks.length ? script.fn("xyzfilter", "c,xyzc", [`return ${and(checks)}`]) : "nil";
+        const gf = script.fn("xyzcheck", "g", [`return ${and(spec.relations.map((r) => groupRelation(r, "XYZ")))}`]);
+        const tail = alterop ? [alterf!, alterdesc!, alterop] : alterf ? [alterf, alterdesc!] : [];
+        script.setup.push(`aux.AddXyzProcedureLevelFree(c,${[f, gf, spec.min, Math.min(spec.max, MANY), ...tail].join(",")})`);
+        return;
       }
 
       const f = filterFunction(script, spec.filter, { material: "XYZ" }, "xyzfilter");
@@ -256,15 +359,17 @@ export const YGOPRO_DIALECT: ScriptDialect = {
     },
     link(script, spec) {
       const f = spec.baseFilter ? filterFunction(script, spec.baseFilter, { material: "LINK" }, "matfilter") : "nil";
-      let check: string | undefined;
+      const checks: string[] = [];
       if (spec.check?.kind === "exists") {
-        check = script.fn("lcheck", "g,lc", [`return ${existsInGroup(script, spec.check.filter, spec.check.count)}`]);
+        checks.push(existsInGroup(script, spec.check.filter, spec.check.count));
       } else if (spec.check?.kind === "pair") {
         const f1 = filterFunction(script, spec.check.first, { material: "LINK" }, "matfilter");
         const f2 = filterFunction(script, spec.check.second, { material: "LINK" }, "matfilter");
         const pair = script.fn("lpair", "c,g", [`return ${callFilterExpr(f1, "c")} and g:IsExists(${f2},1,c)`]);
-        check = script.fn("lcheck", "g,lc", [`return g:IsExists(${pair},1,nil,g)`]);
+        checks.push(`g:IsExists(${pair},1,nil,g)`);
       }
+      checks.push(...(spec.relations ?? []).map((r) => groupRelation(r, "LINK")));
+      const check = checks.length ? script.fn("lcheck", "g,lc", [`return ${and(checks)}`]) : undefined;
       const args: (string | number)[] = [f, spec.min];
       if (spec.max < MANY) args.push(spec.max);
       if (check) args.push(...(spec.max < MANY ? [] : ["nil"]), check);
@@ -272,11 +377,25 @@ export const YGOPRO_DIALECT: ScriptDialect = {
     },
     fusion(script, spec) {
       const items = buildFusionItems(script, spec.materials, spec.extraChecks);
+      for (const item of items) {
+        if (item.code) {
+          const code = Number(item.arg);
+          script.implicitMaterialCodes.add(code);
+          script.implicitCodes.add(code);
+        }
+      }
       script.setup.push(`aux.${fusionProcedure(items, String(spec.sub), String(spec.insf))}`);
     },
     contactFusion(script, spec) {
       if (!spec.hasNormalFusion) {
         const items = buildFusionItems(script, spec.materials);
+        for (const item of items) {
+          if (item.code) {
+            const code = Number(item.arg);
+            script.implicitMaterialCodes.add(code);
+            script.implicitCodes.add(code);
+          }
+        }
         script.setup.push(`aux.${fusionProcedure(items, "false", "false")}`);
         // Contact-Fusion-only Extra Deck monsters cannot be Fusion Summoned from the Extra Deck, even if effects add another SPSUMMON_CONDITION (e.g. not from GY)
         const splimit = script.fn("splimit", "e,se,sp,st", ["return not e:GetHandler():IsLocation(LOCATION_EXTRA)"]);
@@ -288,7 +407,7 @@ export const YGOPRO_DIALECT: ScriptDialect = {
         ]);
       }
       const contact = CONTACT_COST[spec.costMove] ?? unwritten(`summons: Contact Fusion with cost move ${spec.costMove}`);
-      script.setup.push(`aux.AddContactFusionProcedure(c,${contact.check},${spec.ownLoc},${spec.oppoLoc},${contact.op})`);
+      script.setup.push(`aux.AddContactFusionProcedure(c,${contact.check},${spec.ownLoc},${spec.oppoLoc},${contact.op(spec.costReasons)})`);
     },
     procedureCostSelection(_script, spec) {
       const spconLines =

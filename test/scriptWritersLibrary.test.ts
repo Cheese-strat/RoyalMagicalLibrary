@@ -45,7 +45,7 @@ const SINGING_LANIUS = 31314549;
 const THE_TRICKY = 14778250;
 const TRAP_EATER = 13821299;
 const GUARDIAN_OF_ORDER = 71799173;
-const SCRAP_ARCHFIEND = 45815891;
+const WIND_PEGASUS = 98506199;
 const ARCHFIEND_ZOMBIE_SKULL = 59969392;
 const GEM_KNIGHT_PEARL = 71594310;
 const GAIA_DRAGON = 91949988;
@@ -70,7 +70,7 @@ test("Normal Monsters produce null across YGOPro, YGO Omega, and EDOPro", () => 
 });
 
 test("YGO Omega inherits YGOPro output identically across representative cards", () => {
-  for (const code of [SINGING_LANIUS, THE_TRICKY, GUARDIAN_OF_ORDER, SCRAP_ARCHFIEND, DARK_ENERGY, JURASSIC_WORLD]) {
+  for (const code of [SINGING_LANIUS, THE_TRICKY, GUARDIAN_OF_ORDER, WIND_PEGASUS, DARK_ENERGY, JURASSIC_WORLD]) {
     const card = read(code);
     assert.equal(
       mustWrite(writeOmega, card, ygoproContext),
@@ -144,7 +144,7 @@ test("YGOPro vs EDOPro headers, count limits, and PROCEDURE cost selection idiom
         method: "PROCEDURE",
         from: ["HAND"],
         kind: "CONDITION",
-        cost: [{ move: "TRIBUTE", pick: "CHOSEN", count: { min: 2, max: 2 }, from: { own: ["MZONE"] }, card: { types: ["MONSTER"] } }],
+        cost: [{ move: "TRIBUTE", pick: "CHOSEN", count: { min: 2, max: 2 }, from: { own: ["MZONE"] }, card: { types: ["MONSTER"] }, reasons: ["COST", "RELEASE"] }],
       },
     ],
   };
@@ -155,10 +155,10 @@ test("YGOPro vs EDOPro headers, count limits, and PROCEDURE cost selection idiom
 });
 
 test("YGOPro vs EDOPro Extra Deck procedures, Contact Fusion, Pendulum, and material filters", () => {
-  const scrap = read(SCRAP_ARCHFIEND);
-  const eScrap = mustWrite(writeEdopro, scrap, edoproContext)!;
-  assert.ok(eScrap.includes("Synchro.AddProcedure(c,nil,1,1,Synchro.NonTuner(nil),1,99)"));
-  assertEdoproConstants(SCRAP_ARCHFIEND, eScrap);
+  const pegasus = read(WIND_PEGASUS);
+  const ePegasus = mustWrite(writeEdopro, pegasus, edoproContext)!;
+  assert.ok(ePegasus.includes("Synchro.AddProcedure(c,nil,1,1,Synchro.NonTuner(nil),1,99)"));
+  assertEdoproConstants(WIND_PEGASUS, ePegasus);
 
   const zombie = read(ARCHFIEND_ZOMBIE_SKULL);
   const yZombie = mustWrite(writeYgopro, zombie, ygoproContext)!;
@@ -253,8 +253,9 @@ test("EDOPro quirks: listed metadata, CHANGE_CODE fallback, allTypes, auxHelpers
       mustBeProperlySummoned: false,
       cannotNormalSummon: false,
       listed: {
-        mentions: [76812113],
+        mentions: [76812113, 89631139],
         mentionsArchetypes: [0x64],
+        mentionsMonsterArchetypes: [0x3008],
         materials: [12206212],
         materialArchetypes: [0x64],
         countersPlaced: [0x1],
@@ -299,10 +300,13 @@ test("EDOPro quirks: listed metadata, CHANGE_CODE fallback, allTypes, auxHelpers
   const yScript = mustWrite(writeYgopro, card, ygoproContext)!;
   const eScript = mustWrite(writeEdopro, card, edoproContext)!;
 
-  // listed metadata: inside s.initial_effect in YGOPro vs top-level s.* in EDOPro
-  assert.ok(yScript.includes("\taux.AddCodeList(c,76812113)"));
+  // listed metadata: inside s.initial_effect in YGOPro (deduplicating EnableChangeCode's 76812113, emitting mentionsMonsterArchetypes only) vs top-level s.* in EDOPro
+  assert.ok(yScript.includes("\taux.AddCodeList(c,89631139)"));
+  assert.ok(!yScript.includes("aux.AddCodeList(c,76812113"));
+  assert.ok(yScript.includes("\taux.AddSetNameMonsterList(c,0x3008)"));
+  assert.ok(!yScript.includes("aux.AddSetNameMonsterList(c,0x64)"));
   assert.ok(!eScript.includes("aux.AddCodeList"));
-  assert.ok(eScript.includes("\ns.listed_names={76812113}\n"));
+  assert.ok(eScript.includes("\ns.listed_names={76812113,89631139}\n"));
   assert.ok(eScript.includes("\ns.listed_series={0x64}\n"));
   assert.ok(eScript.includes("\ns.material={12206212}\n"));
   assert.ok(eScript.includes("\ns.material_setcode=0x64\n"));

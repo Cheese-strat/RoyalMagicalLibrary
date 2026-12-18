@@ -52,7 +52,7 @@ const SINFUL_SPOILS_AWAKENING = 2006591;
 const NECROVALLEY = 47355498;
 const SHADDOLL_HEDGEHOG = 4939890;
 const WHITE_NINJA = 1571945;
-const THUNDER_END_DRAGON = 698785;
+const TORNADO_DRAGON = 6983839;
 const GLIFE_PHANTOM_BIRD = 899287;
 const DARK_ENERGY = 4614116;
 
@@ -105,7 +105,7 @@ test("Phase 3 activated effects (ACTIVATE, IGNITION, QUICK, TRIGGER, FLIP) compi
     BRINEGIR,
     SINFUL_SPOILS_AWAKENING,
     WHITE_NINJA,
-    THUNDER_END_DRAGON,
+    TORNADO_DRAGON,
     GLIFE_PHANTOM_BIRD,
   ];
   for (const code of codes) {
@@ -269,14 +269,14 @@ test("duel 1: RML-compiled ROTA emits SetOperationInfo and RML-compiled Ash Blos
 
 test("duel 2: IGNITION, QUICK, TRIGGER, and FLIP effects compiled by writeYgopro execute cleanly", () => {
   const mstScript = mustWrite(MST);
-  const thunderScript = mustWrite(THUNDER_END_DRAGON);
+  const tornadoScript = mustWrite(TORNADO_DRAGON);
   const glifeScript = mustWrite(GLIFE_PHANTOM_BIRD);
   const whiteNinjaScript = mustWrite(WHITE_NINJA);
 
-  // Quick-Play MST destroys opponent's SZone card; Thunder End Dragon IGNITION detaches to wipe MZone;
+  // Quick-Play MST destroys opponent's SZone card; Tornado Dragon QUICK detaches to pop S/T;
   // Glife TRIGGER on Normal Summon destroys opp SZone; White Ninja FLIP destroys opp Defense monster.
   const ignQuickRes = runDuel(
-    { [MST]: mstScript, [THUNDER_END_DRAGON]: thunderScript },
+    { [MST]: mstScript, [TORNADO_DRAGON]: tornadoScript },
     [
       makeCard(MST, HAND, 0, 0),
       makeCard(TENSU, SZONE, 0, 1, POS_FACEUP_ATTACK),

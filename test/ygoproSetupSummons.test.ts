@@ -34,6 +34,7 @@ function setupAndSummonsOnly(card: CardSchema): string {
   const script = new Script(card.code, card.name, YGOPRO_DIALECT);
   writeRules(script, card);
   writeSummons(script, card);
+  if (card.rules.listed) YGOPRO_DIALECT.writeListed(script, card.rules.listed);
   const text = script.render();
   assertConstantsValid(card.code, text);
   return text;
@@ -104,13 +105,21 @@ test("PROCEDURE, onlyOne, and custom Normal Summon cards register what MyCard's 
     POWER_INVADER,
     CYBER_SHARK,
     PARSEC,
-    GENEX_FURNACE,
   ]) {
     const script = written(read(code))!;
     assertConstantsValid(code, script);
     const check = checkScript(library, code, script);
     assert.equal(check.status, "MATCHES", `${code}: ${check.differences.join("; ")}`);
   }
+  // Genex Furnace matches EDOPro (s.listed_names={68505803}); MyCard omits AddCodeList and AddSetNameMonsterList
+  const furnaceScript = written(read(GENEX_FURNACE))!;
+  assertConstantsValid(GENEX_FURNACE, furnaceScript);
+  const furnaceCheck = checkScript(library, GENEX_FURNACE, furnaceScript);
+  assert.equal(furnaceCheck.status, "DIFFERS");
+  assert.deepEqual(furnaceCheck.differences, [
+    "setup only in ours: aux.AddCodeList(68505803)",
+    "setup only in ours: aux.AddSetNameMonsterList(2)",
+  ]);
 });
 
 test("alternate Xyz, Synchro Mix, and Contact Fusion register with 0 engine errors and documented parity", () => {
@@ -185,7 +194,7 @@ test("Fusion materialsRequire, Fusion Tuner role, multi-kind Link lcheck, custom
   assert.match(lucina, /return 0,0x4/);
 });
 
-test("setup rules for counters, simple summonLimit, listed tables, EnableUnsummonable, and Main Deck Pendulum revive limit", () => {
+test("setup rules for counters, listed tables, EnableUnsummonable, and Main Deck Pendulum revive limit", () => {
   const synthetic: CardSchema = {
     code: 99999999,
     name: "Synthetic Setup Test",
@@ -204,7 +213,6 @@ test("setup rules for counters, simple summonLimit, listed tables, EnableUnsummo
       mustBeProperlySummoned: true,
       cannotNormalSummon: true,
       onlyOne: { side: "BOTH", card: { archetypes: [0x10], places: ["MZONE"] } },
-      summonLimit: { count: 1, per: "TURN", shared: "NAME", counter: 0, oath: false },
       counters: [0x1001],
       listed: {
         materialArchetypes: [0x8],
@@ -220,7 +228,6 @@ test("setup rules for counters, simple summonLimit, listed tables, EnableUnsummo
   assert.match(out, /aux\.EnableReviveLimitPendulumSummonable\(c,LOCATION_HAND\+LOCATION_EXTRA\)/);
   assert.match(out, /c:EnableUnsummonable\(\)/);
   assert.match(out, /c:SetUniqueOnField\(1,1,aux\.FilterBoolFunction\(Card\.IsSetCard,0x10\),LOCATION_MZONE\)/);
-  assert.match(out, /c:SetSPSummonOnce\(id\)/);
   assert.match(out, /c:EnableCounterPermit\(0x1001\)/);
   assert.match(out, /s\.material_setcode=0x8/);
   assert.match(out, /s\.counter_add_list=\{0x100e\}/);

@@ -20,6 +20,9 @@ const EDOPRO_CONSTANTS: Record<string, string> = {
 const EDOPRO_AUX: Record<string, string | undefined> = {
   "aux.linklimit": "aux.lnklimit",
   "aux.tgsval": undefined,
+  // EDOPro's "Masked HERO" monsters can't be Special Summoned (aux.FALSE), and Mask Change, Mask Change II and Form
+  // Change Summon them ignoring that: s.val's check for "Mask Change" is what is left
+  "aux.MaskChangeLimit": undefined,
 };
 
 const MATERIAL_ARGS_METHODS = new Set(["IsType", "IsRace", "IsAttribute", "IsSetCard"]);
@@ -107,6 +110,7 @@ export const EDOPRO_DIALECT: ScriptDialect = {
   },
   writeListed(script, listed) {
     if (listed.mentions?.length) script.meta.push(`s.listed_names={${listed.mentions.join(",")}}`);
+    // EDOPro computes Card.ListsCodeWithArchetype dynamically from s.listed_names, so mentionsMonsterArchetypes is not emitted here
     if (listed.mentionsArchetypes?.length) script.meta.push(`s.listed_series={${listed.mentionsArchetypes.map(hex).join(",")}}`);
     if (listed.materials?.length) script.meta.push(`s.material={${listed.materials.join(",")}}`);
     if (listed.materialArchetypes?.length)
@@ -137,7 +141,8 @@ export const EDOPRO_DIALECT: ScriptDialect = {
       }
 
       const head = spec.head!;
-      const tail = spec.tail!;
+      if (spec.tail!.length !== 1) unwritten("edopro: a Synchro Mix tail of several kinds");
+      const tail = spec.tail![0];
       const headJson = head.map((m) => JSON.stringify(sorted(m.card)));
       const multiTuner = head.every((m) => m.role === "TUNER") && new Set(headJson).size === 1 && tail.role === "NON_TUNER";
       const namedSingleTuner = head.length === 1 && head[0].role === "ANY" && !head[0].card.anyOf && tail.role === "NON_TUNER";
@@ -152,6 +157,7 @@ export const EDOPRO_DIALECT: ScriptDialect = {
       unwritten("edopro: unsupported Synchro Mix procedure");
     },
     xyz(script, spec) {
+      if (spec.relations?.length) unwritten("edopro: an Xyz Summon's materialsRequire");
       let alterf: string | undefined;
       let alterdesc: string | undefined;
       let alterop: string | undefined;
@@ -179,6 +185,7 @@ export const EDOPRO_DIALECT: ScriptDialect = {
       script.setup.push(`Xyz.AddProcedure(c,${args.join(",")})`);
     },
     link(script, spec) {
+      if (spec.relations?.length) unwritten("edopro: a Link Summon's materialsRequire");
       const f = spec.baseFilter ? filterFunction(script, spec.baseFilter, { material: "LINK" }, "matfilter") : "nil";
       const linkExpr = (filter: CardFilter) =>
         expression(filter, { card: "c", material: "LINK", dialect: EDOPRO_DIALECT }).replace(

@@ -3,17 +3,21 @@ import type {
   CardNumber,
   CardRef,
   Comparison,
+  Condition,
   Need,
   Property,
   Range,
   Value,
 } from "../../../lib/cardSchema.js";
+import type { Bindings } from "./bindings.js";
 import type { Check, ScriptDialect, Term } from "./dialect.js";
+import { writeCardStateGlobalCheck } from "./advanced.js";
 import { and, atomic, hex, mask, or, Script, unwritten } from "./emit.js";
 import {
   cardRefExpr,
   compareExpr,
   type ConditionContext,
+  declaredRef,
   flagCodeExpr,
   isGroupRef,
   matching,
@@ -44,10 +48,8 @@ export interface FilterContext {
   checked?: string;
   /** Formal-parameter renames for nested filter callbacks: `{ formalParam: callSiteArgExpr }`. */
   argBindings?: Record<string, string>;
-  /** Named CardRef bindings in scope (`TARGET`, `CHOSEN1`, `ALL1`, `AFFECTED_CARD`, etc.). */
-  refs?: Record<string, string>;
-  /** Keys in `refs` that hold a single `Card` rather than a `Group`. */
-  singleRefs?: Set<string>;
+  /** Unified binding table for card/group/number refs, declared values, and moved counts/groups. */
+  bindings?: Bindings;
   /** Ordered `{ atLeast, of: { matching } }` Needs from `requires` for lazy `COUNTED1..N` references. */
   counted?: Need[];
   /** Event/chain callback variables in scope. */
@@ -59,6 +61,25 @@ export interface FilterContext {
   rp?: string;
   /** Summoning player expression when relevant. */
   summonPlayer?: string;
+  /** Optional duel-wide global check resolver for `happened` and `activations`. */
+  globalCheck?: ConditionContext["globalCheck"];
+  /** The zones the effect Special Summons to, when they are particular ones (`Move.zones`). */
+  summonZones?: SummonZones;
+  /** Per-card zone check appended to `IsCanBeSpecialSummoned` (e.g. `GetLocationCountFromEx` for Extra Deck cards). */
+  summonZoneCheck?: string;
+}
+
+/**
+ * The zones a Special Summon puts its cards in (`Move.zones`). `mask`: the zones, a Lua expression of the effect and its
+ * player (`e:GetHandler():GetLinkedZone(tp)`, `0x60`). `c:IsCanBeSpecialSummoned(...,tp,mask)` holds only while one of
+ * them is free for `c` (for an Extra Deck monster, one it can go to), as a duel shows (test/ygoproZones.test.ts).
+ * `costFrees`: a cost frees a Monster Zone first, so that check would come too soon. IsCanBeSpecialSummoned then gets no
+ * zones, and `free` says one of them will be free for card `c` (a Lua expression), or is left out where the cost checks
+ * the card it moves frees one (its LEAVES_FREE_MZONE, against `mask`).
+ */
+export interface SummonZones {
+  mask: string;
+  costFrees?: { free?: string };
 }
 
 /** Subgroup constraints compiled for `Group:CheckSubGroup` / `Group:SelectSubGroup`. */
@@ -98,10 +119,14 @@ export const NUMBER_GETTERS: Partial<Record<CardNumber, string>> = {
   PRINTED_ATTACK: "GetTextAttack",
   PRINTED_DEFENSE: "GetTextDefense",
   MATERIALS: "GetOverlayCount",
+  PREVIOUS_MATERIALS: "GetPreviousOverlayCountOnField",
   SEQUENCE: "GetSequence",
+  PREVIOUS_SEQUENCE: "GetPreviousSequence",
   BATTLED: "GetBattledGroupCount",
   ATTACKS_DECLARED: "GetAttackAnnouncedCount",
   ATTACKS: "GetAttackedCount",
+  // Jupiter the Power Patron of Destruction's "equipped with 3 or more Equip Cards" (MyCard: c:GetEquipCount()>2)
+  EQUIPS: "GetEquipCount",
 };
 
 /** Builds a ConditionContext when a filter construct needs script/condition resolution. */
@@ -113,8 +138,7 @@ function requireCondCtx(context: FilterContext, what: string): ConditionContext 
     e: context.effect,
     checked: context.checked,
     argBindings: context.argBindings,
-    refs: context.refs,
-    singleRefs: context.singleRefs,
+    bindings: context.bindings,
     counted: context.counted,
     eg: context.eg,
     ep: context.ep,
@@ -123,6 +147,7 @@ function requireCondCtx(context: FilterContext, what: string): ConditionContext 
     r: context.r,
     rp: context.rp,
     summonPlayer: context.summonPlayer,
+    globalCheck: context.globalCheck,
   };
 }
 
@@ -132,6 +157,16 @@ function numberValue(value: Value, context: FilterContext, what: string): string
 }
 
 function rangeTerms(which: CardNumber, range: Range, context: FilterContext): Term[] {
+  if (which === "NAME_NUMBER") {
+    const helper = context.dialect?.auxHelper("aux.GetXyzNumber") ?? "aux.GetXyzNumber";
+    const got = `${helper}(c)`;
+    const checks = [`${got}~=nil`];
+    if (range.is?.length) checks.push(or(range.is.map((v) => `${got}==${numberValue(v, context, which)}`)));
+    if (range.min !== undefined) checks.push(`${got}>=${numberValue(range.min, context, which)}`);
+    if (range.max !== undefined) checks.push(`${got}<=${numberValue(range.max, context, which)}`);
+    for (const v of range.not ?? []) checks.push(`${got}~=${numberValue(v, context, which)}`);
+    return [{ expression: and(checks) }];
+  }
   const methods = NUMBER_METHODS[which];
   if (!methods) return gotRangeTerms(which, range, context);
   const [is, above, below] = methods;
@@ -156,7 +191,7 @@ function gotRangeTerms(which: CardNumber, range: Range, context: FilterContext):
   return terms;
 }
 
-/** Direct card state checks (NOT_SELF, LINKED_TO_THIS, IMMUNE_TO_THIS, LEAVES_FREE_MZONE need context). */
+/** Direct card state checks (NOT_SELF, LINKED_TO_THIS, POINTS_TO_THIS, SAME_COLUMN, ADJACENT_COLUMN, IMMUNE_TO_THIS, LEAVES_FREE_MZONE need context). */
 const STATES: Record<string, Term> = {
   FACEUP: { method: "IsFaceup", args: [] },
   FACEDOWN: { method: "IsFacedown", args: [] },
@@ -165,6 +200,10 @@ const STATES: Record<string, Term> = {
   FORBIDDEN: { method: "IsForbidden", args: [] },
   IN_BATTLE: { method: "IsRelateToBattle", args: [] },
   LINKED: { method: "IsLinkState", args: [] },
+  CO_LINKED: { expression: "c:GetMutualLinkedGroupCount()>0" },
+  POINTED_TO: {
+    expression: "c:IsLocation(LOCATION_MZONE) and bit.extract(Duel.GetLinkedZone(c:GetControler()),c:GetSequence())~=0",
+  },
   GEMINI_STATUS: { method: "IsDualState", args: [] },
   STILL_ON_CHAIN: { method: "IsRelateToChain", args: [] },
   HAS_FUSION_MATERIALS: { expression: "c:CheckFusionMaterial()" },
@@ -224,7 +263,13 @@ function specialSummonCheck(spec: string, context: FilterContext): Check {
   const tp = context.tp ?? unwritten(`filter: able ${spec} without player in scope`);
   let rest = spec.slice("SPECIAL_SUMMON".length);
   let sumtype = "0";
-  for (const [tok, val] of SUMMON_MODIFIERS) {
+  // The mark of the card it is treated as done by (moves.ts's specialSummonAbleCode)
+  const value = rest.match(/^_AS_VALUE_([A-Z]+(?:_(?!IGNORING|IN_|TO_)[A-Z]+)*)/);
+  if (value) {
+    sumtype = `SUMMON_VALUE_${value[1]}`;
+    rest = rest.slice(value[0].length);
+  }
+  if (!value) for (const [tok, val] of SUMMON_MODIFIERS) {
     if (rest.includes(tok)) {
       sumtype = val;
       rest = rest.replace(tok, "");
@@ -256,7 +301,10 @@ function specialSummonCheck(spec: string, context: FilterContext): Check {
   }
   if (rest.length) unwritten(`filter: unknown SPECIAL_SUMMON modifier in ${spec}`);
   const args = [eff, sumtype, tp, ignoreCond, ignoreLimit];
-  if (toOppo) args.push(pos ?? "POS_FACEUP", `1-${tp}`);
+  const zones = context.summonZones;
+  if (zones && toOppo) unwritten("filter: a Special Summon to particular zones of the opponent's");
+  if (zones && !zones.costFrees) args.push(pos ?? "POS_FACEUP", tp, zones.mask);
+  else if (toOppo) args.push(pos ?? "POS_FACEUP", `1-${tp}`);
   else if (pos) args.push(pos);
   return { method: "IsCanBeSpecialSummoned", args };
 }
@@ -272,7 +320,10 @@ function ableTerm(item: string, context: FilterContext): Term {
     return { method: "IsCanBeDisabledByEffect", args: [eff] };
   }
   if (item === "SPECIAL_SUMMON" || item.startsWith("SPECIAL_SUMMON_")) {
-    return specialSummonCheck(item, context);
+    const check = specialSummonCheck(item, context);
+    // To particular zones, after a cost that frees one, or an Extra Deck / mixed-location per-card zone check
+    const free = context.summonZones?.costFrees?.free ?? context.summonZoneCheck;
+    return free ? { expression: `${call("c", check)} and ${free}` } : check;
   }
   return unwritten(`filter: able ${item}`);
 }
@@ -290,7 +341,7 @@ function freshAlias(context: FilterContext, base = "ec"): string {
     "r",
     "rp",
     ...Object.keys(context.argBindings ?? {}),
-    ...Object.values(context.refs ?? {}),
+    ...(context.bindings?.entriesList().map(([, b]) => b.expr) ?? []),
   ]);
   if (context.checked) used.add(context.checked);
   if (!used.has(base)) return base;
@@ -302,8 +353,23 @@ function freshAlias(context: FilterContext, base = "ec"): string {
 
 function relationTerm(rel: { property: string; differsFrom: CardRef }, context: FilterContext): Term {
   const condCtx = requireCondCtx(context, `relation ${rel.property}`);
-  const other = cardRefExpr(rel.differsFrom, condCtx, false);
-  switch (rel.property) {
+  const isChainLink = "who" in rel.differsFrom && (rel.differsFrom.who === "CHAIN_LINK" || rel.differsFrom.who === "PREVIOUS_CHAIN_LINK");
+  if (!isGroupRef(rel.differsFrom, condCtx)) return differsTerm(rel.property, cardRefExpr(rel.differsFrom, condCtx, false), condCtx, isChainLink);
+  // Differs from a Group (e.g. the 1 card picked before): from every card in it
+  const group = cardRefExpr(rel.differsFrom, condCtx, true);
+  const alias = freshAlias(context, "oc");
+  const each = differsTerm(rel.property, alias, condCtx, false).expression;
+  // No card in it is the same: `not c:IsCode(...)` is "differs", so the same is `c:IsCode(...)`
+  const negated = /^not (.+)$/.exec(each);
+  const same = negated && atomic(negated[1]) === negated[1] ? negated[1] : `not (${each})`;
+  return { expression: `not ${group}:IsExists(function(${alias}) return ${same} end,1,nil)` };
+}
+
+/** That card `c` differs from the one Card (or Effect, when `isEffect`) `other` in a property. */
+function differsTerm(property: string, other: string, condCtx: ConditionContext, isEffect = false): { expression: string } {
+  switch (property) {
+    case "TYPE":
+      return { expression: isEffect ? `(c:GetType()&(${other}:GetActiveType()&0x7))==0` : `(c:GetType()&(${other}:GetType()&0x7))==0` };
     case "NAME":
       return { expression: `not c:IsCode(${other}:GetCode())` };
     case "ORIGINAL_NAME":
@@ -334,8 +400,24 @@ function relationTerm(rel: { property: string; differsFrom: CardRef }, context: 
       return { expression: `${fn}(c)>0 and ${fn}(c)~=${fn}(${other})` };
     }
     default:
-      return unwritten(`filter: relation property ${rel.property}`);
+      return unwritten(`filter: relation property ${property}`);
   }
+}
+
+/**
+ * That card `c` is in the same column as card `other`. aux.GetColumn is a card's column on the field, from player 0's
+ * side, and NULL_VALUE (-10) for a card in no column (off the field, or in a Field Zone), which is no card's column.
+ */
+function sameColumn(other: string): string {
+  return `aux.GetColumn(c)>=0 and aux.GetColumn(c)==aux.GetColumn(${other})`;
+}
+
+/** That card `c` is near one of the cards `ref` names, as `near(other)` says of one of them. */
+function nearTerm(ref: CardRef, context: FilterContext, what: string, near: (other: string) => string): { expression: string } {
+  const condCtx = requireCondCtx(context, what);
+  if (!isGroupRef(ref, condCtx)) return { expression: near(cardRefExpr(ref, condCtx, false)) };
+  const alias = freshAlias(context, "oc");
+  return { expression: `${cardRefExpr(ref, condCtx, true)}:IsExists(function(${alias}) return ${near(alias)} end,1,nil)` };
 }
 
 /** The checks a filter makes, in the order card scripts usually make them; anything it can't check yet stops the card. */
@@ -355,12 +437,51 @@ export function filterTerms(filter: CardFilter, context: FilterContext): Term[] 
           } else if (state === "LINKED_TO_THIS") {
             if (!context.self) unwritten("filter: linked to this card, where this card isn't known");
             out.push({ expression: `${context.self}:GetLinkedGroup():IsContains(c)` });
+          } else if (state === "CO_LINKED_TO_THIS") {
+            if (!context.self) unwritten("filter: co-linked to this card, where this card isn't known");
+            out.push({ expression: `${context.self}:GetMutualLinkedGroup():IsContains(c)` });
           } else if (state === "IMMUNE_TO_THIS") {
             if (!context.effect) unwritten("filter: immune to this effect, where no effect is given");
             out.push({ method: "IsImmuneToEffect", args: [context.effect] });
           } else if (state === "LEAVES_FREE_MZONE") {
             if (!context.tp) unwritten("filter: leaves free MZone, where player isn't known");
-            out.push({ expression: `Duel.GetMZoneCount(${context.tp},c)>0` });
+            // Where the effect Summons to particular zones, the zone it leaves free must be one of them
+            const zones = context.summonZones;
+            out.push({
+              expression: zones
+                ? `Duel.GetMZoneCount(${context.tp},c,${context.tp},LOCATION_REASON_TOFIELD,${zones.mask})>0`
+                : `Duel.GetMZoneCount(${context.tp},c)>0`,
+            });
+          } else if (state === "POINTS_TO_THIS") {
+            // A Link Monster whose Link Arrows point to this card
+            if (!context.self) unwritten("filter: points to this card, where this card isn't known");
+            out.push({ expression: `c:GetLinkedGroup():IsContains(${context.self})` });
+          } else if (state === "SAME_COLUMN") {
+            if (!context.self) unwritten("filter: in this card's column, where this card isn't known");
+            out.push({ expression: sameColumn(context.self) });
+          } else if (state === "ADJACENT_COLUMN") {
+            if (!context.self) unwritten("filter: in this card's adjacent column, where this card isn't known");
+            out.push({ expression: `math.abs(aux.GetColumn(c)-aux.GetColumn(${context.self}))==1` });
+          } else if (state === "IN_DECLARED_ZONE") {
+            // In the Monster Zone the activation declared, its zones as SelectDisableField gives them: the player's
+            // own 0-6, the opponent's 16-22 (MyCard's Boompoline!! cfilter, for a card on the field)
+            const zone =
+              context.bindings?.get(declaredRef("UNUSED_MZONE"))?.expr ??
+              unwritten("filter: the state IN_DECLARED_ZONE where the zone declared isn't known");
+            if (!context.tp) unwritten("filter: the state IN_DECLARED_ZONE, where player isn't known");
+            out.push({
+              expression: `c:IsLocation(LOCATION_MZONE) and bit.extract(${zone},c:GetSequence()+(c:IsControler(1-${context.tp}) and 16 or 0))~=0`,
+            });
+          } else if (state === "ACTIVATED_THIS_TURN") {
+            // No Card method says a card was activated: a duel-wide check flags each card as it is activated
+            if (!context.globalCheck) unwritten("filter: the state ACTIVATED_THIS_TURN without global check");
+            out.push({ expression: context.globalCheck({ kind: "activated", card: "c" }) });
+          } else if (state === "FLIPPED_FACE_UP") {
+            if (!context.script) unwritten("filter: the state FLIPPED_FACE_UP where no Script is given");
+            out.push({ expression: writeCardStateGlobalCheck(context.script, "FLIPPED_FACE_UP") });
+          } else if (state === "ACTIVATED_EFFECT_IN_MZONE_THIS_TURN") {
+            if (!context.script) unwritten("filter: the state ACTIVATED_EFFECT_IN_MZONE_THIS_TURN where no Script is given");
+            out.push({ expression: writeCardStateGlobalCheck(context.script, "ACTIVATED_EFFECT_IN_MZONE_THIS_TURN") });
           } else if (STATES[state]) {
             out.push(STATES[state]);
           } else {
@@ -381,8 +502,17 @@ export function filterTerms(filter: CardFilter, context: FilterContext): Term[] 
         out.push({ method: "IsPreviousPosition", args: [masked("POS_", filter.wasPositions!)] });
         break;
       case "summonedBy": {
-        const types = filter.summonedBy!.map((name) => `c:IsSummonType(${constant("SUMMON_TYPE_", name)})`);
-        out.push(types.length === 1 ? { method: "IsSummonType", args: [constant("SUMMON_TYPE_", filter.summonedBy![0])] } : { expression: or(types) });
+        // SELF: Summoned by its own effect, which YGOPro gives the value SUMMON_VALUE_SELF in a Special Summon (constant.lua
+        // has no SUMMON_TYPE_SELF), checked as MyCard's scripts do (Metal Reflect Slime's c26905245.lua)
+        const summonedBy = (name: string) =>
+          name === "SELF" ? "c:GetSummonType()==SUMMON_TYPE_SPECIAL+SUMMON_VALUE_SELF" : `c:IsSummonType(${constant("SUMMON_TYPE_", name)})`;
+        const types = filter.summonedBy!.map(summonedBy);
+        const only = filter.summonedBy!.length === 1 ? filter.summonedBy![0] : undefined;
+        out.push(
+          only && only !== "SELF"
+            ? { method: "IsSummonType", args: [constant("SUMMON_TYPE_", only)] }
+            : { expression: types.length === 1 ? types[0] : or(types.map(atomic)) },
+        );
         break;
       }
       case "summonedFrom":
@@ -400,6 +530,11 @@ export function filterTerms(filter: CardFilter, context: FilterContext): Term[] 
           out.push({ method: "IsControler", args: [player(filter.controller!, context.tp)] });
         }
         break;
+      case "owner":
+        // As MyCard's Angelechy Problem checks it: YGOPro has no Card.IsOwner
+        if (!context.tp) unwritten("filter: whose a card is to own, where the effect's player isn't known");
+        if (filter.owner !== "BOTH") out.push({ expression: `c:GetOwner()==${player(filter.owner!, context.tp)}` });
+        break;
       case "wasController":
         if (!context.tp) unwritten("filter: whose a card was, where the effect's player isn't known");
         if (filter.wasController !== "BOTH") {
@@ -415,6 +550,11 @@ export function filterTerms(filter: CardFilter, context: FilterContext): Term[] 
           out.push({ expression: `c:GetReasonPlayer()==${player(filter.reasonPlayer!, context.tp)}` });
         }
         break;
+      case "reasonCard": {
+        const inner = expression(filter.reasonCard!, { ...context, card: "c:GetReasonEffect():GetHandler()" });
+        out.push({ expression: `(c:GetReasonEffect()~=nil and ${atomic(inner)})` });
+        break;
+      }
       case "statuses":
         out.push({ method: "IsStatus", args: [masked("STATUS_", filter.statuses!)] });
         break;
@@ -469,11 +609,14 @@ export function filterTerms(filter: CardFilter, context: FilterContext): Term[] 
         out.push({ method: "IsFusionType", args: [masked("TYPE_", filter.fusionTypes!)] });
         break;
       case "allTypes": {
-        if (context.material) unwritten(`filter: all of several types, of a ${context.material} material`);
-        const typesMask = masked("TYPE_", filter.allTypes!);
-        out.push({
-          expression: dialect ? dialect.allTypes("c", typesMask) : `c:IsAllTypes(${typesMask})`,
-        });
+        if (context.material) {
+          for (const t of filter.allTypes!) out.push({ method: "IsType", args: [constant("TYPE_", t)] });
+        } else {
+          const typesMask = masked("TYPE_", filter.allTypes!);
+          out.push({
+            expression: dialect ? dialect.allTypes("c", typesMask) : `c:IsAllTypes(${typesMask})`,
+          });
+        }
         break;
       }
       case "archetypes":
@@ -485,10 +628,19 @@ export function filterTerms(filter: CardFilter, context: FilterContext): Term[] 
       case "names":
         out.push({ method: "IsCode", args: filter.names!.map((v) => numberValue(v, context, "its name")) });
         break;
+      case "originalNames":
+        out.push({
+          method: "IsOriginalCodeRule",
+          args: filter.originalNames!.map((v) => numberValue(v, context, "its original name")),
+        });
+        break;
       case "mentions":
         out.push({
           expression: or(
-            filter.mentions!.map((code) => (dialect ? dialect.mentions("c", String(code)) : `aux.IsCodeListed(c,${code})`)),
+            filter.mentions!.map((code) => {
+              const expr = numberValue(code, context, "a mentioned card");
+              return dialect ? dialect.mentions("c", expr) : `aux.IsCodeListed(c,${expr})`;
+            }),
           ),
         });
         break;
@@ -504,6 +656,21 @@ export function filterTerms(filter: CardFilter, context: FilterContext): Term[] 
         });
         break;
       }
+      case "materialOf": {
+        const helper = dialect?.auxHelper("aux.IsMaterialListCode") ?? "aux.IsMaterialListCode";
+        out.push({
+          expression: or(
+            filter.materialOf!.map((ref) => nearTerm(ref, context, "materialOf", (ec) => `${helper}(${ec},c:GetCode())`).expression),
+          ),
+        });
+        break;
+      }
+      case "sameColumnAs":
+        out.push(nearTerm(filter.sameColumnAs!, context, "sameColumnAs", sameColumn));
+        break;
+      case "adjacentTo":
+        out.push(nearTerm(filter.adjacentTo!, context, "adjacentTo", (other) => `aux.AdjacentFilter(c,aux.GetFieldIndex(${other}))`));
+        break;
       case "listsAsMaterial": {
         const helper = dialect?.auxHelper("aux.IsMaterialListCode") ?? "aux.IsMaterialListCode";
         out.push({ expression: or(filter.listsAsMaterial!.map((code) => `${helper}(c,${code})`)) });
@@ -528,6 +695,8 @@ export function filterTerms(filter: CardFilter, context: FilterContext): Term[] 
           filter.equipped!,
           {
             ...context,
+            summonZones: undefined,
+            summonZoneCheck: undefined,
             script: condCtx.script,
             checked: alias,
             argBindings: { ...(context.argBindings ?? {}), [alias]: context.card },
@@ -627,7 +796,7 @@ function isStaticArg(arg: string): boolean {
  */
 export function freeVarsInExpr(
   expr: string,
-  context: Pick<FilterContext, "argBindings" | "refs" | "checked">,
+  context: Pick<FilterContext, "argBindings" | "bindings" | "checked">,
 ): { params: string[]; args: string[] } {
   const candidates: string[] = [...STANDARD_SCOPE_VARS];
   const addCandidate = (v?: string) => {
@@ -635,7 +804,7 @@ export function freeVarsInExpr(
   };
   for (const key of Object.keys(context.argBindings ?? {}).sort()) addCandidate(key);
   addCandidate(context.checked);
-  for (const val of Object.values(context.refs ?? {})) addCandidate(val);
+  for (const [, b] of context.bindings?.entriesList() ?? []) addCandidate(b.expr);
 
   const params: string[] = [];
   const args: string[] = [];
@@ -657,6 +826,7 @@ export function filterWithArgs(
   filter: CardFilter,
   context: Omit<FilterContext, "card">,
   prefix: string,
+  extraExpr?: string,
 ): { fn: string; args: string[] } {
   const fullContext: FilterContext = {
     ...context,
@@ -678,11 +848,12 @@ export function filterWithArgs(
     const { args } = freeVarsInExpr(expr, fullContext);
     return { fn, args };
   }
-  if (!checks.length) return { fn: "nil", args: [] };
-  if (checks.length === 1 && "method" in checks[0] && checks[0].args.length && checks[0].args.every(isStaticArg)) {
+  if (!checks.length && !extraExpr) return { fn: "nil", args: [] };
+  if (!extraExpr && checks.length === 1 && "method" in checks[0] && checks[0].args.length && checks[0].args.every(isStaticArg)) {
     return { fn: `aux.FilterBoolFunction(Card.${checks[0].method},${checks[0].args.join(",")})`, args: [] };
   }
-  const expr = expression(filter, fullContext);
+  const baseExpr = checks.length ? expression(filter, fullContext) : "true";
+  const expr = extraExpr ? (baseExpr === "true" ? extraExpr : and([baseExpr, extraExpr])) : baseExpr;
   const { params, args } = freeVarsInExpr(expr, fullContext);
   const sig = params.length ? `c,${params.join(",")}` : "c";
   return { fn: script.fn(prefix, sig, [`return ${expr}`]), args };
@@ -698,9 +869,10 @@ export function filterFunction(script: Script, filter: CardFilter, context: Omit
 
 /**
  * A filter as a field effect's target function `(e,c)`, which is given the card it might apply to: `nil` for one that
- * checks nothing, `aux.TargetBoolFunction` for a single static check, or a function of the script's own.
+ * checks nothing, `aux.TargetBoolFunction` for a single static check, or a function of the script's own. `also`: checks
+ * of what else the function is given, besides the card (CANNOT_SPECIAL_SUMMON's Summon type).
  */
-export function targetFunction(script: Script, filter: CardFilter, prefix: string, params = "e,c"): string {
+export function targetFunction(script: Script, filter: CardFilter, prefix: string, params = "e,c", also?: string): string {
   const context: FilterContext = {
     card: "c",
     self: "e:GetHandler()",
@@ -710,10 +882,10 @@ export function targetFunction(script: Script, filter: CardFilter, prefix: strin
     effect: "e",
   };
   const checks = filterTerms(filter, context);
-  if (!checks.length) return "nil";
-  if (params === "e,c" && checks.length === 1 && "method" in checks[0] && checks[0].args.length && checks[0].args.every(isStaticArg))
+  if (!checks.length && !also) return "nil";
+  if (!also && params === "e,c" && checks.length === 1 && "method" in checks[0] && checks[0].args.length && checks[0].args.every(isStaticArg))
     return `aux.TargetBoolFunction(Card.${checks[0].method},${checks[0].args.join(",")})`;
-  return script.fn(prefix, params, [`return ${expression(filter, context)}`]);
+  return script.fn(prefix, params, [`return ${and([...(checks.length ? [expression(filter, context)] : []), ...(also ? [also] : [])])}`]);
 }
 
 const DISTINCT_HELPERS: Partial<Record<Property, string>> = {
@@ -826,7 +998,7 @@ export function subgroupCheck(script: Script, ctx: SubgroupContext): { fn: strin
     const pairBody = `${call1} and sg:IsExists(${call2})`;
     const pExtra = freeVarsInExpr(pairBody, {
       argBindings: ctx.filterContext?.argBindings,
-      refs: ctx.filterContext?.refs,
+      bindings: ctx.filterContext?.bindings,
       checked: ctx.filterContext?.checked,
     });
     const p = script.fn("gpair", `c,sg${pExtra.params.length ? `,${pExtra.params.join(",")}` : ""}`, [`return ${pairBody}`]);
@@ -842,13 +1014,300 @@ export function subgroupCheck(script: Script, ctx: SubgroupContext): { fn: strin
   if (ctx.extraCheck) parts.push(ctx.extraCheck);
 
   const bodyExpr = and(parts);
-  const { params, args } = freeVarsInExpr(bodyExpr, {
+  const rawFree = freeVarsInExpr(bodyExpr, {
     argBindings: ctx.filterContext?.argBindings,
-    refs: ctx.filterContext?.refs,
+    bindings: ctx.filterContext?.bindings,
     checked: ctx.filterContext?.checked,
   });
+  const params: string[] = [];
+  const args: string[] = [];
+  for (let i = 0; i < rawFree.params.length; i++) {
+    if (rawFree.params[i] === "sg") continue;
+    params.push(rawFree.params[i]);
+    args.push(rawFree.args[i]);
+  }
   const sig = params.length ? `sg,${params.join(",")}` : "sg";
   return { fn: script.fn("gcheck", sig, [`return ${bodyExpr}`]), args };
+}
+
+const EXCLUSIVE_FRAMES = new Set(["FUSION", "SYNCHRO", "XYZ", "LINK", "RITUAL"]);
+
+function exclusiveFrameSet(filter: CardFilter): Set<string> | undefined {
+  const keys = Object.keys(filter).filter((k) => filter[k as keyof CardFilter] !== undefined);
+  if (keys.some((k) => k !== "types" && k !== "allTypes" && k !== "controller" && k !== "places" && k !== "states")) {
+    // Allow extra constraints alongside disjoint frame types (every card still has at most one frame in EXCLUSIVE_FRAMES)
+  }
+  const typeList = [...(filter.types ?? []), ...(filter.allTypes ?? [])];
+  if (!typeList.length || !typeList.every((t) => EXCLUSIVE_FRAMES.has(t))) return undefined;
+  return new Set(typeList);
+}
+
+function areSubgroupFiltersDisjoint(filters: CardFilter[]): boolean {
+  for (let i = 0; i < filters.length; i++) {
+    for (let j = i + 1; j < filters.length; j++) {
+      const a = filters[i];
+      const b = filters[j];
+      const fA = exclusiveFrameSet(a);
+      const fB = exclusiveFrameSet(b);
+      if (fA && fB && [...fA].every((t) => !fB.has(t))) continue;
+      if (a.controller && b.controller && a.controller !== b.controller && a.controller !== "BOTH" && b.controller !== "BOTH") {
+        continue;
+      }
+      return false;
+    }
+  }
+  return true;
+}
+
+const PICK_CMP_OPS: Record<Comparison, string> = {
+  EQUAL: "==",
+  NOT_EQUAL: "~=",
+  AT_LEAST: ">=",
+  AT_MOST: "<=",
+  MORE: ">",
+  LESS: "<",
+};
+
+/**
+ * Compiles `Move.pickRequires` constraints for `refName` (`CHOSENn`, `TARGET`, etc.) into a
+ * `subgroupCheck` `{ fn, args }` pair, rejecting any unrecognized constraint cleanly via `Unwritten`.
+ */
+export function compilePickRequires(
+  script: Script,
+  pickRequires: Condition[],
+  refName: string,
+  bounds: { min?: number; max?: number },
+  filterCtx: Omit<FilterContext, "card">,
+  condCtx: ConditionContext,
+  opts?: { freeMzone?: boolean; freeMzoneReason?: "COST" | "EFFECT" | "RELEASE"; extraCheck?: string },
+): { fn: string; args: string[] } {
+  const aux = (name: string) => script.dialect.auxHelper(name) ?? unwritten(`filter: subgroup helper ${name} unsupported`);
+  const sgCtx: SubgroupContext = {
+    filterContext: filterCtx,
+    conditionContext: condCtx,
+    tp: condCtx.tp,
+    ...(opts?.freeMzone ? { freeMzone: true, freeMzoneReason: opts.freeMzoneReason } : {}),
+  };
+  const amongClauses: Array<{ min: number; card: CardFilter }> = [];
+  const extraParts: string[] = opts?.extraCheck ? [opts.extraCheck] : [];
+
+  const isCountRef = (v: Value) =>
+    typeof v === "object" &&
+    "countOf" in v &&
+    "cards" in v.countOf &&
+    "ref" in v.countOf.cards &&
+    v.countOf.cards.ref === refName;
+
+  const diffSide = (v: Value) =>
+    typeof v === "object" &&
+    "countOf" in v &&
+    "different" in v.countOf &&
+    "ref" in v.countOf.different.cards &&
+    v.countOf.different.cards.ref === refName
+      ? v.countOf.different
+      : undefined;
+
+  const amongPick = (c: Condition) =>
+    "atLeast" in c && "among" in c.of && "ref" in c.of.among.cards && c.of.among.cards.ref === refName
+      ? { min: c.atLeast, card: c.of.among.card }
+      : undefined;
+
+  const pickValueExpr = (v: Value): string | undefined => {
+    if (typeof v === "number") return String(v);
+    if (isCountRef(v)) return "#sg";
+    if (typeof v === "object" && "countOf" in v) {
+      if ("among" in v.countOf && "ref" in v.countOf.among.cards && v.countOf.among.cards.ref === refName) {
+        const { fn, args } = filterWithArgs(script, v.countOf.among.card, filterCtx, "subfilter");
+        const f = fn === "nil" ? "aux.TRUE" : fn;
+        return `sg:FilterCount(${f},nil${args.length ? `,${args.join(",")}` : ""})`;
+      }
+      const diff = diffSide(v);
+      if (diff) {
+        const prop = PROPERTY_GETTERS[diff.by] ?? unwritten(`filter: subgroup distinctBy ${diff.by}`);
+        return `sg:GetClassCount(Card.${prop.method})`;
+      }
+    }
+    if (
+      typeof v === "object" &&
+      "sum" in v &&
+      !v.sum.card &&
+      "ref" in v.sum.cards &&
+      v.sum.cards.ref === refName
+    ) {
+      const getter = SUBGROUP_SUM_GETTERS[v.sum.number] ?? unwritten(`filter: subgroup sum of ${v.sum.number}`);
+      return `sg:GetSum(Card.${getter})`;
+    }
+    if (!JSON.stringify(v).includes(JSON.stringify(refName))) {
+      return valueExpr(v, condCtx);
+    }
+    return undefined;
+  };
+
+  const compilePickCompare = (cmp: { value: Value; is: Comparison; to: Value }): string | undefined => {
+    const diffVal = diffSide(cmp.value);
+    const diffTo = diffSide(cmp.to);
+    if (cmp.is === "EQUAL" && diffVal && isCountRef(cmp.to)) {
+      const std = DISTINCT_HELPERS[diffVal.by];
+      if (std) return `${aux(std)}(sg)`;
+      const prop = PROPERTY_GETTERS[diffVal.by] ?? unwritten(`filter: subgroup distinctBy ${diffVal.by}`);
+      return `sg:GetClassCount(Card.${prop.method})==#sg`;
+    }
+    if (cmp.is === "EQUAL" && diffTo && isCountRef(cmp.value)) {
+      const std = DISTINCT_HELPERS[diffTo.by];
+      if (std) return `${aux(std)}(sg)`;
+      const prop = PROPERTY_GETTERS[diffTo.by] ?? unwritten(`filter: subgroup distinctBy ${diffTo.by}`);
+      return `sg:GetClassCount(Card.${prop.method})==#sg`;
+    }
+    if (cmp.is === "EQUAL" && diffVal && cmp.to === 1) {
+      const prop = PROPERTY_GETTERS[diffVal.by] ?? unwritten(`filter: subgroup sameBy ${diffVal.by}`);
+      return prop.bitmask ? `${aux("aux.SameValueCheck")}(sg,Card.${prop.method})` : `sg:GetClassCount(Card.${prop.method})==1`;
+    }
+    if (cmp.is === "EQUAL" && diffTo && cmp.value === 1) {
+      const prop = PROPERTY_GETTERS[diffTo.by] ?? unwritten(`filter: subgroup sameBy ${diffTo.by}`);
+      return prop.bitmask ? `${aux("aux.SameValueCheck")}(sg,Card.${prop.method})` : `sg:GetClassCount(Card.${prop.method})==1`;
+    }
+    const left = pickValueExpr(cmp.value);
+    const right = pickValueExpr(cmp.to);
+    if (left !== undefined && right !== undefined) {
+      const op = PICK_CMP_OPS[cmp.is];
+      return `${atomic(left)}${op}${atomic(right)}`;
+    }
+    return undefined;
+  };
+
+  const compilePickCond = (cond: Condition): string => {
+    if ("compare" in cond) {
+      const expr = compilePickCompare(cond.compare);
+      if (expr !== undefined) return expr;
+      unwritten(`moves: pickRequires compare ${JSON.stringify(cond.compare)}`);
+    }
+    if ("contains" in cond && "ref" in cond.contains.group && cond.contains.group.ref === refName) {
+      const cardExpr = cardRefExpr(cond.contains.card, condCtx, false);
+      return `sg:IsContains(${cardExpr})`;
+    }
+    const among = amongPick(cond);
+    if (among) {
+      const { fn, args } = filterWithArgs(script, among.card, filterCtx, "subfilter");
+      const f = fn === "nil" ? "aux.TRUE" : fn;
+      return `sg:IsExists(${f},${among.min},nil${args.length ? `,${args.join(",")}` : ""})`;
+    }
+    if ("oneOfEach" in cond && "ref" in cond.oneOfEach.in && cond.oneOfEach.in.ref === refName) {
+      const attributes = cond.oneOfEach.attributes ?? [];
+      if (!attributes.length) unwritten("moves: pickRequires oneOfEach without attributes");
+      const attrList = attributes.map((a) => constant("ATTRIBUTE_", a)).join(",");
+      return `sg:CheckSubGroupEach(aux.CreateChecks(Card.IsAttribute,{${attrList}}))`;
+    }
+    if ("any" in cond && cond.any) {
+      return or(cond.any.map((c) => atomic(compilePickCond(c))));
+    }
+    if ("all" in cond && cond.all) {
+      return and(cond.all.map((c) => atomic(compilePickCond(c))));
+    }
+    if ("not" in cond) {
+      return `not ${atomic(compilePickCond(cond.not))}`;
+    }
+    return unwritten(`moves: pickRequires with ${Object.keys(cond)[0]}`);
+  };
+
+  for (const cond of pickRequires) {
+    if ("compare" in cond) {
+      const cmp = cond.compare;
+      const diffVal = diffSide(cmp.value);
+      const diffTo = diffSide(cmp.to);
+      if (cmp.is === "EQUAL" && diffVal && isCountRef(cmp.to)) {
+        sgCtx.distinctBy = diffVal.by;
+        continue;
+      }
+      if (cmp.is === "EQUAL" && diffTo && isCountRef(cmp.value)) {
+        sgCtx.distinctBy = diffTo.by;
+        continue;
+      }
+      if (cmp.is === "EQUAL" && diffVal && cmp.to === 1) {
+        sgCtx.sameBy = diffVal.by;
+        continue;
+      }
+      if (cmp.is === "EQUAL" && diffTo && cmp.value === 1) {
+        sgCtx.sameBy = diffTo.by;
+        continue;
+      }
+      if (
+        (cmp.is === "EQUAL" || cmp.is === "AT_LEAST" || cmp.is === "AT_MOST") &&
+        typeof cmp.value === "object" &&
+        "sum" in cmp.value &&
+        !cmp.value.sum.card &&
+        "ref" in cmp.value.sum.cards &&
+        cmp.value.sum.cards.ref === refName
+      ) {
+        sgCtx.sum = { number: cmp.value.sum.number, value: cmp.to, cmp: cmp.is };
+        continue;
+      }
+      const expr = compilePickCompare(cmp);
+      if (expr !== undefined) {
+        extraParts.push(expr);
+        continue;
+      }
+      unwritten(`moves: pickRequires compare ${JSON.stringify(cmp)}`);
+    }
+
+    const among = amongPick(cond);
+    if (among) {
+      amongClauses.push(among);
+      continue;
+    }
+
+    // "1 LIGHT and 1 DARK monster": one card of each, a pair (aux.gfcheck, as MyCard's Lightpulsar Dragon checks it);
+    // for 3+ attributes (e.g. Vanquish Soul Caesar Valius), use Group.CheckSubGroupEach + aux.CreateChecks.
+    if ("oneOfEach" in cond && "ref" in cond.oneOfEach.in && cond.oneOfEach.in.ref === refName) {
+      const attributes = cond.oneOfEach.attributes ?? [];
+      if (attributes.length === 2 && bounds.min === 2 && bounds.max === 2) {
+        amongClauses.push(...attributes.map((attribute) => ({ min: 1, card: { attributes: [attribute] } })));
+        continue;
+      }
+      if (attributes.length >= 1 && (bounds.min === undefined || bounds.min >= attributes.length)) {
+        const attrList = attributes.map((a) => constant("ATTRIBUTE_", a)).join(",");
+        extraParts.push(`sg:CheckSubGroupEach(aux.CreateChecks(Card.IsAttribute,{${attrList}}))`);
+        continue;
+      }
+      unwritten("moves: pickRequires oneOfEach of other than 2 cards");
+    }
+
+    // Fewer than that many of them match: Evil★Twin's Trouble Sunny's "1 'Ki-sikil' monster and/or 1 'Lil-la' monster"
+    const notAmong = "not" in cond ? amongPick(cond.not) : undefined;
+    if (notAmong) {
+      const { fn, args } = filterWithArgs(script, notAmong.card, filterCtx, "subfilter");
+      extraParts.push(`not sg:IsExists(${fn === "nil" ? "aux.TRUE" : fn},${notAmong.min},nil${args.length ? `,${args.join(",")}` : ""})`);
+      continue;
+    }
+
+    extraParts.push(compilePickCond(cond));
+  }
+
+  if (amongClauses.length === 1) {
+    sgCtx.filter = amongClauses[0].card;
+    sgCtx.filterMin = amongClauses[0].min;
+  } else if (
+    amongClauses.length === 2 &&
+    amongClauses[0].min === 1 &&
+    amongClauses[1].min === 1 &&
+    bounds.min === 2 &&
+    bounds.max === 2
+  ) {
+    sgCtx.pair = [amongClauses[0].card, amongClauses[1].card];
+  } else if (amongClauses.length >= 2) {
+    const filters = amongClauses.map((c) => c.card);
+    const totalMin = amongClauses.reduce((s, c) => s + c.min, 0);
+    if (!areSubgroupFiltersDisjoint(filters) || (bounds.max !== undefined && totalMin > bounds.max)) {
+      unwritten("moves: overlapping multi-clause pickRequires");
+    }
+    for (const clause of amongClauses) {
+      const { fn, args } = filterWithArgs(script, clause.card, filterCtx, "subfilter");
+      const f = fn === "nil" ? "aux.TRUE" : fn;
+      extraParts.push(`sg:IsExists(${f},${clause.min},nil${args.length ? `,${args.join(",")}` : ""})`);
+    }
+  }
+
+  if (extraParts.length) sgCtx.extraCheck = and(extraParts);
+  return subgroupCheck(script, sgCtx);
 }
 
 /** Whether a filter checks nothing: any card. */
