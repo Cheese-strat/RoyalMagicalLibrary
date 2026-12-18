@@ -3,30 +3,28 @@
  "name": "Altergeist Primebanshee",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "LINK"
+  "frame": "LINK",
+  "attribute": "DARK",
+  "race": "SPELLCASTER",
+  "link": 3,
+  "atk": 2100,
+  "linkMarkers": [
+   "BOTTOM",
+   "BOTTOM_RIGHT",
+   "RIGHT"
   ],
-  "monster": {
-   "frame": "LINK",
-   "attribute": "DARK",
-   "race": "SPELLCASTER",
-   "link": 3,
-   "atk": 2100,
-   "linkMarkers": [
-    "BOTTOM",
-    "BOTTOM_RIGHT",
-    "RIGHT"
-   ]
-  },
   "archetypes": [
    259
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    259
+   ]
+  }
  },
  "summons": [
   {
@@ -52,24 +50,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1166
-  },
-  {
-   "index": 2,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -83,28 +63,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "description": 1496052704,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TRIBUTE",
@@ -117,16 +83,34 @@
       "max": 1
      },
      "card": {
+      "states": [
+       "NOT_SELF"
+      ],
       "archetypes": [
        259
       ],
-      "states": [
-       "LEAVES_FREE_MZONE",
-       "NOT_SELF"
+      "anyOf": [
+       {
+        "places": [
+         "MZONE"
+        ],
+        "controller": "OWN"
+       },
+       {
+        "states": [
+         "FACEUP"
+        ]
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "MZONE"
       ]
      },
      "reasons": [
-      "COST"
+      "COST",
+      "RELEASE"
      ]
     }
    ],
@@ -135,27 +119,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN2"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -167,24 +130,24 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "archetypes": [
+         259
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
        "from": {
         "own": [
          "DECK"
         ]
        },
-       "card": {
-        "archetypes": [
-         259
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ]
-       },
-       "position": [
-        "FACEUP"
-       ],
        "zones": [
-        "zone"
+        "LINKED_BY_THIS"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -192,68 +155,14 @@
    ],
    "requires": [
     {
-     "any": [
-      {
-       "phase": [
-        "MAIN1"
-       ]
-      },
-      {
-       "phase": [
-        "MAIN2"
-       ]
-      }
+     "phase": [
+      "MAIN1",
+      "MAIN2"
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         259
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "among": {
-       "cards": {
-        "who": "TRIBUTABLE"
-       },
-       "card": {
-        "archetypes": [
-         259
-        ],
-        "states": [
-         "LEAVES_FREE_MZONE",
-         "NOT_SELF"
-        ]
-       }
-      }
-     }
     }
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -265,47 +174,24 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1496052705,
-   "categories": [
-    "TOHAND"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "necroValley": "DOESNT_APPLY"
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -317,17 +203,14 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
        "card": {
         "archetypes": [
          259
-        ],
-        "able": [
-         "HAND"
+        ]
+       },
+       "from": {
+        "own": [
+         "GRAVE"
         ]
        },
        "reasons": [
@@ -350,35 +233,33 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         259
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "9084b0ea031e805d31eee626381d4945a27975399ab591b97cc71ee654342ff2"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/cost/0/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind",
+    "own-monsters-are-revealed-as-they-are-used"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

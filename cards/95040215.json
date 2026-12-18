@@ -3,26 +3,24 @@
  "name": "Blackwing - Nothung the Starlight",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "SYNCHRO"
-  ],
-  "monster": {
-   "frame": "SYNCHRO",
-   "attribute": "DARK",
-   "race": "WINDBEAST",
-   "level": 6,
-   "atk": 2400,
-   "def": 1600
-  },
+  "frame": "SYNCHRO",
+  "attribute": "DARK",
+  "race": "WINDBEAST",
+  "level": 6,
+  "atk": 2400,
+  "def": 1600,
   "archetypes": [
    51
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    51
+   ]
+  }
  },
  "summons": [
   {
@@ -52,24 +50,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1164
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -81,24 +61,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "flags": [
-    "PLAYER_TARGET"
-   ],
-   "offered": {},
-   "categories": [
-    "DAMAGE"
-   ],
-   "declares": [
-    {
-     "category": "DAMAGE",
-     "amount": 800,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -120,19 +90,6 @@
      "link": "THEN",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "DAMAGE"
-       }
-      },
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -144,65 +101,35 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "opponent": [
-         "MZONE"
-        ]
-       },
        "card": {
         "states": [
          "FACEUP"
         ]
        },
+       "from": {
+        "opponent": [
+         "MZONE"
+        ]
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
           "to": "THIS_CARD",
           "value": -800
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
+         },
          {
           "effect": "UPDATE_DEFENSE",
           "to": "THIS_CARD",
@@ -210,16 +137,18 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
+   ],
+   "flags": [
+    "PLAYER_TARGET"
    ]
   },
   {
-   "index": 3,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -228,18 +157,15 @@
     "MZONE"
    ],
    "targets": false,
-   "offered": {},
-   "description": 1520643440,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "EXTRA_SUMMON_COUNT",
      "to": {
-      "places": {
-       "own": [
-        "HAND",
-        "MZONE"
-       ]
-      }
+      "players": "OWN"
      },
      "cards": {
       "archetypes": [
@@ -247,11 +173,37 @@
       ]
      }
     }
+   ],
+   "requires": [
+    {
+     "turn": "OWN"
+    },
+    {
+     "phase": [
+      "MAIN1",
+      "MAIN2"
+     ]
+    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "05ccee9b7c9a3ed092c1794e96021cd8374819227957c9a940ac3921466a7e8a"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  }
+ ]
 }

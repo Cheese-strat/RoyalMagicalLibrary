@@ -3,19 +3,12 @@
  "name": "Storagepod",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "FUSION"
-  ],
-  "monster": {
-   "frame": "FUSION",
-   "attribute": "DARK",
-   "race": "MACHINE",
-   "level": 6,
-   "atk": 2500,
-   "def": 2500
-  }
+  "frame": "FUSION",
+  "attribute": "DARK",
+  "race": "MACHINE",
+  "level": 6,
+  "atk": 2500,
+  "def": 2500
  },
  "rules": {
   "mustBeProperlySummoned": true,
@@ -61,26 +54,12 @@
      }
     }
    ],
-   "substitutes": false,
-   "withoutMaterials": true
+   "withoutMaterials": true,
+   "substitutes": true
   }
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {}
-  },
-  {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -89,10 +68,10 @@
     "MZONE"
    ],
    "targets": false,
-   "flags": [
-    "SINGLE_RANGE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "INDESTRUCTABLE_BATTLE",
@@ -126,7 +105,6 @@
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -141,37 +119,18 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
     "DELAY"
    ],
-   "offered": {},
-   "description": 387724784,
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 2,
-      "max": 2
-     },
-     "cards": {
-      "ref": "TARGET",
-      "plus": [
-       {
-        "ref": "TARGET"
-       }
-      ]
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -185,17 +144,70 @@
        },
        "pick": "TARGETED",
        "count": {
-        "min": 1,
-        "max": 1
+        "min": 2,
+        "max": 2
+       },
+       "card": {
+        "anyOf": [
+         {
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OWN"
+         },
+         {
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OPPONENT"
+         }
+        ]
        },
        "from": {
+        "own": [
+         "ONFIELD"
+        ],
         "opponent": [
          "ONFIELD"
         ]
        },
-       "card": {},
+       "pickRequires": [
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OWN"
+           }
+          }
+         }
+        },
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OPPONENT"
+           }
+          }
+         }
+        }
+       ],
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -211,44 +223,41 @@
        ]
       }
      }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
-       "card": {},
-       "targetable": true
-      }
-     }
     },
     {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {},
-       "targetable": true
-      }
+     "not": {
+      "phase": [
+       "DAMAGE",
+       "DAMAGE_CAL"
+      ]
      }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "e72ce43161f3e61542a354be40f941cd69ad96a09d9f7c8f3beba02a0afa9852"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0/withoutMaterials",
+   "rulings": [
+    "a-fusion-summon-can-use-no-materials"
+   ]
+  },
+  {
+   "path": "summons/0/substitutes",
+   "rulings": [
+    "named-fusion-materials-allow-substitutes"
+   ]
+  }
+ ]
 }

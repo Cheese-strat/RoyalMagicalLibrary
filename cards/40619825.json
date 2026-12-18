@@ -3,11 +3,7 @@
  "name": "Axe of Despair",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "EQUIP"
-  ],
-  "spellTrap": "EQUIP",
+  "subType": "EQUIP",
   "archetypes": [
    69
   ]
@@ -18,7 +14,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -30,52 +25,15 @@
     "CARD_TARGET",
     "CONTINUOUS_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "EQUIP"
-   ],
-   "declares": [
-    {
-     "category": "EQUIP",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "EQUIP",
@@ -85,7 +43,10 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -116,32 +77,22 @@
    ]
   },
   {
-   "index": 2,
-   "kind": "CONTINUOUS",
+   "kind": "CONDITION",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "targets": false,
-   "offered": {},
-   "applies": [
-    {
-     "effect": "UPDATE_ATTACK",
-     "to": "EQUIPPED_MONSTER",
-     "value": 1000
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
+   "from": [
+    "SZONE"
+   ],
    "targets": false,
    "flags": [
-    "CANNOT_DISABLE"
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
    ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "EQUIP_LIMIT",
@@ -151,7 +102,24 @@
    ]
   },
   {
-   "index": 4,
+   "kind": "CONTINUOUS",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "UPDATE_ATTACK",
+     "to": "EQUIPPED_MONSTER",
+     "value": 1000
+    }
+   ]
+  },
+  {
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -160,24 +128,10 @@
    "event": "TO_GRAVE",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "description": 649917200,
-   "categories": [
-    "TODECK"
-   ],
-   "declares": [
-    {
-     "category": "TODECK",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TRIBUTE",
@@ -190,8 +144,14 @@
       "max": 1
      },
      "card": {},
+     "from": {
+      "own": [
+       "MZONE"
+      ]
+     },
      "reasons": [
-      "COST"
+      "COST",
+      "RELEASE"
      ]
     }
    ],
@@ -200,13 +160,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_DECK",
@@ -214,11 +167,11 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
-       "reasons": [
-        "EFFECT"
-       ],
        "deckPlace": [
         "DECKTOP"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -238,37 +191,33 @@
      }
     }
    ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "DECK"
-       ]
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "among": {
-       "cards": {
-        "who": "TRIBUTABLE"
-       },
-       "card": {}
-      }
-     }
-    }
+   "flags": [
+    "DAMAGE_STEP"
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "d3a8395511b75c1d770b64eefceee257c3047be2856727ff0357e635d5e8f5e9"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  },
+  {
+   "path": "effects/1",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  },
+  {
+   "path": "effects/3/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

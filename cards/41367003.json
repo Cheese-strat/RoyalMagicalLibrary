@@ -3,11 +3,7 @@
  "name": "Draw Muscle",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "QUICKPLAY"
-  ],
-  "spellTrap": "QUICKPLAY"
+  "subType": "QUICKPLAY"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -26,24 +21,18 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": true
+    "oath": true,
+    "counter": 0
    },
    "targets": true,
    "flags": [
-    "CARD_TARGET"
+    "CARD_TARGET",
+    "PLAYER_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "DRAW"
-   ],
-   "declares": [
-    {
-     "category": "DRAW",
-     "amount": 1,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -62,22 +51,9 @@
     },
     {
      "part": 2,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
+     "link": "AND",
+     "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "DRAW"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -89,29 +65,39 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
        "card": {
         "positions": [
-         "FACEUP_DEFENSE"
+         "FACEUP_DEFENSE",
+         "FACEDOWN_DEFENSE"
         ],
         "numbers": {
          "DEFENSE": {
           "max": 1000
          }
-        }
+        },
+        "states": [
+         "FACEUP"
+        ]
        },
+       "from": {
+        "own": [
+         "MZONE"
+        ]
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "INDESTRUCTABLE_BATTLE",
@@ -120,50 +106,31 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "canDraw": {
-      "player": "OWN",
-      "count": 1
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "positions": [
-         "FACEUP_DEFENSE"
-        ],
-        "numbers": {
-         "DEFENSE": {
-          "max": 1000
-         }
-        }
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "e0eed9bc5fa560a9ea3d843b4d74e272dc105e3b2baff0177d3eeb0e8884af76"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/1/moves/0/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  }
+ ]
 }

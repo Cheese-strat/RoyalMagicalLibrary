@@ -3,26 +3,24 @@
  "name": "Hugin the Runick Wings",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "FUSION"
-  ],
-  "monster": {
-   "frame": "FUSION",
-   "attribute": "LIGHT",
-   "race": "FAIRY",
-   "level": 2,
-   "atk": 0,
-   "def": 0
-  },
+  "frame": "FUSION",
+  "attribute": "LIGHT",
+  "race": "FAIRY",
+  "level": 2,
+  "atk": 0,
+  "def": 0,
   "archetypes": [
    383
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    383
+   ]
+  }
  },
  "summons": [
   {
@@ -38,32 +36,17 @@
      },
      "role": "ANY",
      "card": {
-      "fusionArchetypes": [
+      "archetypes": [
        383
       ]
      }
     }
    ],
-   "substitutes": false,
    "withoutMaterials": true
   }
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {}
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -73,27 +56,13 @@
    "eventOf": "SELF",
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 895845073,
-   "categories": [
-    "TOHAND",
-    "SEARCH"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "DISCARD",
@@ -105,14 +74,10 @@
       "min": 1,
       "max": 1
      },
+     "card": {},
      "from": {
       "own": [
        "HAND"
-      ]
-     },
-     "card": {
-      "able": [
-       "DISCARD"
       ]
      },
      "reasons": [
@@ -126,16 +91,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN2"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -147,53 +102,25 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
-        "types": [
-         "FIELD"
-        ],
         "archetypes": [
          383
         ],
-        "able": [
-         "HAND"
+        "types": [
+         "FIELD"
+        ],
+        "allTypes": [
+         "SPELL"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
         ]
        },
        "reasons": [
         "EFFECT"
        ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "FIELD"
-        ],
-        "archetypes": [
-         383
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "player": "OPPONENT"
       }
      ]
     }
@@ -211,74 +138,43 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "FIELD"
-        ],
-        "archetypes": [
-         383
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "able": [
-         "DISCARD"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
    ]
   },
   {
-   "index": 3,
    "kind": "AUTO",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "event": "50",
+   "event": "DESTROY_REPLACE",
    "eventOf": "ANY",
+   "replaces": {
+    "card": {
+     "states": [
+      "NOT_SELF"
+     ],
+     "places": [
+      "ONFIELD"
+     ],
+     "controller": "OWN",
+     "reasons": [
+      "EFFECT"
+     ]
+    },
+    "count": "ALL"
+   },
    "from": [
     "MZONE"
    ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
-     "optional": false,
+     "optional": true,
      "moves": [
       {
        "move": "BANISH",
@@ -289,67 +185,13 @@
        "reasons": [
         "EFFECT",
         "REPLACE"
-       ],
-       "position": [
-        "FACEUP"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "eventCards": {
-      "count": 1,
-      "card": {
-       "places": [
-        "ONFIELD"
-       ],
-       "reasons": [
-        "EFFECT"
-       ],
-       "none": [
-        {
-         "reasons": [
-          "REPLACE"
-         ]
-        }
-       ],
-       "controller": "OWN"
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "REMOVE"
-       ]
-      }
-     }
-    },
-    {
-     "not": {
-      "is": {
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "filter": {
-        "statuses": [
-         "DESTROY_CONFIRMED",
-         "BATTLE_DESTROYED"
-        ]
-       }
-      }
-     }
-    }
    ]
   },
   {
-   "index": 4,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -358,38 +200,15 @@
    "event": "DESTROYED",
    "eventOf": "SELF",
    "targets": false,
-   "flags": [
-    "DELAY"
-   ],
-   "offered": {},
-   "categories": [
-    "TOEXTRA"
-   ],
-   "declares": [
-    {
-     "category": "TOEXTRA",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_DECK",
@@ -399,9 +218,6 @@
        "pick": "THIS_CARD",
        "reasons": [
         "EFFECT"
-       ],
-       "deckPlace": [
-        "DECKSHUFFLE"
        ]
       }
      ]
@@ -414,21 +230,12 @@
        "who": "THIS_CARD"
       },
       "filter": {
-       "reasons": [
-        "EFFECT",
-        "BATTLE"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
        "wasIn": [
         "ONFIELD"
+       ],
+       "reasons": [
+        "BATTLE",
+        "EFFECT"
        ]
       }
      }
@@ -437,7 +244,28 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "827dcd70a9d5fefca6e8aeec6235957ba15c4eb03644e985be0a10520059f8a2"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0/withoutMaterials",
+   "rulings": [
+    "a-fusion-summon-can-use-no-materials"
+   ]
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

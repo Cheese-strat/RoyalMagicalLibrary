@@ -3,19 +3,12 @@
  "name": "Photon Papilloperative",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "XYZ"
-  ],
-  "monster": {
-   "frame": "XYZ",
-   "attribute": "LIGHT",
-   "race": "WARRIOR",
-   "rank": 4,
-   "atk": 2100,
-   "def": 1800
-  },
+  "frame": "XYZ",
+  "attribute": "LIGHT",
+  "race": "WARRIOR",
+  "rank": 4,
+  "atk": 2100,
+  "def": 1800,
   "archetypes": [
    85
   ]
@@ -52,24 +45,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1165
-  },
-  {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -89,32 +64,35 @@
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 450402784,
-   "categories": [
-    "POSITION",
-    "ATKCHANGE"
-   ],
-   "declares": [
-    {
-     "category": "POSITION",
-     "count": "ALL",
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "DETACH",
      "cards": {
-      "who": "THIS_CARD"
+      "ref": "CHOSEN1"
      },
-     "pick": "THIS_CARD",
+     "pick": "CHOSEN",
      "count": {
       "min": 1,
       "max": 1
+     },
+     "card": {
+      "among": [
+       {
+        "who": "MATERIALS_OF",
+        "of": {
+         "who": "THIS_CARD"
+        }
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "OVERLAY"
+      ]
      },
      "reasons": [
       "COST"
@@ -126,25 +104,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "positions": [
-          "DEFENSE"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "CHANGE_POSITION",
@@ -156,6 +115,12 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "positions": [
+         "FACEUP_DEFENSE",
+         "FACEDOWN_DEFENSE"
+        ]
+       },
        "from": {
         "own": [
          "MZONE"
@@ -164,43 +129,39 @@
          "MZONE"
         ]
        },
-       "card": {
-        "positions": [
-         "DEFENSE"
-        ]
-       }
-      },
+       "position": [
+        "FACEUP_ATTACK"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
       {
        "move": "GIVE_EFFECT",
        "cards": {
         "ref": "TARGET"
        },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "positions": [
-         "DEFENSE"
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -209,72 +170,26 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ],
-       "requires": [
-        {
-         "is": {
-          "cards": {
-           "ref": "TARGET"
-          },
-          "filter": {
-           "positions": [
-            "FACEUP_ATTACK"
-           ]
-          }
-         }
-        }
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "positions": [
-         "DEFENSE"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "detachable": {
-        "count": 1,
-        "reasons": [
-         "COST"
-        ]
-       }
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "879c4e8493f02895738975d0f15751aedf9137f4a321a0739ef26bd13982095a"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
 }

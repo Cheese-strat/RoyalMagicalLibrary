@@ -3,18 +3,12 @@
  "name": "Speedroid Rubberband Plane",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "WIND",
-   "race": "MACHINE",
-   "level": 5,
-   "atk": 1800,
-   "def": 0
-  },
+  "frame": "EFFECT",
+  "attribute": "WIND",
+  "race": "MACHINE",
+  "level": 5,
+  "atk": 1800,
+  "def": 0,
   "archetypes": [
    8214
   ]
@@ -43,7 +37,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -58,43 +51,22 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
     "DELAY"
    ],
-   "offered": {},
-   "description": 132550240,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -102,8 +74,8 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -117,17 +89,19 @@
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
@@ -146,8 +120,8 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -161,36 +135,18 @@
        "controller": "OWN"
       }
      }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
     },
     {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON"
-       ]
-      }
+     "not": {
+      "phase": [
+       "DAMAGE",
+       "DAMAGE_CAL"
+      ]
      }
     }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -201,50 +157,18 @@
    "targets": true,
    "flags": [
     "CARD_TARGET",
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 132550241,
-   "categories": [
-    "ATKCHANGE"
-   ],
-   "declares": [
-    {
-     "category": "ATKCHANGE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -256,6 +180,11 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "own": [
          "MZONE"
@@ -264,19 +193,20 @@
          "MZONE"
         ]
        },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -285,41 +215,15 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -330,50 +234,18 @@
    "targets": true,
    "flags": [
     "CARD_TARGET",
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 132550241,
-   "categories": [
-    "ATKCHANGE"
-   ],
-   "declares": [
-    {
-     "category": "ATKCHANGE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -385,6 +257,11 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "own": [
          "MZONE"
@@ -393,19 +270,20 @@
          "MZONE"
         ]
        },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -414,42 +292,37 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "c4f1833e631123a76d8cac8dd6e45e05fe272b0ef8c6707b355ba16f37719c0c"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/2/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

@@ -3,10 +3,7 @@
  "name": "Ice Barrier",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP"
-  ],
-  "spellTrap": "NORMAL",
+  "subType": "NORMAL",
   "archetypes": [
    47
   ]
@@ -17,7 +14,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -25,63 +21,34 @@
    "speed": 2,
    "event": "ATTACK_ANNOUNCE",
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "who": "OPPONENT_BATTLING_MONSTER"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "OPPONENT_BATTLING_MONSTER"
-        },
-        "filter": {
-         "states": [
-          "IN_BATTLE"
-         ]
-        }
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "OPPONENT_BATTLING_MONSTER"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
-      {
-       "move": "NEGATE_ON_CHAIN",
-       "cards": {
-        "who": "OPPONENT_BATTLING_MONSTER"
-       }
-      },
       {
        "move": "GIVE_EFFECT",
        "cards": {
         "who": "OPPONENT_BATTLING_MONSTER"
        },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "SET_ATTACK_FINAL",
@@ -90,23 +57,69 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       },
       {
        "move": "GIVE_EFFECT",
        "cards": {
-        "who": "OPPONENT_BATTLING_MONSTER"
+        "who": "ATTACKER"
        },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "DISABLE",
+          "to": "THIS_CARD"
+         },
+         {
+          "effect": "DISABLE_EFFECT",
+          "to": "THIS_CARD"
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "who": "ATTACKER"
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_CHANGE_POSITION",
@@ -114,95 +127,41 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "OPPONENT_BATTLING_MONSTER"
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "DISABLE",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "OPPONENT_BATTLING_MONSTER"
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "DISABLE_EFFECT",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
    ],
-   "legal": [
+   "requires": [
     {
-     "exists": {
-      "who": "OPPONENT_BATTLING_MONSTER"
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "OPPONENT_BATTLING_MONSTER"
+     "any": [
+      {
+       "is": {
+        "cards": {
+         "who": "ATTACKER"
+        },
+        "filter": {
+         "controller": "OPPONENT"
+        }
+       }
       },
-      "filter": {
-       "states": [
-        "IN_BATTLE"
-       ]
+      {
+       "is": {
+        "cards": {
+         "who": "ATTACK_TARGET"
+        },
+        "filter": {
+         "controller": "OPPONENT"
+        }
+       }
       }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "OPPONENT_BATTLING_MONSTER"
-      },
-      "filter": {
-       "states": [
-        "FACEUP"
-       ]
-      }
-     }
+     ]
     }
    ]
   },
   {
-   "index": 2,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -216,34 +175,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "offered": {
-    "opponent": [
-     "END_PHASE"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "description": 548698672,
-   "categories": [
-    "TOHAND",
-    "TOGRAVE",
-    "GRAVE_ACTION"
-   ],
-   "declares": [
-    {
-     "category": "TOGRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
    "cost": [
     {
      "move": "BANISH",
@@ -253,9 +192,6 @@
      "pick": "THIS_CARD",
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
@@ -264,16 +200,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_GRAVE",
@@ -285,26 +211,23 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "attributes": [
-         "WATER"
-        ],
-        "able": [
-         "GRAVE"
-        ],
         "numbers": {
          "LEVEL": {
           "min": 5
          }
-        }
+        },
+        "attributes": [
+         "WATER"
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
+        ]
        },
        "reasons": [
         "EFFECT"
@@ -317,70 +240,28 @@
      "link": "THEN",
      "level": "SUBSEQUENT",
      "optional": true,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "TO_GRAVE"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "CHOSEN1"
-        },
-        "filter": {
-         "places": [
-          "GRAVE"
-         ]
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL2"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
        "cards": {
-        "ref": "CHOSEN3"
+        "ref": "CHOSEN2"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
        "card": {
-        "types": [
-         "MONSTER"
-        ],
         "attributes": [
          "WATER"
         ],
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "NOT_NECRO_VALLEY"
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "GRAVE"
         ]
        },
        "reasons": [
@@ -398,17 +279,19 @@
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "OWN_NEXT_TURN_END"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
@@ -427,64 +310,17 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE",
-        "RESET_SELF_TURN"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "attributes": [
-         "WATER"
-        ],
-        "able": [
-         "GRAVE"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "min": 5
-         }
-        }
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "REMOVE_AS_COST"
-       ]
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "437a2e94b0f63fd82d5197b9f12b1f09fba16f1621ca42f56d198daaa8b9fa8e"
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
  }
 }

@@ -3,20 +3,14 @@
  "name": "Ebon Magician Curran",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "DARK",
-   "race": "SPELLCASTER",
-   "level": 2,
-   "atk": 1200,
-   "def": 0
-  },
+  "frame": "EFFECT",
+  "attribute": "DARK",
+  "race": "SPELLCASTER",
+  "level": 2,
+  "atk": 1200,
+  "def": 0,
   "archetypes": [
-   110
+   152
   ]
  },
  "rules": {
@@ -33,58 +27,19 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "TRIGGER",
+   "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
-   "mandatory": true,
+   "mandatory": false,
    "speed": 1,
-   "event": "PHASE_STANDBY",
-   "eventOf": "ANY",
    "from": [
     "MZONE"
    ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "COPY",
-    "counter": 0,
-    "oath": false
-   },
    "targets": false,
-   "flags": [
-    "PLAYER_TARGET"
-   ],
-   "offered": {},
-   "description": 738049216,
-   "categories": [
-    "DAMAGE"
-   ],
-   "declares": [
-    {
-     "category": "DAMAGE",
-     "amount": {
-      "multiply": [
-       {
-        "countOf": {
-         "matching": {
-          "count": 1,
-          "from": {
-           "opponent": [
-            "MZONE"
-           ]
-          },
-          "card": {},
-          "targetable": false
-         }
-        }
-       },
-       300
-      ]
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -92,43 +47,90 @@
      "optional": false,
      "moves": [
       {
-       "move": "DAMAGE",
-       "amount": {
-        "multiply": [
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "STANDBY_PHASE"
+       ],
+       "effect": {
+        "kind": "AUTO",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "event": "PHASE_STANDBY",
+        "eventOf": "ANY",
+        "limit": {
+         "count": 1,
+         "per": "TURN",
+         "shared": "COPY",
+         "counter": 0,
+         "oath": false
+        },
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "does": [
          {
-          "countOf": {
-           "matching": {
-            "count": 1,
-            "from": {
-             "opponent": [
-              "MZONE"
+          "part": 1,
+          "level": "EFFECT",
+          "optional": false,
+          "moves": [
+           {
+            "move": "DAMAGE",
+            "amount": {
+             "multiply": [
+              300,
+              {
+               "countOf": {
+                "matching": {
+                 "count": 1,
+                 "from": {
+                  "opponent": [
+                   "MZONE"
+                  ]
+                 },
+                 "card": {},
+                 "targetable": false
+                }
+               }
+              }
              ]
             },
-            "card": {},
-            "targetable": false
+            "player": "OPPONENT",
+            "reasons": [
+             "EFFECT"
+            ]
            }
-          }
-         },
-         300
+          ]
+         }
+        ],
+        "requires": [
+         {
+          "turn": "OWN"
+         }
         ]
        },
-       "player": "OPPONENT",
        "reasons": [
         "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "requires": [
-    {
-     "turn": "OWN"
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "b21f9faa5df3b2b14edb81f9eeaf193e66848b448a660012e6fd75872f7fc766"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

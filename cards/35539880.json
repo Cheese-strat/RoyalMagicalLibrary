@@ -3,11 +3,7 @@
  "name": "Birthright",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP",
-   "CONTINUOUS"
-  ],
-  "spellTrap": "CONTINUOUS"
+  "subType": "CONTINUOUS"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -27,43 +22,14 @@
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "END_PHASE"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -75,23 +41,22 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "types": [
+         "NORMAL"
+        ]
+       },
        "from": {
         "own": [
          "GRAVE"
         ]
        },
-       "card": {
-        "types": [
-         "NORMAL"
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_ATTACK"
-        ]
-       },
        "position": [
         "FACEUP_ATTACK"
        ],
-       "together": true
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -100,24 +65,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "KEEP_TARGETING",
@@ -127,97 +74,6 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
-      }
-     ]
-    },
-    {
-     "part": 3,
-     "link": "AND",
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "SUMMONS_COMPLETE"
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "NORMAL"
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_ATTACK"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "LEAVE_FIELD",
-   "eventOf": "SELF",
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "who": "CARD_IT_TARGETS"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "CARD_IT_TARGETS"
-        },
-        "filter": {
-         "places": [
-          "MZONE"
-         ]
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "DESTROY",
-       "cards": {
-        "who": "CARD_IT_TARGETS"
        },
        "reasons": [
         "EFFECT"
@@ -228,7 +84,38 @@
    ]
   },
   {
-   "index": 3,
+   "kind": "AUTO",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "event": "LEAVE_FIELD",
+   "eventOf": "SELF",
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "DESTROY",
+       "cards": {
+        "who": "CARD_IT_TARGETS"
+       },
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
    "kind": "AUTO",
    "fromProcedure": false,
    "inSummons": false,
@@ -239,7 +126,10 @@
     "SZONE"
    ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -253,18 +143,14 @@
        },
        "pick": "THIS_CARD",
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
     }
    ],
    "requires": [
-    {
-     "exists": {
-      "who": "CARD_IT_TARGETS"
-     }
-    },
     {
      "contains": {
       "group": {
@@ -279,7 +165,7 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "3c4b88ccf4d076785b613f7f6c0088e68997194f4250e1e5ecdd32bd9f7e566f"
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
  }
 }

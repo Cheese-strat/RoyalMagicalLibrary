@@ -3,25 +3,24 @@
  "name": "T.G. Booster Raptor",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "WIND",
-   "race": "DINOSAUR",
-   "level": 1,
-   "atk": 400,
-   "def": 300
-  },
+  "frame": "EFFECT",
+  "attribute": "WIND",
+  "race": "DINOSAUR",
+  "level": 1,
+  "atk": 400,
+  "def": 300,
   "archetypes": [
    39
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    39
+   ]
+  }
  },
  "summons": [
   {
@@ -30,17 +29,6 @@
     "HAND"
    ],
    "requires": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
     {
      "atLeast": 1,
      "of": {
@@ -63,7 +51,15 @@
       }
      }
     }
-   ]
+   ],
+   "kind": "UNCLASSIFIED",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": true,
+    "counter": 0
+   }
   },
   {
    "method": "NORMAL",
@@ -74,303 +70,109 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
+   "kind": "TRIGGER",
    "fromProcedure": false,
-   "inSummons": true,
+   "inSummons": false,
    "mandatory": false,
+   "speed": 1,
+   "event": "PHASE_END",
+   "eventOf": "ANY",
    "from": [
-    "HAND"
+    "GRAVE"
    ],
    "limit": {
     "count": 1,
     "per": "TURN",
-    "shared": "NAME",
+    "shared": "COPY",
     "counter": 0,
-    "oath": true
+    "oath": false
    },
    "targets": false,
-   "flags": [
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "applies": [
-    {
-     "effect": "SPSUMMON_PROC",
-     "to": "DUEL"
-    }
-   ],
-   "requires": [
-    {
-     "any": [
-      {
-       "not": {
-        "exists": {
-         "who": "THIS_CARD"
-        }
-       }
-      },
-      {
-       "all": [
-        {
-         "atLeast": 1,
-         "of": {
-          "freeZones": {
-           "own": [
-            "MZONE"
-           ]
-          },
-          "forExtraDeck": false
-         }
-        },
-        {
-         "atLeast": 1,
-         "of": {
-          "matching": {
-           "count": 1,
-           "from": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "card": {
-            "archetypes": [
-             39
-            ],
-            "states": [
-             "FACEUP"
-            ]
-           },
-           "targetable": false
-          }
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "TO_GRAVE",
-   "eventOf": "SELF",
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "wasIn": [
-          "ONFIELD"
-         ]
-        }
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "reasons": [
-          "DESTROY"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
-       "move": "GIVE_EFFECT",
+       "move": "TO_HAND",
        "cards": {
-        "who": "THIS_CARD"
+        "ref": "CHOSEN1"
        },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "TRIGGER",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "speed": 1,
-        "event": "PHASE_END",
-        "eventOf": "ANY",
-        "limit": {
-         "count": 1,
-         "per": "TURN",
-         "shared": "COPY",
-         "counter": 0,
-         "oath": false
-        },
-        "targets": false,
-        "offered": {},
-        "declares": [
-         {
-          "category": "TOHAND",
-          "count": {
-           "min": 1,
-           "max": 1
-          },
-          "places": [
-           "DECK"
-          ],
-          "possible": false
-         }
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "archetypes": [
+         39
         ],
-        "does": [
+        "types": [
+         "MONSTER"
+        ],
+        "none": [
          {
-          "part": 1,
-          "level": "EFFECT",
-          "optional": false,
-          "requires": [
-           {
-            "atLeast": 1,
-            "of": {
-             "cards": {
-              "ref": "CHOSEN1"
-             }
-            }
-           }
-          ],
-          "moves": [
-           {
-            "move": "TO_HAND",
-            "cards": {
-             "ref": "CHOSEN1"
-            },
-            "pick": "CHOSEN",
-            "count": {
-             "min": 1,
-             "max": 1
-            },
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
-            "card": {
-             "types": [
-              "MONSTER"
-             ],
-             "archetypes": [
-              39
-             ],
-             "able": [
-              "HAND"
-             ],
-             "none": [
-              {
-               "names": [
-                48633301
-               ]
-              }
-             ]
-            },
-            "reasons": [
-             "EFFECT"
-            ]
-           },
-           {
-            "move": "REVEAL",
-            "cards": {
-             "ref": "CHOSEN1"
-            },
-            "pick": "CHOSEN",
-            "count": {
-             "min": 1,
-             "max": 1
-            },
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
-            "card": {
-             "types": [
-              "MONSTER"
-             ],
-             "archetypes": [
-              39
-             ],
-             "able": [
-              "HAND"
-             ],
-             "none": [
-              {
-               "names": [
-                48633301
-               ]
-              }
-             ]
-            },
-            "player": "OPPONENT"
-           }
+          "names": [
+           48633301
           ]
-         }
-        ],
-        "legal": [
-         {
-          "atLeast": 1,
-          "of": {
-           "matching": {
-            "count": 1,
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
-            "card": {
-             "types": [
-              "MONSTER"
-             ],
-             "archetypes": [
-              39
-             ],
-             "able": [
-              "HAND"
-             ],
-             "none": [
-              {
-               "names": [
-                48633301
-               ]
-              }
-             ]
-            },
-            "targetable": false
-           }
-          }
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
+    }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "reasons": [
+        "DESTROY"
+       ],
+       "wasIn": [
+        "ONFIELD"
+       ],
+       "states": [
+        "ARRIVED_THIS_TURN"
+       ]
+      }
+     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "7efa1d91ed386f18a15b0d4dd425fc7f36ce3dc6271823b5558b294079400b3f"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "summons/1",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

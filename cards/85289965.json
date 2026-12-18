@@ -3,24 +3,17 @@
  "name": "Borrelsword Dragon",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "LINK"
+  "frame": "LINK",
+  "attribute": "DARK",
+  "race": "DRAGON",
+  "link": 4,
+  "atk": 3000,
+  "linkMarkers": [
+   "BOTTOM_LEFT",
+   "BOTTOM",
+   "LEFT",
+   "TOP"
   ],
-  "monster": {
-   "frame": "LINK",
-   "attribute": "DARK",
-   "race": "DRAGON",
-   "link": 4,
-   "atk": 3000,
-   "linkMarkers": [
-    "BOTTOM_LEFT",
-    "BOTTOM",
-    "LEFT",
-    "TOP"
-   ]
-  },
   "archetypes": [
    271
   ]
@@ -53,24 +46,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1166
-  },
-  {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -79,10 +54,10 @@
     "MZONE"
    ],
    "targets": false,
-   "flags": [
-    "SINGLE_RANGE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "INDESTRUCTABLE_BATTLE",
@@ -92,7 +67,6 @@
    ]
   },
   {
-   "index": 3,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -114,65 +88,26 @@
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "END_PHASE",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "description": 1364639440,
-   "categories": [
-    "POSITION"
-   ],
-   "declares": [
+   "onActivation": [
     {
-     "category": "POSITION",
-     "count": "ALL",
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
+     "move": "CHAIN_LIMIT",
+     "canRespond": "YOU",
+     "until": [
+      "THIS_CHAIN_LINK"
+     ],
+     "reasons": [
+      "EFFECT"
+     ]
     }
    ],
    "does": [
     {
-     "part": 0,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "CHAIN_LIMIT",
-       "until": [
-        "THIS_CHAIN_LINK"
-       ],
-       "canRespond": "YOU"
-      }
-     ]
-    },
-    {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "positions": [
-          "ATTACK"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "CHANGE_POSITION",
@@ -184,6 +119,11 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "positions": [
+         "FACEUP_ATTACK"
+        ]
+       },
        "from": {
         "own": [
          "MZONE"
@@ -192,14 +132,12 @@
          "MZONE"
         ]
        },
-       "card": {
-        "positions": [
-         "ATTACK"
-        ],
-        "able": [
-         "CHANGE_POSITION"
-        ]
-       }
+       "position": [
+        "FACEUP_DEFENSE"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -208,13 +146,6 @@
      "link": "AND",
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -222,17 +153,20 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "CANNOT_DISABLE"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "EXTRA_ATTACK",
@@ -241,44 +175,15 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "positions": [
-         "ATTACK"
-        ],
-        "able": [
-         "CHANGE_POSITION"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
    ]
   },
   {
-   "index": 4,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -294,79 +199,15 @@
     "oath": false
    },
    "targets": false,
-   "offered": {},
-   "description": 1364639441,
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "not": {
-        "any": [
-         {
-          "not": {
-           "stillOnChain": {
-            "who": "THIS_CARD"
-           }
-          }
-         },
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "states": [
-             "FACEDOWN"
-            ]
-           }
-          }
-         },
-         {
-          "is": {
-           "cards": {
-            "who": "BATTLE_TARGET"
-           },
-           "filter": {
-            "states": [
-             "FACEDOWN"
-            ]
-           }
-          }
-         },
-         {
-          "not": {
-           "stillOnChain": {
-            "who": "BATTLE_TARGET"
-           }
-          }
-         }
-        ]
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -374,17 +215,21 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "CANNOT_DISABLE"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -395,7 +240,7 @@
              {
               "number": "ATTACK",
               "of": {
-               "who": "BATTLE_TARGET"
+               "who": "ATTACK_TARGET"
               }
              },
              2
@@ -406,25 +251,37 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
-      },
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
       {
        "move": "GIVE_EFFECT",
        "cards": {
-        "who": "BATTLE_TARGET"
+        "who": "ATTACK_TARGET"
        },
-       "pick": "TARGETED",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "SET_ATTACK_FINAL",
@@ -435,7 +292,7 @@
              {
               "number": "ATTACK",
               "of": {
-               "who": "BATTLE_TARGET"
+               "who": "AFFECTED_CARD"
               }
              },
              2
@@ -446,42 +303,8 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ],
-       "requires": [
-        {
-         "is": {
-          "cards": {
-           "who": "BATTLE_TARGET"
-          },
-          "filter": {
-           "states": [
-            "FACEUP"
-           ]
-          }
-         }
-        },
-        {
-         "stillOnChain": {
-          "who": "BATTLE_TARGET"
-         }
-        },
-        {
-         "not": {
-          "is": {
-           "cards": {
-            "who": "BATTLE_TARGET"
-           },
-           "filter": {
-            "states": [
-             "IMMUNE_TO_THIS"
-            ]
-           }
-          }
-         }
-        }
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -489,14 +312,9 @@
    ],
    "requires": [
     {
-     "exists": {
-      "who": "BATTLE_TARGET"
-     }
-    },
-    {
      "is": {
       "cards": {
-       "who": "BATTLE_TARGET"
+       "who": "ATTACK_TARGET"
       },
       "filter": {
        "states": [
@@ -504,26 +322,27 @@
        ]
       }
      }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "BATTLE_TARGET"
-      },
-      "filter": {
-       "numbers": {
-        "ATTACK": {
-         "min": 1
-        }
-       }
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "c497b8861592a5078fd21a3eb93d1bdde690fb0cfc8c5788ec355c90b00dceb5"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/2/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  }
+ ]
 }

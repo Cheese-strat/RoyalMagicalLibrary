@@ -1,0 +1,314 @@
+{
+ "code": 22125101,
+ "name": "Beyond the Pendulum",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "LINK",
+  "attribute": "DARK",
+  "race": "SPELLCASTER",
+  "link": 2,
+  "atk": 1200,
+  "linkMarkers": [
+   "BOTTOM_LEFT",
+   "BOTTOM_RIGHT"
+  ],
+  "archetypes": [
+   242
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "LINK",
+   "from": [
+    "EXTRA"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "role": "ANY",
+     "card": {
+      "types": [
+       "EFFECT"
+      ],
+      "allOf": [
+       {
+        "types": [
+         "PENDULUM"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "role": "ANY",
+     "card": {
+      "types": [
+       "EFFECT"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "SPSUMMON_SUCCESS",
+   "eventOf": "SELF",
+   "targets": false,
+   "flags": [
+    "DAMAGE_STEP",
+    "DELAY"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "cost": [
+    {
+     "move": "PAY_LP",
+     "amount": 1200,
+     "player": "OWN",
+     "reasons": [
+      "COST"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "TO_HAND",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "types": [
+         "PENDULUM"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      },
+      {
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "END_PHASE",
+        "OWN_PENDULUM_SUMMON"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CANNOT_ACTIVATE",
+          "to": {
+           "players": "OWN"
+          },
+          "requires": [
+           {
+            "effect": {
+             "types": [
+              "MONSTER"
+             ]
+            }
+           }
+          ]
+         },
+         {
+          "effect": "DISABLE",
+          "to": {
+           "places": {
+            "own": [
+             "PZONE"
+            ]
+           }
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "summonedBy": [
+        "LINK"
+       ],
+       "numbers": {
+        "SEQUENCE": {
+         "min": 5
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "SPSUMMON_SUCCESS",
+   "eventOf": "ANY",
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": true,
+   "flags": [
+    "CARD_TARGET",
+    "DELAY"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "DESTROY",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 2,
+        "max": 2
+       },
+       "card": {},
+       "from": {
+        "own": [
+         "ONFIELD"
+        ],
+        "opponent": [
+         "ONFIELD"
+        ]
+       },
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "atLeast": 2,
+     "of": {
+      "among": {
+       "cards": {
+        "who": "EVENT_CARDS"
+       },
+       "card": {
+        "types": [
+         "MONSTER"
+        ],
+        "summonedBy": [
+         "PENDULUM"
+        ],
+        "states": [
+         "LINKED_TO_THIS"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "compare": {
+      "value": {
+       "countOf": {
+        "different": {
+         "cards": {
+          "who": "EVENT_CARDS"
+         },
+         "by": "ORIGINAL_LEVEL"
+        }
+       }
+      },
+      "is": "AT_LEAST",
+      "to": 2
+     }
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
+}

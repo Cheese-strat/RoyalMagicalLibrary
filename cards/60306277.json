@@ -3,11 +3,7 @@
  "name": "Synchro Zone",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP",
-   "CONTINUOUS"
-  ],
-  "spellTrap": "CONTINUOUS",
+  "subType": "CONTINUOUS",
   "archetypes": [
    23
   ]
@@ -18,7 +14,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -26,10 +21,12 @@
    "speed": 2,
    "event": "FREE_CHAIN",
    "targets": false,
-   "offered": {}
+   "offered": {
+    "own": [],
+    "opponent": []
+   }
   },
   {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -38,22 +35,15 @@
     "SZONE"
    ],
    "targets": false,
-   "flags": [
-    "IGNORE_IMMUNE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "CANNOT_ATTACK_ANNOUNCE",
      "to": {
-      "places": {
-       "own": [
-        "MZONE"
-       ],
-       "opponent": [
-        "MZONE"
-       ]
-      }
+      "players": "BOTH"
      },
      "cards": {
       "none": [
@@ -68,12 +58,11 @@
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "speed": 1,
+   "speed": 2,
    "event": "TO_GRAVE",
    "eventOf": "ANY",
    "from": [
@@ -83,66 +72,48 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
     "DELAY"
    ],
-   "offered": {},
-   "description": 964900432,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "CHOSEN3"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "CHOSEN3"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
        "cards": {
-        "ref": "CHOSEN3"
+        "ref": "TARGET"
        },
        "pick": "TARGETED",
        "count": {
         "min": 1,
         "max": 1
        },
-       "from": {},
        "card": {
-        "able": [
-         "TARGET",
-         "SPECIAL_SUMMON"
+        "types": [
+         "MONSTER"
+        ],
+        "among": [
+         {
+          "who": "EVENT_CARDS"
+         }
         ]
        },
-       "position": [
-        "FACEUP"
-       ],
-       "together": true
+       "from": {},
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -151,45 +122,25 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "CHOSEN3"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
        "cards": {
-        "ref": "CHOSEN3"
+        "ref": "TARGET"
        },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {},
-       "card": {
-        "able": [
-         "TARGET",
-         "SPECIAL_SUMMON"
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "ADD_TYPE",
@@ -198,20 +149,9 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
-      }
-     ]
-    },
-    {
-     "part": 3,
-     "link": "AND",
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "SUMMONS_COMPLETE"
       }
      ]
     }
@@ -224,34 +164,21 @@
        "types": [
         "SYNCHRO"
        ],
-       "places": [
-        "GRAVE"
-       ],
-       "none": [
-        {
-         "types": [
-          "TUNER"
-         ]
-        }
-       ],
        "controller": "OWN"
       }
      }
-    }
-   ],
-   "legal": [
+    },
     {
-     "atLeast": 1,
-     "of": {
-      "cards": {
-       "ref": "ALL2"
-      }
+     "not": {
+      "phase": [
+       "DAMAGE",
+       "DAMAGE_CAL"
+      ]
      }
     }
    ]
   },
   {
-   "index": 4,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -265,35 +192,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
    "offered": {
-    "opponent": [
-     "MAIN_END",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "description": 964900433,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "EXTRA"
-     ],
-     "possible": false
-    }
-   ],
    "cost": [
     {
      "move": "TO_GRAVE",
@@ -311,37 +217,44 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SYNCHRO_SUMMON",
        "cards": {
-        "ref": "CHOSEN2"
+        "ref": "CHOSEN1"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
+       "card": {
+        "types": [
+         "SYNCHRO"
+        ]
+       },
        "from": {
         "own": [
          "EXTRA"
         ]
        },
-       "card": {
-        "able": [
-         "SYNCHRO_SUMMON_NOW"
-        ]
-       }
+       "to": {
+        "all": {
+         "from": {
+          "own": [
+           "MZONE"
+          ]
+         },
+         "card": {
+          "types": [
+           "MONSTER"
+          ]
+         }
+        }
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -351,71 +264,31 @@
      "turn": "OPPONENT"
     },
     {
-     "any": [
-      {
-       "phase": [
-        "MAIN1"
-       ]
-      },
-      {
-       "phase": [
-        "MAIN2"
-       ]
-      }
+     "phase": [
+      "MAIN1",
+      "MAIN2"
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "able": [
-         "SYNCHRO_SUMMON_NOW"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "GRAVE_AS_COST"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "statuses": [
-        "EFFECT_ENABLED"
-       ]
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "167980c50c1da538eb55bd22ae54b459bae38e22b5a64f50b094a950c43bcfce"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "continuous-and-field-cards-are-activated-first"
+   ]
+  },
+  {
+   "path": "effects/2/speed",
+   "rulings": [
+    "a-traps-trigger-effects-are-spell-speed-2"
+   ],
+   "without": 1
+  }
+ ]
 }

@@ -3,26 +3,24 @@
  "name": "Majester Paladin, the Ascending Dracoslayer",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "XYZ"
-  ],
-  "monster": {
-   "frame": "XYZ",
-   "attribute": "WIND",
-   "race": "DRAGON",
-   "rank": 4,
-   "atk": 1850,
-   "def": 2000
-  },
+  "frame": "XYZ",
+  "attribute": "WIND",
+  "race": "DRAGON",
+  "rank": 4,
+  "atk": 1850,
+  "def": 2000,
   "archetypes": [
    199
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    199
+   ]
+  }
  },
  "summons": [
   {
@@ -38,16 +36,16 @@
      },
      "role": "ANY",
      "card": {
-      "types": [
-       "PENDULUM"
-      ],
       "numbers": {
        "LEVEL": {
         "is": [
          4
         ]
        }
-      }
+      },
+      "types": [
+       "PENDULUM"
+      ]
      }
     }
    ]
@@ -55,24 +53,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1165
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -81,12 +61,10 @@
    "event": "SPSUMMON_SUCCESS",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "description": 1419567568,
-   "categories": [
-    "TOHAND",
-    "SEARCH"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -96,8 +74,10 @@
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "AUTO",
         "fromProcedure": false,
         "inSummons": false,
@@ -112,103 +92,46 @@
          "oath": false
         },
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "does": [
          {
           "part": 1,
           "level": "EFFECT",
           "optional": false,
-          "requires": [
-           {
-            "atLeast": 1,
-            "of": {
-             "cards": {
-              "ref": "CHOSEN1"
-             }
-            }
-           }
-          ],
           "moves": [
            {
             "move": "TO_HAND",
             "cards": {
              "ref": "CHOSEN1"
             },
+            "pick": "CHOSEN",
             "count": {
              "min": 1,
              "max": 1
             },
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
             "card": {
              "types": [
               "PENDULUM"
-             ],
-             "able": [
-              "HAND"
+             ]
+            },
+            "from": {
+             "own": [
+              "DECK"
              ]
             },
             "reasons": [
              "EFFECT"
             ]
-           },
-           {
-            "move": "REVEAL",
-            "cards": {
-             "ref": "CHOSEN1"
-            },
-            "count": {
-             "min": 1,
-             "max": 1
-            },
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
-            "card": {
-             "types": [
-              "PENDULUM"
-             ],
-             "able": [
-              "HAND"
-             ]
-            },
-            "player": "OPPONENT"
            }
           ]
          }
-        ],
-        "requires": [
-         {
-          "atLeast": 1,
-          "of": {
-           "matching": {
-            "count": 1,
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
-            "card": {
-             "types": [
-              "PENDULUM"
-             ],
-             "able": [
-              "HAND"
-             ]
-            },
-            "targetable": false
-           }
-          }
-         }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -227,10 +150,12 @@
       }
      }
     }
+   ],
+   "flags": [
+    "DAMAGE_STEP"
    ]
   },
   {
-   "index": 3,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -247,34 +172,35 @@
     "oath": false
    },
    "targets": false,
-   "offered": {},
-   "description": 1419567569,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "EXTRA"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "DETACH",
      "cards": {
-      "who": "THIS_CARD"
+      "ref": "CHOSEN1"
      },
-     "pick": "THIS_CARD",
+     "pick": "CHOSEN",
      "count": {
       "min": 1,
       "max": 1
+     },
+     "card": {
+      "among": [
+       {
+        "who": "MATERIALS_OF",
+        "of": {
+         "who": "THIS_CARD"
+        }
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "OVERLAY"
+      ]
      },
      "reasons": [
       "COST"
@@ -286,86 +212,55 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
        "cards": {
-        "ref": "CHOSEN1"
+        "ref": "CHOSEN2"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
+       "card": {
+        "archetypes": [
+         199
+        ],
+        "types": [
+         "PENDULUM"
+        ],
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "own": [
          "EXTRA"
         ]
        },
-       "card": {
-        "types": [
-         "PENDULUM"
-        ],
-        "archetypes": [
-         199
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "FACEUP",
-         "LEAVES_FREE_EXTRA_DECK_ZONE"
-        ]
-       },
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       },
       {
        "move": "GIVE_EFFECT",
        "cards": {
-        "ref": "CHOSEN1"
+        "ref": "CHOSEN2"
        },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "types": [
-         "PENDULUM"
-        ],
-        "archetypes": [
-         199
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "FACEUP",
-         "LEAVES_FREE_EXTRA_DECK_ZONE"
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_BE_XYZ_MATERIAL",
@@ -374,65 +269,32 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "types": [
-         "PENDULUM"
-        ],
-        "archetypes": [
-         199
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "FACEUP",
-         "LEAVES_FREE_EXTRA_DECK_ZONE"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "detachable": {
-        "count": 1,
-        "reasons": [
-         "COST"
-        ]
-       }
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "591e6dc1072096ada2571af0ec9326b5cf8d865ed2504c76c798aa2ab59105b6"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

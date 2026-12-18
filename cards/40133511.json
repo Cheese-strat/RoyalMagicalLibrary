@@ -3,18 +3,12 @@
  "name": "Bazoo the Soul-Eater",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "EARTH",
-   "race": "BEAST",
-   "level": 4,
-   "atk": 1600,
-   "def": 900
-  }
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "BEAST",
+  "level": 4,
+  "atk": 1600,
+  "def": 900
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,7 +24,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -47,11 +40,10 @@
     "oath": false
    },
    "targets": false,
-   "offered": {},
-   "description": 642136176,
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "BANISH",
@@ -63,74 +55,26 @@
       "min": 1,
       "max": 3
      },
+     "card": {
+      "types": [
+       "MONSTER"
+      ]
+     },
      "from": {
       "own": [
        "GRAVE"
       ]
      },
-     "card": {
-      "types": [
-       "MONSTER"
-      ],
-      "able": [
-       "REMOVE_AS_COST"
-      ]
-     },
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
    "does": [
     {
-     "part": 0,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "memory": {
-        "effect": 1,
-        "slot": "NUMBER"
-       },
-       "numbers": [
-        {
-         "countOf": {
-          "cards": {
-           "ref": "CHOSEN1"
-          }
-         }
-        }
-       ]
-      }
-     ]
-    },
-    {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -138,14 +82,22 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE",
+        "END_PHASE",
+        "RESET_OPPO_TURN"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -153,56 +105,45 @@
           "value": {
            "fixed": {
             "multiply": [
+             300,
              {
-              "memory": {
-               "effect": 1,
-               "slot": "NUMBER"
+              "countOf": {
+               "cards": {
+                "ref": "CHOSEN1"
+               }
               }
-             },
-             300
+             }
             ]
            }
           }
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE",
-        "RESET_DISABLE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "able": [
-         "REMOVE_AS_COST"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "0f17e8e5d9490ddad08d86debf5a28c063c29182e0eff667a236a90d29b7113c"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

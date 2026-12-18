@@ -1,0 +1,321 @@
+{
+ "code": 82184400,
+ "name": "Abyss Keeper",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "LINK",
+  "attribute": "WATER",
+  "race": "FISH",
+  "link": 2,
+  "atk": 1500,
+  "linkMarkers": [
+   "BOTTOM_LEFT",
+   "BOTTOM_RIGHT"
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "LINK",
+   "from": [
+    "EXTRA"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 2,
+      "max": 2
+     },
+     "role": "ANY",
+     "card": {
+      "attributes": [
+       "WATER"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "targets": false,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "CANNOT_BE_LINK_MATERIAL",
+     "to": "THIS_CARD",
+     "value": 1
+    }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "summonedBy": [
+        "LINK"
+       ]
+      }
+     }
+    },
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "states": [
+        "ARRIVED_THIS_TURN"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "SPSUMMON_SUCCESS",
+   "eventOf": "SELF",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "flags": [
+    "DAMAGE_STEP",
+    "DELAY"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "SPECIAL_SUMMON",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "races": [
+         "FISH"
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "HAND"
+        ]
+       },
+       "zones": [
+        "LINKED_BY_THIS"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "summonedBy": [
+        "LINK"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "IGNITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 1
+   },
+   "targets": true,
+   "flags": [
+    "CARD_TARGET"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "BANISH",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 2,
+        "max": 2
+       },
+       "card": {
+        "anyOf": [
+         {
+          "states": [
+           "NOT_SELF",
+           "FACEUP"
+          ],
+          "races": [
+           "FISH"
+          ],
+          "places": [
+           "MZONE"
+          ],
+          "controller": "OWN"
+         },
+         {
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OPPONENT"
+         }
+        ]
+       },
+       "from": {
+        "own": [
+         "MZONE"
+        ],
+        "opponent": [
+         "ONFIELD"
+        ]
+       },
+       "pickRequires": [
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "states": [
+             "NOT_SELF",
+             "FACEUP"
+            ],
+            "races": [
+             "FISH"
+            ],
+            "places": [
+             "MZONE"
+            ],
+            "controller": "OWN"
+           }
+          }
+         }
+        },
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OPPONENT"
+           }
+          }
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/2/does/0/moves/0/card/anyOf/0/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/2/does/0/moves/0/pickRequires/0/of/among/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,310 @@
+{
+ "code": 24010609,
+ "name": "Sky Striker Mecha Modules - Multirole",
+ "printed": {
+  "kind": "SPELL",
+  "subType": "CONTINUOUS",
+  "archetypes": [
+   277
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": false,
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    277
+   ]
+  }
+ },
+ "effects": [
+  {
+   "kind": "ACTIVATE",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "FREE_CHAIN",
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   }
+  },
+  {
+   "kind": "IGNITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "from": [
+    "SZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "COPY",
+    "counter": 0,
+    "oath": false
+   },
+   "alsoLimit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": true,
+   "flags": [
+    "CARD_TARGET"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "TO_GRAVE",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "states": [
+         "NOT_SELF"
+        ]
+       },
+       "from": {
+        "own": [
+         "ONFIELD"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "AUTO",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "event": "CHAINING",
+        "eventOf": "ANY",
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "does": [
+         {
+          "part": 1,
+          "level": "EFFECT",
+          "optional": false,
+          "moves": [
+           {
+            "move": "CHAIN_LIMIT",
+            "canRespond": "YOU",
+            "until": [
+             "THIS_CHAIN_LINK"
+            ],
+            "reasons": [
+             "EFFECT"
+            ]
+           }
+          ]
+         }
+        ],
+        "requires": [
+         {
+          "player": {
+           "which": "REASON",
+           "is": "OWN"
+          }
+         },
+         {
+          "chainLink": {
+           "effectTypes": [
+            "ACTIVATE"
+           ],
+           "types": [
+            "SPELL"
+           ]
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "PHASE_END",
+   "eventOf": "ANY",
+   "from": [
+    "SZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "COPY",
+    "counter": 0,
+    "oath": false
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "SET",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": {
+         "activations": {
+          "player": "OWN",
+          "types": [
+           "SPELL"
+          ],
+          "effectTypes": [
+           "ACTIVATE"
+          ],
+          "card": {
+           "archetypes": [
+            277
+           ]
+          },
+          "whileOnField": true
+         }
+        }
+       },
+       "card": {
+        "archetypes": [
+         277
+        ],
+        "types": [
+         "SPELL"
+        ]
+       },
+       "from": {
+        "own": [
+         "GRAVE"
+        ]
+       },
+       "pickRequires": [
+        {
+         "compare": {
+          "value": {
+           "countOf": {
+            "different": {
+             "cards": {
+              "ref": "CHOSEN1"
+             },
+             "by": "NAME"
+            }
+           }
+          },
+          "is": "EQUAL",
+          "to": {
+           "countOf": {
+            "cards": {
+             "ref": "CHOSEN1"
+            }
+           }
+          }
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      },
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "until": [
+        "RESETS_REDIRECT"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "LEAVE_FIELD_REDIRECT",
+          "to": "THIS_CARD",
+          "value": "LOCATION_REMOVED"
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "continuous-and-field-cards-are-activated-first"
+   ]
+  }
+ ]
+}

@@ -3,18 +3,12 @@
  "name": "Junk Dragonlet",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "EARTH",
-   "race": "MACHINE",
-   "level": 5,
-   "atk": 2100,
-   "def": 1800
-  },
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "MACHINE",
+  "level": 5,
+  "atk": 2100,
+  "def": 1800,
   "archetypes": [
    67
   ]
@@ -30,17 +24,6 @@
     "HAND"
    ],
    "requires": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
     {
      "atLeast": 1,
      "of": {
@@ -63,7 +46,15 @@
       }
      }
     }
-   ]
+   ],
+   "kind": "UNCLASSIFIED",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": true,
+    "counter": 0
+   }
   },
   {
    "method": "TRIBUTE",
@@ -84,86 +75,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": true,
-   "mandatory": false,
-   "from": [
-    "HAND"
-   ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "NAME",
-    "counter": 0,
-    "oath": true
-   },
-   "targets": false,
-   "flags": [
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 49946480,
-   "applies": [
-    {
-     "effect": "SPSUMMON_PROC",
-     "to": "DUEL"
-    }
-   ],
-   "requires": [
-    {
-     "any": [
-      {
-       "not": {
-        "exists": {
-         "who": "THIS_CARD"
-        }
-       }
-      },
-      {
-       "all": [
-        {
-         "atLeast": 1,
-         "of": {
-          "freeZones": {
-           "own": [
-            "MZONE"
-           ]
-          },
-          "forExtraDeck": false
-         }
-        },
-        {
-         "atLeast": 1,
-         "of": {
-          "matching": {
-           "count": 1,
-           "from": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "card": {
-            "types": [
-             "SYNCHRO"
-            ],
-            "states": [
-             "FACEUP"
-            ]
-           },
-           "targetable": false
-          }
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -178,15 +89,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
-   "offered": {},
-   "description": 49946481,
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "BANISH",
@@ -196,99 +106,34 @@
      "pick": "THIS_CARD",
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
    "does": [
     {
-     "part": 0,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "cards": {
-        "who": "ATTACKER"
-       },
-       "memory": {
-        "effect": 2,
-        "slot": "OBJECT"
-       }
-      }
-     ]
-    },
-    {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "memory": {
-          "effect": 2,
-          "slot": "OBJECT"
-         }
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "memory": {
-          "effect": 2,
-          "slot": "OBJECT"
-         }
-        },
-        "filter": {
-         "controller": "OWN"
-        }
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "memory": {
-          "effect": 2,
-          "slot": "OBJECT"
-         }
-        },
-        "filter": {
-         "states": [
-          "IN_BATTLE"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
        "cards": {
-        "memory": {
-         "effect": 2,
-         "slot": "OBJECT"
-        }
+        "who": "ATTACKER"
        },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "CANNOT_DISABLE"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -297,9 +142,8 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -314,31 +158,8 @@
       "filter": {
        "types": [
         "SYNCHRO"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "ATTACKER"
-      },
-      "filter": {
+       ],
        "controller": "OWN"
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "REMOVE_AS_COST"
-       ]
       }
      }
     }
@@ -346,7 +167,21 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "fb7129458314212faf1a9e33d370d675c966b888c8c01e3f680ab23ec1f83216"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "summons/1",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

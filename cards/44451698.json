@@ -1,0 +1,221 @@
+{
+ "code": 44451698,
+ "name": "Fairy Archer Ingunar",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "PLANT",
+  "level": 6,
+  "atk": 2400,
+  "def": 1200
+ },
+ "rules": {
+  "mustBeProperlySummoned": false,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "TRIBUTE",
+   "from": [
+    "HAND"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "role": "ANY",
+     "card": {}
+    }
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "CONTINUOUS",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "CANNOT_ATTACK",
+     "to": "THIS_CARD"
+    }
+   ],
+   "requires": [
+    {
+     "contains": {
+      "group": {
+       "happened": {
+        "events": [
+         "SPSUMMON_SUCCESS"
+        ]
+       }
+      },
+      "card": {
+       "who": "THIS_CARD"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "SPSUMMON_SUCCESS",
+   "eventOf": "SELF",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": true,
+   "flags": [
+    "CARD_TARGET",
+    "DAMAGE_STEP",
+    "DELAY"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "SPECIAL_SUMMON",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "numbers": {
+         "LEVEL": {
+          "min": 6
+         }
+        },
+        "races": [
+         "PLANT"
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "GRAVE"
+        ]
+       },
+       "position": [
+        "FACEUP_DEFENSE"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CANNOT_SPECIAL_SUMMON",
+          "to": {
+           "players": "OWN"
+          },
+          "cards": {
+           "none": [
+            {
+             "races": [
+              "PLANT"
+             ]
+            }
+           ]
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "chainLink": {
+      "card": {
+       "races": [
+        "PLANT"
+       ],
+       "types": [
+        "MONSTER"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
+}

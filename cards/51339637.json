@@ -1,0 +1,271 @@
+{
+ "code": 51339637,
+ "name": "Salamangreat Roar",
+ "printed": {
+  "kind": "TRAP",
+  "subType": "COUNTER",
+  "archetypes": [
+   281
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": false,
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    281
+   ]
+  }
+ },
+ "effects": [
+  {
+   "kind": "ACTIVATE",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 3,
+   "event": "CHAINING",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "flags": [
+    "DAMAGE_STEP",
+    "DAMAGE_CAL"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "NEGATE_ACTIVATION",
+       "cards": {
+        "who": "CHAIN_LINK"
+       },
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "DESTROY",
+       "cards": {
+        "who": "CHAIN_LINK_CARD"
+       },
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "any": [
+      {
+       "chainLink": {
+        "effectTypes": [
+         "ACTIVATE"
+        ]
+       }
+      },
+      {
+       "chainLink": {
+        "types": [
+         "MONSTER"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "atLeast": 1,
+     "of": {
+      "matching": {
+       "count": 1,
+       "from": {
+        "own": [
+         "MZONE"
+        ]
+       },
+       "card": {
+        "archetypes": [
+         281
+        ],
+        "types": [
+         "LINK"
+        ],
+        "states": [
+         "FACEUP"
+        ]
+       },
+       "targetable": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 2,
+   "event": "SPSUMMON_SUCCESS",
+   "eventOf": "ANY",
+   "from": [
+    "GRAVE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "flags": [
+    "DELAY"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "SET",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "reasons": [
+        "EFFECT"
+       ]
+      },
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "until": [
+        "RESETS_REDIRECT"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "LEAVE_FIELD_REDIRECT",
+          "to": "THIS_CARD",
+          "value": "LOCATION_REMOVED"
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "eventCards": {
+      "count": 1,
+      "card": {
+       "archetypes": [
+        281
+       ],
+       "types": [
+        "LINK"
+       ],
+       "summonedBy": [
+        "LINK"
+       ],
+       "controller": "OWN",
+       "compare": [
+        {
+         "value": {
+          "countOf": {
+           "among": {
+            "cards": {
+             "who": "SUMMON_MATERIALS",
+             "of": {
+              "who": "CHECKED_CARD"
+             }
+            },
+            "card": {
+             "names": [
+              {
+               "code": {
+                "who": "CHECKED_CARD"
+               }
+              }
+             ]
+            }
+           }
+          }
+         },
+         "is": "AT_LEAST",
+         "to": 1
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/requires/1/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/speed",
+   "rulings": [
+    "a-traps-trigger-effects-are-spell-speed-2"
+   ],
+   "without": 1
+  }
+ ]
+}

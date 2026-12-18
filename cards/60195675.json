@@ -3,19 +3,12 @@
  "name": "Infinitrack Mountain Smasher",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "XYZ"
-  ],
-  "monster": {
-   "frame": "XYZ",
-   "attribute": "EARTH",
-   "race": "MACHINE",
-   "rank": 7,
-   "atk": 2100,
-   "def": 3100
-  },
+  "frame": "XYZ",
+  "attribute": "EARTH",
+  "race": "MACHINE",
+  "rank": 7,
+  "atk": 2100,
+  "def": 3100,
   "archetypes": [
    295
   ]
@@ -52,24 +45,56 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
+   "kind": "TRIGGER",
+   "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
+   "speed": 1,
+   "event": "BATTLE_DESTROYING",
+   "eventOf": "SELF",
    "targets": false,
    "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
+    "DAMAGE_STEP"
    ],
-   "offered": {},
-   "description": 1165
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "ATTACH",
+       "cards": {
+        "who": "BATTLE_TARGET"
+       },
+       "to": {
+        "who": "THIS_CARD"
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "BATTLE_TARGET"
+      },
+      "filter": {
+       "wasController": "OPPONENT"
+      }
+     }
+    }
+   ]
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -82,352 +107,17 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "description": 963130800,
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "DETACH",
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "pick": "THIS_CARD",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "reasons": [
-      "COST"
-     ]
-    }
-   ],
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "UPDATE_ATTACK",
-          "to": "THIS_CARD",
-          "value": 1000
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "RESET_DISABLE"
-       ]
-      }
-     ]
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "detachable": {
-        "count": 1,
-        "reasons": [
-         "COST"
-        ]
-       }
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "TRIGGER",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "speed": 1,
-   "event": "BATTLE_DESTROYING",
-   "eventOf": "SELF",
-   "targets": false,
-   "offered": {},
-   "description": 963130801,
-   "declares": [
-    {
-     "category": "LEAVE_GRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "memory": {
-       "effect": 3,
-       "slot": "OBJECT"
-      }
-     },
-     "possible": false
-    }
-   ],
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "memory": {
-         "effect": 3,
-         "slot": "OBJECT"
-        }
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "memory": {
-          "effect": 3,
-          "slot": "OBJECT"
-         }
-        },
-        "filter": {
-         "able": [
-          "ATTACH"
-         ]
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "ATTACH",
-       "cards": {
-        "memory": {
-         "effect": 3,
-         "slot": "OBJECT"
-        }
-       },
-       "pick": "TARGETED",
-       "to": {
-        "who": "THIS_CARD"
-       }
-      }
-     ]
-    }
-   ],
-   "requires": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "states": [
-        "IN_BATTLE"
-       ]
-      }
-     }
-    },
-    {
-     "exists": {
-      "who": "BATTLE_TARGET"
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "BATTLE_TARGET"
-      },
-      "filter": {
-       "types": [
-        "MONSTER"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "BATTLE_TARGET"
-      },
-      "filter": {
-       "reasons": [
-        "BATTLE"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "BATTLE_TARGET"
-      },
-      "filter": {
-       "able": [
-        "ATTACH"
-       ]
-      }
-     }
-    },
-    {
-     "any": [
-      {
-       "is": {
-        "cards": {
-         "who": "BATTLE_TARGET"
-        },
-        "filter": {
-         "places": [
-          "GRAVE"
-         ]
-        }
-       }
-      },
-      {
-       "all": [
-        {
-         "is": {
-          "cards": {
-           "who": "BATTLE_TARGET"
-          },
-          "filter": {
-           "states": [
-            "FACEUP"
-           ]
-          }
-         }
-        },
-        {
-         "is": {
-          "cards": {
-           "who": "BATTLE_TARGET"
-          },
-          "filter": {
-           "places": [
-            "EXTRA",
-            "REMOVED"
-           ]
-          }
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ],
-   "whenChecked": [
-    {
-     "move": "REMEMBER",
-     "cards": {
-      "who": "BATTLE_TARGET"
-     },
-     "memory": {
-      "effect": 3,
-      "slot": "OBJECT"
-     },
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "states": [
-          "IN_BATTLE"
-         ]
-        }
-       }
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "types": [
-        "XYZ"
-       ]
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 4,
-   "kind": "IGNITION",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "speed": 1,
-   "from": [
-    "GRAVE"
-   ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "NAME",
-    "counter": 1,
-    "oath": false
-   },
-   "targets": false,
-   "offered": {},
-   "description": 963130802,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
-   "cost": [
-    {
-     "move": "TRIBUTE",
      "cards": {
       "ref": "CHOSEN1"
      },
@@ -437,14 +127,18 @@
       "max": 1
      },
      "card": {
-      "types": [
-       "LINK"
-      ],
-      "races": [
-       "MACHINE"
-      ],
-      "states": [
-       "LEAVES_FREE_MZONE"
+      "among": [
+       {
+        "who": "MATERIALS_OF",
+        "of": {
+         "who": "THIS_CARD"
+        }
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "OVERLAY"
       ]
      },
      "reasons": [
@@ -457,13 +151,112 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
+     "moves": [
       {
-       "stillOnChain": {
+       "move": "GIVE_EFFECT",
+       "cards": {
         "who": "THIS_CARD"
-       }
+       },
+       "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "UPDATE_ATTACK",
+          "to": "THIS_CARD",
+          "value": 1000
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
-     ],
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "IGNITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "from": [
+    "GRAVE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 1
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "cost": [
+    {
+     "move": "TRIBUTE",
+     "cards": {
+      "ref": "CHOSEN1"
+     },
+     "pick": "CHOSEN",
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "card": {
+      "races": [
+       "MACHINE"
+      ],
+      "types": [
+       "LINK"
+      ],
+      "anyOf": [
+       {
+        "places": [
+         "MZONE"
+        ],
+        "controller": "OWN"
+       },
+       {
+        "states": [
+         "FACEUP"
+        ]
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "MZONE"
+      ]
+     },
+     "reasons": [
+      "COST",
+      "RELEASE"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -473,52 +266,40 @@
        "pick": "THIS_CARD",
        "position": [
         "FACEUP_DEFENSE"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-       ]
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "among": {
-       "cards": {
-        "who": "TRIBUTABLE"
-       },
-       "card": {
-        "types": [
-         "LINK"
-        ],
-        "races": [
-         "MACHINE"
-        ],
-        "states": [
-         "LEAVES_FREE_MZONE"
-        ]
-       }
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "c14973554a616f8899b1a4c307f59b4535104595260b415e82528057aecade9c"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/2/cost/0/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind",
+    "own-monsters-are-revealed-as-they-are-used"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/1/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  }
+ ]
 }

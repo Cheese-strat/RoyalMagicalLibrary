@@ -3,18 +3,12 @@
  "name": "Cursed Fire King Doom Burst",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "FIRE",
-   "race": "FIEND",
-   "level": 3,
-   "atk": 1600,
-   "def": 800
-  },
+  "frame": "EFFECT",
+  "attribute": "FIRE",
+  "race": "FIEND",
+  "level": 3,
+  "atk": 1600,
+  "def": 800,
   "archetypes": [
    129
   ]
@@ -33,7 +27,102 @@
  ],
  "effects": [
   {
-   "index": 1,
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "TO_GRAVE",
+   "eventOf": "SELF",
+   "targets": true,
+   "flags": [
+    "CARD_TARGET",
+    "DAMAGE_STEP",
+    "DELAY"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "states": [
+         "FACEUP"
+        ]
+       },
+       "from": {
+        "opponent": [
+         "MZONE"
+        ]
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "UPDATE_ATTACK",
+          "to": "THIS_CARD",
+          "value": -400
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "reasons": [
+        "DESTROY"
+       ],
+       "allOf": [
+        {
+         "reasons": [
+          "BATTLE",
+          "EFFECT"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -46,40 +135,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "description": 429724576,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -87,8 +155,8 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -106,11 +174,11 @@
         ]
        },
        "card": {
-        "types": [
-         "TUNER"
-        ],
         "races": [
          "FIEND"
+        ],
+        "types": [
+         "TUNER"
         ],
         "states": [
          "FACEUP"
@@ -120,35 +188,9 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON"
-       ]
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -160,43 +202,24 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 429724577,
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -208,24 +231,30 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "opponent": [
-         "MZONE"
-        ]
-       },
        "card": {
         "states": [
          "FACEUP"
         ]
        },
+       "from": {
+        "opponent": [
+         "MZONE"
+        ]
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -234,176 +263,37 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "TRIGGER",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "speed": 1,
-   "event": "TO_GRAVE",
-   "eventOf": "SELF",
-   "targets": true,
-   "flags": [
-    "CARD_TARGET",
-    "DELAY"
-   ],
-   "offered": {},
-   "description": 429724578,
-   "categories": [
-    "ATKCHANGE"
-   ],
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "TARGET"
-       },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "UPDATE_ATTACK",
-          "to": "THIS_CARD",
-          "value": -400
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
-      }
-     ]
-    }
-   ],
-   "requires": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
        "reasons": [
-        "DESTROY"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "reasons": [
-        "BATTLE",
         "EFFECT"
        ]
       }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
+     ]
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "e50f02afc631900c3b8face358993d2cb2e2c5b492589a0203a82fb297aeed96"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/2/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

@@ -3,18 +3,12 @@
  "name": "Finis Terrae, Tower of the Necroworld",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "WATER",
-   "race": "ZOMBIE",
-   "level": 10,
-   "atk": 1000,
-   "def": 2800
-  }
+  "frame": "EFFECT",
+  "attribute": "WATER",
+  "race": "ZOMBIE",
+  "level": 10,
+  "atk": 1000,
+  "def": 2800
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,17 +24,6 @@
     {
      "atLeast": 1,
      "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
       "matching": {
        "count": 1,
        "from": {
@@ -49,22 +32,30 @@
         ]
        },
        "card": {
-        "states": [
-         "FACEUP"
-        ],
         "numbers": {
          "LEVEL": {
           "is": [
            10
           ]
          }
-        }
+        },
+        "states": [
+         "FACEUP"
+        ]
        },
        "targetable": false
       }
      }
     }
-   ]
+   ],
+   "kind": "UNCLASSIFIED",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": true,
+    "counter": 0
+   }
   },
   {
    "method": "TRIBUTE",
@@ -85,91 +76,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": true,
-   "mandatory": false,
-   "from": [
-    "HAND"
-   ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "NAME",
-    "counter": 0,
-    "oath": true
-   },
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 829591712,
-   "applies": [
-    {
-     "effect": "SPSUMMON_PROC",
-     "to": "DUEL"
-    }
-   ],
-   "requires": [
-    {
-     "any": [
-      {
-       "not": {
-        "exists": {
-         "who": "THIS_CARD"
-        }
-       }
-      },
-      {
-       "all": [
-        {
-         "atLeast": 1,
-         "of": {
-          "freeZones": {
-           "own": [
-            "MZONE"
-           ]
-          },
-          "forExtraDeck": false
-         }
-        },
-        {
-         "atLeast": 1,
-         "of": {
-          "matching": {
-           "count": 1,
-           "from": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "card": {
-            "states": [
-             "FACEUP"
-            ],
-            "numbers": {
-             "LEVEL": {
-              "is": [
-               10
-              ]
-             }
-            }
-           },
-           "targetable": false
-          }
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -181,28 +87,24 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 829591713,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -214,6 +116,11 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "own": [
          "ONFIELD"
@@ -222,19 +129,20 @@
          "ONFIELD"
         ]
        },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "INDESTRUCTABLE_EFFECT",
@@ -243,42 +151,37 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ],
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "02d1dbd65aa60a376b8a5bcc568512048c321596a322d774b889684094b7fcc5"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/1",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

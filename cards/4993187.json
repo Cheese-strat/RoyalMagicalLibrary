@@ -1,0 +1,302 @@
+{
+ "code": 4993187,
+ "name": "W:P Fancy Ball",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "LINK",
+  "attribute": "DARK",
+  "race": "CYBERSE",
+  "link": 3,
+  "atk": 2400,
+  "linkMarkers": [
+   "BOTTOM_LEFT",
+   "BOTTOM_RIGHT",
+   "TOP"
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "LINK",
+   "from": [
+    "EXTRA"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 2,
+      "max": 99
+     },
+     "role": "ANY",
+     "card": {
+      "types": [
+       "EFFECT"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "QUICK",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 2,
+   "event": "CHAINING",
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "cost": [
+    {
+     "move": "BANISH",
+     "cards": {
+      "who": "THIS_CARD"
+     },
+     "pick": "THIS_CARD",
+     "until": [
+      "END_PHASE"
+     ],
+     "requires": [
+      {
+       "is": {
+        "cards": {
+         "who": "THIS_CARD"
+        },
+        "filter": {
+         "summonedBy": [
+          "SPECIAL"
+         ],
+         "states": [
+          "ARRIVED_THIS_TURN"
+         ]
+        }
+       }
+      }
+     ],
+     "reasons": [
+      "COST",
+      "TEMPORARY"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "NEGATE_EFFECT",
+       "cards": {
+        "who": "CHAIN_LINK"
+       },
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "BANISH",
+       "cards": {
+        "who": "CHAIN_LINK_CARD"
+       },
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "player": {
+      "which": "REASON",
+      "is": "OPPONENT"
+     }
+    },
+    {
+     "chainLink": {
+      "types": [
+       "MONSTER"
+      ],
+      "from": [
+       "ONFIELD",
+       "GRAVE"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "kind": "QUICK",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 2,
+   "event": "FREE_CHAIN",
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 1
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "onActivation": [
+    {
+     "move": "CHAIN_LIMIT",
+     "canRespond": "NONE",
+     "until": [
+      "THIS_CHAIN_LINK"
+     ],
+     "card": {
+      "types": [
+       "LINK"
+      ]
+     },
+     "reasons": [
+      "EFFECT"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "LINK_SUMMON",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "types": [
+         "LINK"
+        ]
+       },
+       "from": {
+        "own": [
+         "EXTRA"
+        ]
+       },
+       "extraMaterials": [
+        {
+         "to": {
+          "all": {
+           "from": {
+            "opponent": [
+             "MZONE"
+            ]
+           },
+           "card": {
+            "allTypes": [
+             "LINK",
+             "MONSTER"
+            ],
+            "numbers": {
+             "LINK": {
+              "max": 2
+             }
+            },
+            "anyOf": [
+             {
+              "places": [
+               "MZONE"
+              ],
+              "controller": "OWN"
+             },
+             {
+              "states": [
+               "FACEUP"
+              ]
+             }
+            ]
+           }
+          }
+         },
+         "count": {
+          "min": 1,
+          "max": 1
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "turn": "OPPONENT"
+    },
+    {
+     "phase": [
+      "MAIN1",
+      "MAIN2"
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/does/0/moves/0/extraMaterials/0/to/all/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind",
+    "own-monsters-are-revealed-as-they-are-used"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
+}

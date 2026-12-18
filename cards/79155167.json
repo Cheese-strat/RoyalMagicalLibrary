@@ -3,18 +3,19 @@
  "name": "Armor Blast",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL"
-  ],
-  "spellTrap": "NORMAL"
+  "subType": "NORMAL"
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    86
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -25,120 +26,125 @@
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": "ALL",
-     "cards": {
-      "ref": "TARGET",
-      "plus": [
-       {
-        "ref": "TARGET"
-       }
-      ]
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "ref": "ALL1"
+        "ref": "TARGET"
        },
-       "pick": "ALL",
-       "count": "ALL",
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
+       "pick": "TARGETED",
+       "count": {
+        "min": 3,
+        "max": 3
        },
        "card": {
-        "states": [
-         "FACEUP"
-        ],
-        "allOf": [
+        "anyOf": [
+         {
+          "archetypes": [
+           86
+          ],
+          "states": [
+           "FACEUP"
+          ],
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OWN"
+         },
          {
           "states": [
-           "FACEUP",
-           "STILL_ON_CHAIN"
-          ]
+           "FACEUP"
+          ],
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OPPONENT"
          }
+        ],
+        "states": [
+         "NOT_SELF"
         ]
        },
-       "reasons": [
-        "EFFECT"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
        "from": {
         "own": [
          "ONFIELD"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         86
         ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    },
-    {
-     "atLeast": 2,
-     "of": {
-      "matching": {
-       "count": 2,
-       "from": {
         "opponent": [
          "ONFIELD"
         ]
        },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
+       "pickRequires": [
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "archetypes": [
+             86
+            ],
+            "states": [
+             "FACEUP"
+            ],
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OWN"
+           }
+          }
+         }
+        },
+        {
+         "atLeast": 2,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "states": [
+             "FACEUP"
+            ],
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OPPONENT"
+           }
+          }
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
       }
-     }
+     ]
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "c5562ec54da5972b3bbf232e4151b1e31413d1f563ba2008082b03241c979ee9"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/0/moves/0/card/states/NOT_SELF",
+   "rulings": [
+    "a-non-continuous-spell-or-trap-activation-excludes-itself"
+   ]
+  }
+ ]
 }

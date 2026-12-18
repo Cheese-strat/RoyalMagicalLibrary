@@ -3,19 +3,12 @@
  "name": "Mist Valley Thunder Lord",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "SYNCHRO"
-  ],
-  "monster": {
-   "frame": "SYNCHRO",
-   "attribute": "WIND",
-   "race": "THUNDER",
-   "level": 7,
-   "atk": 2600,
-   "def": 2400
-  },
+  "frame": "SYNCHRO",
+  "attribute": "WIND",
+  "race": "THUNDER",
+  "level": 7,
+  "atk": 2600,
+  "def": 2400,
   "archetypes": [
    55
   ]
@@ -48,13 +41,6 @@
      "card": {
       "archetypes": [
        55
-      ],
-      "none": [
-       {
-        "types": [
-         "TUNER"
-        ]
-       }
       ]
      }
     }
@@ -63,24 +49,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1164
-  },
-  {
-   "index": 2,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -99,47 +67,17 @@
    },
    "targets": true,
    "flags": [
-    "CARD_TARGET",
-    "DAMAGE_STEP"
+    "CARD_TARGET"
    ],
    "offered": {
-    "own": [
-     "DAMAGE_STEP"
-    ],
-    "opponent": [
-     "DAMAGE_STEP"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "description": 1428974864,
-   "categories": [
-    "TOHAND",
-    "ATKCHANGE"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -151,17 +89,14 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "NOT_SELF"
+        ]
+       },
        "from": {
         "own": [
          "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "NOT_SELF"
         ]
        },
        "reasons": [
@@ -175,52 +110,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "not": {
-        "any": [
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "states": [
-             "FACEDOWN"
-            ]
-           }
-          }
-         },
-         {
-          "not": {
-           "stillOnChain": {
-            "who": "THIS_CARD"
-           }
-          }
-         },
-         {
-          "not": {
-           "is": {
-            "cards": {
-             "ref": "TARGET"
-            },
-            "filter": {
-             "places": [
-              "HAND"
-             ]
-            }
-           }
-          }
-         }
-        ]
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -228,14 +117,21 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -244,61 +140,32 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE",
-        "RESET_DISABLE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "requires": [
-    {
-     "any": [
-      {
-       "not": {
-        "phase": [
-         "DAMAGE"
-        ]
-       }
-      },
-      {
-       "not": {
-        "damageCalculated": true
-       }
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "NOT_SELF"
-        ]
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "ea3e56f1e7316865ff34eabfa76902e57da56b288b351fb9b4dd297558497429"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/does/1/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  }
+ ]
 }

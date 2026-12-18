@@ -3,18 +3,12 @@
  "name": "Onmoraki",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "EARTH",
-   "race": "ZOMBIE",
-   "level": 4,
-   "atk": 1200,
-   "def": 1000
-  }
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "ZOMBIE",
+  "level": 4,
+  "atk": 1200,
+  "def": 1000
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,7 +24,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -42,25 +35,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
-    "PLAYER_TARGET",
-    "DELAY"
+    "DAMAGE_STEP",
+    "DELAY",
+    "PLAYER_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "DRAW"
-   ],
-   "declares": [
-    {
-     "category": "DRAW",
-     "amount": 1,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -85,52 +72,25 @@
        "who": "THIS_CARD"
       },
       "filter": {
-       "wasController": "OWN"
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
+       "wasController": "OWN",
        "reasons": [
         "DESTROY"
-       ]
+       ],
+       "allOf": [
+        {
+         "reasons": [
+          "EFFECT"
+         ],
+         "reasonPlayer": "OPPONENT"
+        }
+       ],
+       "controller": "OWN"
       }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "reasons": [
-        "EFFECT"
-       ]
-      }
-     }
-    },
-    {
-     "player": {
-      "which": "REASON",
-      "is": "OPPONENT"
-     }
-    }
-   ],
-   "legal": [
-    {
-     "canDraw": {
-      "player": "OWN",
-      "count": 1
      }
     }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -142,25 +102,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
-    "PLAYER_TARGET",
-    "DELAY"
+    "DAMAGE_STEP",
+    "DELAY",
+    "PLAYER_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "DRAW"
-   ],
-   "declares": [
-    {
-     "category": "DRAW",
-     "amount": 1,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -191,19 +145,43 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "canDraw": {
-      "player": "OWN",
-      "count": 1
-     }
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "cadadf88051600bef2940a1d1fac634deab57ed4de4df9699841777e5651443b"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/0/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  },
+  {
+   "path": "effects/1/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

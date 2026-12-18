@@ -3,22 +3,22 @@
  "name": "Graydle Impact",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "CONTINUOUS"
-  ],
-  "spellTrap": "CONTINUOUS",
+  "subType": "CONTINUOUS",
   "archetypes": [
    209
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    209
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -26,10 +26,12 @@
    "speed": 1,
    "event": "FREE_CHAIN",
    "targets": false,
-   "offered": {}
+   "offered": {
+    "own": [],
+    "opponent": []
+   }
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -42,50 +44,22 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 2,
-      "max": 2
-     },
-     "cards": {
-      "ref": "TARGET",
-      "plus": [
-       {
-        "ref": "TARGET"
-       }
-      ]
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "TARGET"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -94,65 +68,91 @@
        },
        "pick": "TARGETED",
        "count": {
-        "min": 1,
-        "max": 1
+        "min": 2,
+        "max": 2
+       },
+       "card": {
+        "anyOf": [
+         {
+          "states": [
+           "NOT_SELF",
+           "FACEUP"
+          ],
+          "archetypes": [
+           209
+          ],
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OWN"
+         },
+         {
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OPPONENT"
+         }
+        ]
        },
        "from": {
+        "own": [
+         "ONFIELD"
+        ],
         "opponent": [
          "ONFIELD"
         ]
        },
-       "card": {},
+       "pickRequires": [
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "states": [
+             "NOT_SELF",
+             "FACEUP"
+            ],
+            "archetypes": [
+             209
+            ],
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OWN"
+           }
+          }
+         }
+        },
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OPPONENT"
+           }
+          }
+         }
+        }
+       ],
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         209
-        ],
-        "states": [
-         "FACEUP",
-         "NOT_SELF"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {},
-       "targetable": true
-      }
-     }
-    }
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -167,43 +167,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "categories": [
-    "TOHAND",
-    "SEARCH"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -215,47 +191,19 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
         "archetypes": [
          209
-        ],
-        "able": [
-         "HAND"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
         ]
        },
        "reasons": [
         "EFFECT"
        ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         209
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "player": "OPPONENT"
       }
      ]
     }
@@ -264,35 +212,31 @@
     {
      "turn": "OWN"
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         209
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "580434c9b14a62e7ae64303bbf6a6f8671dbe91475966eae78a4ff2d68551c23"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/does/0/moves/0/card/anyOf/0/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/does/0/moves/0/pickRequires/0/of/among/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0",
+   "rulings": [
+    "continuous-and-field-cards-are-activated-first"
+   ]
+  }
+ ]
 }

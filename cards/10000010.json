@@ -1,0 +1,366 @@
+{
+ "code": 10000010,
+ "name": "The Winged Dragon of Ra",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "EFFECT",
+  "attribute": "DIVINE",
+  "race": "DIVINE",
+  "level": 10,
+  "archetypes": [
+   496
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": false,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "TRIBUTE",
+   "from": [
+    "HAND"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 3,
+      "max": 3
+     },
+     "role": "ANY",
+     "card": {
+      "places": [
+       "MZONE"
+      ],
+      "controller": "OWN"
+     }
+    }
+   ],
+   "positions": [
+    "FACEUP"
+   ],
+   "kind": "CONDITION"
+  },
+  {
+   "method": "TRIBUTE",
+   "from": [
+    "HAND"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 2,
+      "max": 2
+     },
+     "role": "ANY",
+     "card": {}
+    }
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "targets": false,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "SPSUMMON_CONDITION",
+     "to": "THIS_CARD",
+     "requires": [
+      {
+       "never": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "CANNOT_MSET",
+     "to": "THIS_CARD"
+    }
+   ]
+  },
+  {
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "CANNOT_DISABLE_SUMMON",
+     "to": "THIS_CARD"
+    }
+   ]
+  },
+  {
+   "kind": "AUTO",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "event": "SUMMON_SUCCESS",
+   "eventOf": "SELF",
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "CHAIN_LIMIT",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "card": {
+        "states": [
+         "NOT_SELF"
+        ]
+       },
+       "canRespond": "NONE",
+       "until": [
+        "CHAIN_END"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "SUMMON_SUCCESS",
+   "eventOf": "SELF",
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "cost": [
+    {
+     "move": "PAY_LP",
+     "amount": {
+      "subtract": [
+       {
+        "lifePoints": "OWN"
+       },
+       100
+      ]
+     },
+     "player": "OWN",
+     "requires": [
+      {
+       "compare": {
+        "value": {
+         "lifePoints": "OWN"
+        },
+        "is": "MORE",
+        "to": 100
+       }
+      }
+     ],
+     "reasons": [
+      "COST"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "UPDATE_ATTACK",
+          "to": "THIS_CARD",
+          "value": {
+           "fixed": {
+            "countOf": {
+             "moved": "PAY_LP"
+            }
+           }
+          }
+         },
+         {
+          "effect": "UPDATE_DEFENSE",
+          "to": "THIS_CARD",
+          "value": {
+           "fixed": {
+            "countOf": {
+             "moved": "PAY_LP"
+            }
+           }
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "flags": [
+    "DAMAGE_STEP"
+   ]
+  },
+  {
+   "kind": "IGNITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "from": [
+    "MZONE"
+   ],
+   "targets": true,
+   "flags": [
+    "CARD_TARGET"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "cost": [
+    {
+     "move": "PAY_LP",
+     "amount": 1000,
+     "player": "OWN",
+     "reasons": [
+      "COST"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "DESTROY",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {},
+       "from": {
+        "own": [
+         "MZONE"
+        ],
+        "opponent": [
+         "MZONE"
+        ]
+       },
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/4/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/4/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  },
+  {
+   "path": "summons/1",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
+}

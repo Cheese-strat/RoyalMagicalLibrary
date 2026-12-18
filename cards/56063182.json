@@ -3,11 +3,7 @@
  "name": "Primitive Planet Reichphobia",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "FIELD"
-  ],
-  "spellTrap": "FIELD"
+  "subType": "FIELD"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,12 +11,17 @@
   "listed": {
    "mentions": [
     56099748
+   ],
+   "mentionsArchetypes": [
+    378
+   ],
+   "mentionsMonsterArchetypes": [
+    408
    ]
   }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -31,57 +32,38 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": true
+    "oath": true,
+    "counter": 1
    },
    "targets": false,
-   "offered": {},
-   "categories": [
-    "TOHAND",
-    "SEARCH"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
-     "optional": true,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      }
-     ],
+     "optional": false,
      "moves": [
       {
        "move": "TO_HAND",
        "cards": {
-        "ref": "CHOSEN2"
+        "ref": "CHOSEN1"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
-        "able": [
-         "HAND"
-        ],
         "anyOf": [
          {
-          "types": [
-           "MONSTER"
-          ],
           "archetypes": [
            378
+          ],
+          "types": [
+           "MONSTER"
           ]
          },
          {
@@ -89,55 +71,22 @@
            56099748
           ]
          }
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
         ]
        },
        "reasons": [
         "EFFECT"
        ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "anyOf": [
-         {
-          "types": [
-           "MONSTER"
-          ],
-          "archetypes": [
-           378
-          ]
-         },
-         {
-          "names": [
-           56099748
-          ]
-         }
-        ]
-       },
-       "player": "OPPONENT"
       }
      ]
     }
    ]
   },
   {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -146,10 +95,10 @@
     "FZONE"
    ],
    "targets": false,
-   "offered": {},
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "UPDATE_ATTACK",
@@ -175,7 +124,8 @@
          },
          "card": {
           "positions": [
-           "DEFENSE"
+           "FACEUP_DEFENSE",
+           "FACEDOWN_DEFENSE"
           ]
          },
          "ofAffectedController": false
@@ -183,24 +133,7 @@
        }
       }
      }
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "FZONE"
-   ],
-   "targets": false,
-   "offered": {},
-   "categories": [
-    "ATKCHANGE"
-   ],
-   "applies": [
+    },
     {
      "effect": "UPDATE_DEFENSE",
      "to": {
@@ -225,7 +158,8 @@
          },
          "card": {
           "positions": [
-           "DEFENSE"
+           "FACEUP_DEFENSE",
+           "FACEDOWN_DEFENSE"
           ]
          },
          "ofAffectedController": false
@@ -237,7 +171,6 @@
    ]
   },
   {
-   "index": 4,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -250,43 +183,22 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 897010913,
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -298,14 +210,15 @@
         "min": 1,
         "max": 1
        },
+       "card": {},
        "from": {
         "opponent": [
          "ONFIELD"
         ]
        },
-       "card": {},
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -327,27 +240,11 @@
        },
        "card": {
         "positions": [
-         "DEFENSE"
+         "FACEUP_DEFENSE",
+         "FACEDOWN_DEFENSE"
         ]
        },
        "targetable": false
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {},
-       "targetable": true
       }
      }
     }
@@ -355,7 +252,7 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "9f3e6a1b36b3949d5c26d7a3ffcfdc3d805ee469fc631a1efe25167bb0fb9a76"
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
  }
 }

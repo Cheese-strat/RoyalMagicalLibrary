@@ -3,18 +3,12 @@
  "name": "Tri-Brigade Mercourier",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "DARK",
-   "race": "WINDBEAST",
-   "level": 4,
-   "atk": 800,
-   "def": 0
-  },
+  "frame": "EFFECT",
+  "attribute": "DARK",
+  "race": "WINDBEAST",
+  "level": 4,
+  "atk": 800,
+  "def": 0,
   "archetypes": [
    333
   ]
@@ -38,7 +32,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -53,27 +46,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "categories": [
-    "DISABLE"
-   ],
-   "declares": [
-    {
-     "category": "DISABLE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TO_GRAVE",
@@ -97,12 +77,28 @@
        "cards": {
         "who": "CHAIN_LINK"
        },
-       "pick": "CHAIN_LINK"
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
    ],
    "requires": [
+    {
+     "player": {
+      "which": "REASON",
+      "is": "OPPONENT"
+     }
+    },
+    {
+     "chainLink": {
+      "types": [
+       "MONSTER"
+      ]
+     }
+    },
     {
      "atLeast": 1,
      "of": {
@@ -127,89 +123,10 @@
        "targetable": false
       }
      }
-    },
-    {
-     "player": {
-      "which": "REASON",
-      "is": "OPPONENT"
-     }
-    },
-    {
-     "chainLink": {
-      "types": [
-       "MONSTER"
-      ]
-     }
-    },
-    {
-     "chainLink": {
-      "negatable": "EFFECT"
-     }
-    },
-    {
-     "any": [
-      {
-       "all": [
-        {
-         "is": {
-          "cards": {
-           "who": "THIS_CARD"
-          },
-          "filter": {
-           "places": [
-            "MZONE"
-           ]
-          }
-         }
-        },
-        {
-         "not": {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "statuses": [
-             "BATTLE_DESTROYED"
-            ]
-           }
-          }
-         }
-        }
-       ]
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "places": [
-          "HAND"
-         ]
-        }
-       }
-      }
-     ]
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "GRAVE_AS_COST"
-       ]
-      }
-     }
     }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -221,46 +138,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "categories": [
-    "TOHAND",
-    "SEARCH"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -272,15 +166,7 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
-        "able": [
-         "HAND"
-        ],
         "anyOf": [
          {
           "names": [
@@ -293,115 +179,53 @@
           ],
           "mentions": [
            68468459
-          ],
-          "none": [
-           {
-            "names": [
-             19096726
-            ]
-           }
           ]
          }
+        ],
+        "none": [
+         {
+          "names": [
+           19096726
+          ]
+         }
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
         ]
        },
        "reasons": [
         "EFFECT"
        ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "anyOf": [
-         {
-          "names": [
-           68468459
-          ]
-         },
-         {
-          "types": [
-           "MONSTER"
-          ],
-          "mentions": [
-           68468459
-          ],
-          "none": [
-           {
-            "names": [
-             19096726
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       "player": "OPPONENT"
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "anyOf": [
-         {
-          "names": [
-           68468459
-          ]
-         },
-         {
-          "types": [
-           "MONSTER"
-          ],
-          "mentions": [
-           68468459
-          ],
-          "none": [
-           {
-            "names": [
-             19096726
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "d6b648a6d5fba32258ebffbc7634c1bfaf4f815bf79f962e37f40599c32ca18b"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/requires/2/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

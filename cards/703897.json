@@ -1,0 +1,303 @@
+{
+ "code": 703897,
+ "name": "Orcust Crescendo",
+ "printed": {
+  "kind": "TRAP",
+  "subType": "COUNTER",
+  "archetypes": [
+   283
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": false,
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    283
+   ]
+  }
+ },
+ "effects": [
+  {
+   "kind": "ACTIVATE",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 3,
+   "event": "CHAINING",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "flags": [
+    "DAMAGE_STEP",
+    "DAMAGE_CAL"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "NEGATE_ACTIVATION",
+       "cards": {
+        "who": "CHAIN_LINK"
+       },
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "BANISH",
+       "cards": {
+        "who": "CHAIN_LINK_CARD"
+       },
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "any": [
+      {
+       "chainLink": {
+        "effectTypes": [
+         "ACTIVATE"
+        ]
+       }
+      },
+      {
+       "chainLink": {
+        "types": [
+         "MONSTER"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "atLeast": 1,
+     "of": {
+      "matching": {
+       "count": 1,
+       "from": {
+        "own": [
+         "MZONE"
+        ]
+       },
+       "card": {
+        "archetypes": [
+         283
+        ],
+        "types": [
+         "LINK"
+        ],
+        "states": [
+         "FACEUP"
+        ]
+       },
+       "targetable": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "QUICK",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 2,
+   "event": "FREE_CHAIN",
+   "from": [
+    "GRAVE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "cost": [
+    {
+     "move": "BANISH",
+     "cards": {
+      "who": "THIS_CARD"
+     },
+     "pick": "THIS_CARD",
+     "reasons": [
+      "COST"
+     ]
+    }
+   ],
+   "onActivation": [
+    {
+     "move": "PLAYER_EFFECT",
+     "player": "OWN",
+     "until": [
+      "END_PHASE"
+     ],
+     "oath": true,
+     "effect": {
+      "kind": "CONTINUOUS",
+      "fromProcedure": false,
+      "inSummons": false,
+      "mandatory": false,
+      "targets": false,
+      "offered": {
+       "own": [],
+       "opponent": []
+      },
+      "applies": [
+       {
+        "effect": "CANNOT_SPECIAL_SUMMON",
+        "to": {
+         "players": "OWN"
+        },
+        "cards": {
+         "none": [
+          {
+           "attributes": [
+            "DARK"
+           ],
+           "races": [
+            "MACHINE"
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "reasons": [
+      "EFFECT"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "TO_HAND",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "attributes": [
+         "DARK"
+        ],
+        "races": [
+         "MACHINE"
+        ],
+        "types": [
+         "MONSTER"
+        ],
+        "anyOf": [
+         {
+          "places": [
+           "DECK"
+          ]
+         },
+         {
+          "states": [
+           "FACEUP"
+          ]
+         }
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK",
+         "REMOVED"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "not": {
+      "exists": {
+       "happened": {
+        "events": [
+         "SPSUMMON_SUCCESS"
+        ],
+        "card": {
+         "summonedByPlayer": "OWN",
+         "none": [
+          {
+           "attributes": [
+            "DARK"
+           ],
+           "races": [
+            "MACHINE"
+           ]
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/requires/1/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/does/0/moves/0/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  }
+ ]
+}

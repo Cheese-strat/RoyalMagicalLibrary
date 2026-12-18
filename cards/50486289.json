@@ -3,25 +3,27 @@
  "name": "Amazoness War Chief",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "EARTH",
-   "race": "WARRIOR",
-   "level": 5,
-   "atk": 1900,
-   "def": 0
-  },
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "WARRIOR",
+  "level": 5,
+  "atk": 1900,
+  "def": 0,
   "archetypes": [
    4
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentions": [
+    24094653
+   ],
+   "mentionsArchetypes": [
+    4
+   ]
+  }
  },
  "summons": [
   {
@@ -43,7 +45,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -56,39 +57,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -96,8 +77,8 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -116,19 +97,13 @@
          ]
         },
         "card": {
-         "anyOf": [
+         "none": [
           {
+           "archetypes": [
+            4
+           ],
            "states": [
-            "FACEDOWN"
-           ]
-          },
-          {
-           "none": [
-            {
-             "archetypes": [
-              4
-             ]
-            }
+            "FACEUP"
            ]
           }
          ]
@@ -138,35 +113,9 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON"
-       ]
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -178,17 +127,18 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "categories": [
-    "SSET"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -196,25 +146,71 @@
      "optional": false,
      "moves": [
       {
+       "move": "SET",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "anyOf": [
+         {
+          "archetypes": [
+           4
+          ],
+          "types": [
+           "SPELL",
+           "TRAP"
+          ]
+         },
+         {
+          "names": [
+           24094653
+          ]
+         }
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
-          "effect": "CANNOT_ATTACK",
+          "effect": "CANNOT_ATTACK_ANNOUNCE",
           "to": {
-           "places": {
-            "own": [
-             "MZONE"
-            ]
-           }
+           "players": "OWN"
           },
           "cards": {
            "none": [
@@ -228,100 +224,15 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
-       ]
-      },
-      {
-       "move": "SET",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "able": [
-         "SET"
-        ],
-        "anyOf": [
-         {
-          "types": [
-           "SPELL",
-           "TRAP"
-          ],
-          "archetypes": [
-           4
-          ]
-         },
-         {
-          "names": [
-           24094653
-          ]
-         }
-        ]
-       },
-       "requires": [
-        {
-         "atLeast": 1,
-         "of": {
-          "cards": {
-           "ref": "CHOSEN1"
-          }
-         }
-        }
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "able": [
-         "SET"
-        ],
-        "anyOf": [
-         {
-          "types": [
-           "SPELL",
-           "TRAP"
-          ],
-          "archetypes": [
-           4
-          ]
-         },
-         {
-          "names": [
-           24094653
-          ]
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -333,17 +244,18 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "categories": [
-    "SSET"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -351,25 +263,71 @@
      "optional": false,
      "moves": [
       {
+       "move": "SET",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "anyOf": [
+         {
+          "archetypes": [
+           4
+          ],
+          "types": [
+           "SPELL",
+           "TRAP"
+          ]
+         },
+         {
+          "names": [
+           24094653
+          ]
+         }
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
-          "effect": "CANNOT_ATTACK",
+          "effect": "CANNOT_ATTACK_ANNOUNCE",
           "to": {
-           "places": {
-            "own": [
-             "MZONE"
-            ]
-           }
+           "players": "OWN"
           },
           "cards": {
            "none": [
@@ -383,101 +341,43 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
-       ]
-      },
-      {
-       "move": "SET",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "able": [
-         "SET"
-        ],
-        "anyOf": [
-         {
-          "types": [
-           "SPELL",
-           "TRAP"
-          ],
-          "archetypes": [
-           4
-          ]
-         },
-         {
-          "names": [
-           24094653
-          ]
-         }
-        ]
-       },
-       "requires": [
-        {
-         "atLeast": 1,
-         "of": {
-          "cards": {
-           "ref": "CHOSEN1"
-          }
-         }
-        }
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "able": [
-         "SET"
-        ],
-        "anyOf": [
-         {
-          "types": [
-           "SPELL",
-           "TRAP"
-          ],
-          "archetypes": [
-           4
-          ]
-         },
-         {
-          "names": [
-           24094653
-          ]
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "fb5af623cfc69a7f9d9c528f2ce595fcdc9b83a254b5e0490efc200011ad5f45"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/requires/0/not/of/matching/card/none/0/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/2/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

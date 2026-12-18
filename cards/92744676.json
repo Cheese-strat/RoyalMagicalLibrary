@@ -3,23 +3,15 @@
  "name": "Zapper Shrimp",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "TUNER",
-   "SYNCHRO"
+  "frame": "SYNCHRO",
+  "abilities": [
+   "TUNER"
   ],
-  "monster": {
-   "frame": "SYNCHRO",
-   "abilities": [
-    "TUNER"
-   ],
-   "attribute": "LIGHT",
-   "race": "FISH",
-   "level": 2,
-   "atk": 1000,
-   "def": 1200
-  }
+  "attribute": "LIGHT",
+  "race": "FISH",
+  "level": 2,
+  "atk": 1000,
+  "def": 1200
  },
  "rules": {
   "mustBeProperlySummoned": true,
@@ -53,24 +45,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1164
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -78,26 +52,23 @@
    "speed": 1,
    "event": "SPSUMMON_SUCCESS",
    "eventOf": "SELF",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
    "targets": true,
    "flags": [
     "CARD_TARGET",
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1483914816,
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": "ALL",
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TO_GRAVE",
@@ -109,18 +80,15 @@
       "min": 1,
       "max": 1
      },
+     "card": {
+      "states": [
+       "NOT_SELF"
+      ]
+     },
      "from": {
       "own": [
        "HAND",
        "ONFIELD"
-      ]
-     },
-     "card": {
-      "able": [
-       "GRAVE_AS_COST"
-      ],
-      "states": [
-       "NOT_SELF"
       ]
      },
      "reasons": [
@@ -133,18 +101,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -156,74 +112,27 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
        "card": {
         "types": [
          "SPELL",
          "TRAP"
         ]
        },
+       "from": {
+        "opponent": [
+         "ONFIELD"
+        ]
+       },
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND",
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "GRAVE_AS_COST"
-        ],
-        "states": [
-         "NOT_SELF"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
    ]
   },
   {
-   "index": 3,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -242,101 +151,41 @@
    },
    "targets": false,
    "offered": {
-    "opponent": [
-     "MAIN_END",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "description": 1483914817,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "EXTRA"
-     ],
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "not": {
-        "any": [
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "controller": "OPPONENT"
-           }
-          }
-         },
-         {
-          "not": {
-           "stillOnChain": {
-            "who": "THIS_CARD"
-           }
-          }
-         },
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "states": [
-             "FACEDOWN"
-            ]
-           }
-          }
-         }
-        ]
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SYNCHRO_SUMMON",
        "cards": {
-        "ref": "CHOSEN2"
+        "ref": "CHOSEN1"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
+       "card": {
+        "types": [
+         "SYNCHRO"
+        ]
+       },
        "from": {
         "own": [
          "EXTRA"
         ]
        },
-       "card": {
-        "able": [
-         "SYNCHRO_SUMMON_NOW"
-        ]
-       }
+       "to": {
+        "who": "THIS_CARD"
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -346,45 +195,31 @@
      "turn": "OPPONENT"
     },
     {
-     "any": [
-      {
-       "phase": [
-        "MAIN1"
-       ]
-      },
-      {
-       "phase": [
-        "MAIN2"
-       ]
-      }
+     "phase": [
+      "MAIN1",
+      "MAIN2"
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "able": [
-         "SYNCHRO_SUMMON_NOW"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "03e4623c3dd2d8d001d933dfdd558a9f1c30a260b023f2eeef6712528ccd5fcd"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

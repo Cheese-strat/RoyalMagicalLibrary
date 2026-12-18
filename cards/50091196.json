@@ -3,23 +3,15 @@
  "name": "Formula Synchron",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "TUNER",
-   "SYNCHRO"
+  "frame": "SYNCHRO",
+  "abilities": [
+   "TUNER"
   ],
-  "monster": {
-   "frame": "SYNCHRO",
-   "abilities": [
-    "TUNER"
-   ],
-   "attribute": "LIGHT",
-   "race": "MACHINE",
-   "level": 2,
-   "atk": 200,
-   "def": 1500
-  },
+  "attribute": "LIGHT",
+  "race": "MACHINE",
+  "level": 2,
+  "atk": 200,
+  "def": 1500,
   "archetypes": [
    4119
   ]
@@ -56,24 +48,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1164
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -82,21 +56,10 @@
    "event": "SPSUMMON_SUCCESS",
    "eventOf": "SELF",
    "targets": false,
-   "flags": [
-    "PLAYER_TARGET"
-   ],
-   "offered": {},
-   "description": 801459136,
-   "categories": [
-    "DRAW"
-   ],
-   "declares": [
-    {
-     "category": "DRAW",
-     "amount": 1,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -128,17 +91,12 @@
      }
     }
    ],
-   "legal": [
-    {
-     "canDraw": {
-      "player": "OWN",
-      "count": 1
-     }
-    }
+   "flags": [
+    "DAMAGE_STEP",
+    "PLAYER_TARGET"
    ]
   },
   {
-   "index": 3,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -157,101 +115,41 @@
    },
    "targets": false,
    "offered": {
-    "opponent": [
-     "MAIN_END",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "description": 801459137,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "EXTRA"
-     ],
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "not": {
-        "any": [
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "controller": "OPPONENT"
-           }
-          }
-         },
-         {
-          "not": {
-           "stillOnChain": {
-            "who": "THIS_CARD"
-           }
-          }
-         },
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "states": [
-             "FACEDOWN"
-            ]
-           }
-          }
-         }
-        ]
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SYNCHRO_SUMMON",
        "cards": {
-        "ref": "CHOSEN2"
+        "ref": "CHOSEN1"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
+       "card": {
+        "types": [
+         "SYNCHRO"
+        ]
+       },
        "from": {
         "own": [
          "EXTRA"
         ]
        },
-       "card": {
-        "able": [
-         "SYNCHRO_SUMMON_NOW"
-        ]
-       }
+       "to": {
+        "who": "THIS_CARD"
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -261,45 +159,37 @@
      "turn": "OPPONENT"
     },
     {
-     "any": [
-      {
-       "phase": [
-        "MAIN1"
-       ]
-      },
-      {
-       "phase": [
-        "MAIN2"
-       ]
-      }
+     "phase": [
+      "MAIN1",
+      "MAIN2"
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "able": [
-         "SYNCHRO_SUMMON_NOW"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "ed6a5f9c11725870830aa7ae373494ca008542a14828dd6d0715b4820f03136a"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/0/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  }
+ ]
 }

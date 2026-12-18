@@ -3,26 +3,24 @@
  "name": "Centur-Ion Legatia",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "SYNCHRO"
-  ],
-  "monster": {
-   "frame": "SYNCHRO",
-   "attribute": "LIGHT",
-   "race": "MACHINE",
-   "level": 12,
-   "atk": 3500,
-   "def": 2000
-  },
+  "frame": "SYNCHRO",
+  "attribute": "LIGHT",
+  "race": "MACHINE",
+  "level": 12,
+  "atk": 3500,
+  "def": 2000,
   "archetypes": [
    418
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    418
+   ]
+  }
  },
  "summons": [
   {
@@ -52,24 +50,43 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "CONTINUOUS",
-   "fromProcedure": true,
+   "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "from": [
-    "EXTRA"
+    "MZONE"
    ],
    "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1164
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "INDESTRUCTABLE_BATTLE",
+     "to": {
+      "places": {
+       "own": [
+        "MZONE"
+       ]
+      }
+     },
+     "cards": {
+      "numbers": {
+       "ATTACK": {
+        "max": 2000
+       }
+      },
+      "states": [
+       "FACEUP"
+      ]
+     },
+     "value": 1
+    }
+   ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -81,26 +98,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
-    "DELAY"
+    "DAMAGE_STEP",
+    "DELAY",
+    "PLAYER_TARGET"
    ],
-   "offered": {},
-   "description": 255721488,
-   "categories": [
-    "TOHAND",
-    "SEARCH"
-   ],
-   "declares": [
-    {
-     "category": "DRAW",
-     "amount": 1,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -122,168 +132,57 @@
      "link": "THEN",
      "level": "SUBSEQUENT",
      "optional": true,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "DRAW"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "matching": {
-         "count": 1,
-         "from": {
-          "opponent": [
-           "MZONE"
-          ]
-         },
-         "card": {
-          "states": [
-           "FACEUP"
-          ]
-         },
-         "targetable": false
-        }
-       }
-      },
-      {
-       "atLeast": 2,
-       "of": {
-        "cards": {
-         "who": "HIGHEST",
-         "of": {
-          "ref": "ALL1"
-         }
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "ref": "CHOSEN2"
+        "ref": "CHOSEN1"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
-       "reasons": [
-        "EFFECT"
-       ]
-      }
-     ]
-    },
-    {
-     "part": 3,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": true,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "DRAW"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "matching": {
-         "count": 1,
-         "from": {
-          "opponent": [
-           "MZONE"
-          ]
-         },
-         "card": {
-          "states": [
-           "FACEUP"
-          ]
-         },
-         "targetable": false
-        }
-       }
-      },
-      {
-       "not": {
-        "atLeast": 2,
-        "of": {
-         "cards": {
+       "card": {
+        "states": [
+         "FACEUP"
+        ],
+        "among": [
+         {
           "who": "HIGHEST",
           "of": {
-           "ref": "ALL1"
-          }
+           "all": {
+            "from": {
+             "opponent": [
+              "MZONE"
+             ]
+            },
+            "card": {
+             "states": [
+              "FACEUP"
+             ]
+            }
+           }
+          },
+          "by": "ATTACK"
          }
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "DESTROY",
-       "cards": {
-        "who": "HIGHEST",
-        "of": {
-         "ref": "ALL1"
-        }
+        ]
+       },
+       "from": {
+        "opponent": [
+         "MZONE"
+        ]
        },
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "canDraw": {
-      "player": "OWN",
-      "count": 1
-     }
-    }
    ]
   },
   {
-   "index": 3,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "MZONE"
-   ],
-   "targets": false,
-   "offered": {},
-   "applies": [
-    {
-     "effect": "INDESTRUCTABLE_BATTLE",
-     "to": {
-      "places": {
-       "own": [
-        "MZONE"
-       ]
-      }
-     },
-     "cards": {
-      "states": [
-       "FACEUP"
-      ],
-      "numbers": {
-       "ATTACK": {
-        "max": 2000
-       }
-      }
-     },
-     "value": 1
-    }
-   ]
-  },
-  {
-   "index": 4,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -298,35 +197,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
-   "offered": {},
-   "description": 255721489,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "SZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "PLACE",
@@ -338,86 +221,55 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "GRAVE",
-         "HAND"
-        ]
-       },
        "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "archetypes": [
-         418
-        ],
-        "states": [
-         "NOT_NECRO_VALLEY"
-        ],
         "none": [
-         {
-          "states": [
-           "FORBIDDEN"
-          ]
-         },
          {
           "types": [
            "SYNCHRO"
           ]
          }
+        ],
+        "archetypes": [
+         418
+        ],
+        "types": [
+         "MONSTER"
         ]
-       }
+       },
+       "from": {
+        "own": [
+         "HAND",
+         "GRAVE"
+        ]
+       },
+       "position": [
+        "FACEUP"
+       ],
+       "zones": [
+        "SZONE"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
       },
       {
        "move": "GIVE_EFFECT",
        "cards": {
         "ref": "CHOSEN1"
        },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "GRAVE",
-         "HAND"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "archetypes": [
-         418
-        ],
-        "states": [
-         "NOT_NECRO_VALLEY"
-        ],
-        "none": [
-         {
-          "states": [
-           "FORBIDDEN"
-          ]
-         },
-         {
-          "types": [
-           "SYNCHRO"
-          ]
-         }
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "CANNOT_DISABLE"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CHANGE_TYPE",
@@ -426,65 +278,44 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE",
-         "HAND"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "archetypes": [
-         418
-        ],
-        "none": [
-         {
-          "states": [
-           "FORBIDDEN"
-          ]
-         },
-         {
-          "types": [
-           "SYNCHRO"
-          ]
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "SZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "5a8f8685f16e1b32d97184ead5d5bd36842b519d44b8329f9e70553689e99236"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/applies/0/cards/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/1/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  }
+ ]
 }

@@ -3,19 +3,12 @@
  "name": "Black Rose Dragon",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "SYNCHRO"
-  ],
-  "monster": {
-   "frame": "SYNCHRO",
-   "attribute": "FIRE",
-   "race": "DRAGON",
-   "level": 7,
-   "atk": 2400,
-   "def": 1800
-  },
+  "frame": "SYNCHRO",
+  "attribute": "FIRE",
+  "race": "DRAGON",
+  "level": 7,
+  "atk": 2400,
+  "def": 1800,
   "archetypes": [
    4387
   ]
@@ -52,24 +45,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1164
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -78,44 +53,24 @@
    "event": "SPSUMMON_SUCCESS",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "description": 1177287536,
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": "ALL",
-     "cards": {
-      "ref": "ALL1"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL2"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "ref": "ALL2"
+        "ref": "ALL1"
        },
        "pick": "ALL",
        "count": "ALL",
+       "card": {},
        "from": {
         "own": [
          "ONFIELD"
@@ -124,9 +79,9 @@
          "ONFIELD"
         ]
        },
-       "card": {},
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -146,29 +101,11 @@
      }
     }
    ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ],
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {},
-       "targetable": false
-      }
-     }
-    }
+   "flags": [
+    "DAMAGE_STEP"
    ]
   },
   {
-   "index": 3,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -188,25 +125,10 @@
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 1177287537,
-   "categories": [
-    "POSITION",
-    "ATKCHANGE"
-   ],
-   "declares": [
-    {
-     "category": "POSITION",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "BANISH",
@@ -218,24 +140,21 @@
       "min": 1,
       "max": 1
      },
+     "card": {
+      "races": [
+       "PLANT"
+      ],
+      "types": [
+       "MONSTER"
+      ]
+     },
      "from": {
       "own": [
        "GRAVE"
       ]
      },
-     "card": {
-      "races": [
-       "PLANT"
-      ],
-      "able": [
-       "REMOVE_AS_COST"
-      ]
-     },
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
@@ -244,40 +163,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "not": {
-        "any": [
-         {
-          "not": {
-           "exists": {
-            "ref": "TARGET"
-           }
-          }
-         },
-         {
-          "is": {
-           "cards": {
-            "ref": "TARGET"
-           },
-           "filter": {
-            "positions": [
-             "ATTACK"
-            ]
-           }
-          }
-         },
-         {
-          "not": {
-           "stillOnChain": {
-            "ref": "TARGET"
-           }
-          }
-         }
-        ]
-       }
-      }
-     ],
      "moves": [
       {
        "move": "CHANGE_POSITION",
@@ -289,16 +174,23 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "positions": [
+         "FACEUP_DEFENSE",
+         "FACEDOWN_DEFENSE"
+        ]
+       },
        "from": {
         "opponent": [
          "MZONE"
         ]
        },
-       "card": {
-        "positions": [
-         "DEFENSE"
-        ]
-       }
+       "position": [
+        "FACEUP_ATTACK"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -307,75 +199,26 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "not": {
-        "any": [
-         {
-          "not": {
-           "exists": {
-            "ref": "TARGET"
-           }
-          }
-         },
-         {
-          "is": {
-           "cards": {
-            "ref": "TARGET"
-           },
-           "filter": {
-            "positions": [
-             "ATTACK"
-            ]
-           }
-          }
-         },
-         {
-          "not": {
-           "stillOnChain": {
-            "ref": "TARGET"
-           }
-          }
-         }
-        ]
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "CHANGE_POSITION"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
        "cards": {
         "ref": "TARGET"
        },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "positions": [
-         "DEFENSE"
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "SET_ATTACK_FINAL",
@@ -384,63 +227,32 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "positions": [
-         "DEFENSE"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "races": [
-         "PLANT"
-        ],
-        "able": [
-         "REMOVE_AS_COST"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "f23e5710bfbf8a8f13cd0662df08ca01c1e9d9ccb706a9c638b42616b19e429a"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

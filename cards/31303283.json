@@ -3,18 +3,12 @@
  "name": "Hazy Flame Hyppogrif",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "FIRE",
-   "race": "PYRO",
-   "level": 6,
-   "atk": 2100,
-   "def": 200
-  },
+  "frame": "EFFECT",
+  "attribute": "FIRE",
+  "race": "PYRO",
+  "level": 6,
+  "atk": 2100,
+  "def": 200,
   "archetypes": [
    4221
   ]
@@ -43,7 +37,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -52,20 +45,19 @@
     "MZONE"
    ],
    "targets": false,
-   "flags": [
-    "SINGLE_RANGE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "CANNOT_BE_EFFECT_TARGET",
      "to": "THIS_CARD",
-     "value": {},
+     "value": 1,
      "requires": [
       {
-       "player": {
-        "which": "REASON",
-        "is": "OPPONENT"
+       "effect": {
+        "player": "OPPONENT"
        }
       }
      ]
@@ -73,7 +65,6 @@
    ]
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -90,11 +81,10 @@
     "oath": false
    },
    "targets": false,
-   "offered": {},
-   "description": 500852528,
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TRIBUTE",
@@ -107,15 +97,34 @@
       "max": 1
      },
      "card": {
+      "states": [
+       "NOT_SELF"
+      ],
       "attributes": [
        "FIRE"
       ],
-      "states": [
-       "NOT_SELF"
+      "anyOf": [
+       {
+        "places": [
+         "MZONE"
+        ],
+        "controller": "OWN"
+       },
+       {
+        "states": [
+         "FACEUP"
+        ]
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "MZONE"
       ]
      },
      "reasons": [
-      "COST"
+      "COST",
+      "RELEASE"
      ]
     }
    ],
@@ -124,25 +133,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -150,14 +140,20 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -166,38 +162,38 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "RESET_DISABLE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "among": {
-       "cards": {
-        "who": "TRIBUTABLE"
-       },
-       "card": {
-        "attributes": [
-         "FIRE"
-        ],
-        "states": [
-         "NOT_SELF"
-        ]
-       }
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "55b14c0c590073c7c0a0d3dd7196aa0d07c4099e9ce49d403a97a006420ee55a"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/cost/0/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind",
+    "own-monsters-are-revealed-as-they-are-used"
+   ]
+  },
+  {
+   "path": "effects/1/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

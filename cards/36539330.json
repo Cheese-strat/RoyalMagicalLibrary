@@ -3,18 +3,12 @@
  "name": "Jabbing Panda",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "WATER",
-   "race": "BEASTWARRIOR",
-   "level": 3,
-   "atk": 1500,
-   "def": 1000
-  }
+  "frame": "EFFECT",
+  "attribute": "WATER",
+  "race": "BEASTWARRIOR",
+  "level": 3,
+  "atk": 1500,
+  "def": 1000
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -27,17 +21,6 @@
     "HAND"
    ],
    "requires": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
     {
      "atLeast": 2,
      "of": {
@@ -63,7 +46,15 @@
       }
      }
     }
-   ]
+   ],
+   "kind": "UNCLASSIFIED",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": true,
+    "counter": 0
+   }
   },
   {
    "method": "NORMAL",
@@ -74,88 +65,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": true,
-   "mandatory": false,
-   "from": [
-    "HAND"
-   ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "NAME",
-    "counter": 0,
-    "oath": true
-   },
-   "targets": false,
-   "flags": [
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "applies": [
-    {
-     "effect": "SPSUMMON_PROC",
-     "to": "DUEL"
-    }
-   ],
-   "requires": [
-    {
-     "any": [
-      {
-       "not": {
-        "exists": {
-         "who": "THIS_CARD"
-        }
-       }
-      },
-      {
-       "all": [
-        {
-         "atLeast": 1,
-         "of": {
-          "freeZones": {
-           "own": [
-            "MZONE"
-           ]
-          },
-          "forExtraDeck": false
-         }
-        },
-        {
-         "atLeast": 2,
-         "of": {
-          "matching": {
-           "count": 2,
-           "from": {
-            "own": [
-             "MZONE"
-            ],
-            "opponent": [
-             "MZONE"
-            ]
-           },
-           "card": {
-            "races": [
-             "BEASTWARRIOR"
-            ],
-            "states": [
-             "FACEUP"
-            ]
-           },
-           "targetable": false
-          }
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -167,43 +76,24 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "categories": [
-    "ATKCHANGE"
-   ],
-   "declares": [
-    {
-     "category": "ATKCHANGE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -215,24 +105,29 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
        "card": {
         "states": [
          "FACEUP"
         ]
        },
+       "from": {
+        "own": [
+         "MZONE"
+        ]
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -241,8 +136,8 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -257,28 +152,8 @@
       "filter": {
        "wasIn": [
         "ONFIELD"
-       ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
+       ],
+       "controller": "OWN"
       }
      }
     }
@@ -286,7 +161,27 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "a036750456946a84c5af2e6ce62edc54cf8175e62d81dcd58f4f9c88f1c87123"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/1",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

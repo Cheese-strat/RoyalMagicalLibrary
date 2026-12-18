@@ -3,18 +3,12 @@
  "name": "Sauge de Fleur",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "DARK",
-   "race": "SPELLCASTER",
-   "level": 8,
-   "atk": 2900,
-   "def": 0
-  }
+  "frame": "EFFECT",
+  "attribute": "DARK",
+  "race": "SPELLCASTER",
+  "level": 8,
+  "atk": 2900,
+  "def": 0
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -40,7 +34,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -53,57 +46,22 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 1360524512,
-   "categories": [
-    "DESTROY",
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": "ALL",
-     "cards": {
-      "ref": "TARGET",
-      "plus": [
-       {
-        "ref": "TARGET"
-       }
-      ]
-     },
-     "possible": false
-    },
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -111,8 +69,8 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -122,55 +80,16 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "TARGET"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "ref": "TARGET"
+        "who": "THIS_CARD"
        },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "ONFIELD"
-        ],
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "except": [
-         {
-          "ref": "TARGET"
-         }
-        ]
-       },
+       "pick": "THIS_CARD",
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -178,69 +97,92 @@
    ],
    "legal": [
     {
-     "atLeast": 1,
+     "atLeast": 2,
      "of": {
       "matching": {
-       "count": 1,
+       "count": 2,
        "from": {
         "own": [
-         "MZONE"
+         "MZONE",
+         "ONFIELD"
+        ],
+        "opponent": [
+         "ONFIELD"
         ]
        },
        "card": {
-        "needs": [
+        "anyOf": [
          {
-          "count": 1,
-          "from": {
-           "own": [
-            "ONFIELD"
-           ],
-           "opponent": [
-            "ONFIELD"
-           ]
-          },
-          "card": {
-           "except": [
-            {
-             "who": "CHECKED_CARD"
-            }
-           ]
-          },
-          "targetable": true
+          "places": [
+           "MZONE"
+          ],
+          "controller": "OWN"
+         },
+         {
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OWN"
+         },
+         {
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OPPONENT"
          }
         ]
        },
+       "pickRequires": [
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "places": [
+             "MZONE"
+            ],
+            "controller": "OWN"
+           }
+          }
+         }
+        },
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "anyOf": [
+             {
+              "places": [
+               "ONFIELD"
+              ],
+              "controller": "OWN"
+             },
+             {
+              "places": [
+               "ONFIELD"
+              ],
+              "controller": "OPPONENT"
+             }
+            ]
+           }
+          }
+         }
+        }
+       ],
        "targetable": true
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON"
-       ]
       }
      }
     }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -252,58 +194,24 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1360524513,
-   "categories": [
-    "TOHAND",
-    "TODECK",
-    "SEARCH"
-   ],
-   "declares": [
-    {
-     "category": "TODECK",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    },
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK",
-      "GRAVE"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_DECK",
@@ -315,54 +223,24 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "NOT_SELF"
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
        "from": {
         "own": [
          "GRAVE"
         ]
        },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "able": [
-         "DECK"
-        ],
-        "states": [
-         "NOT_SELF"
-        ],
-        "needs": [
-         {
-          "count": 1,
-          "from": {
-           "own": [
-            "DECK",
-            "GRAVE"
-           ]
-          },
-          "card": {
-           "races": [
-            "PLANT"
-           ],
-           "able": [
-            "HAND"
-           ],
-           "numbers": {
-            "LEVEL": {
-             "is": [
-              1
-             ]
-            }
-           }
-          },
-          "targetable": false
-         }
-        ]
-       },
-       "reasons": [
-        "EFFECT"
-       ],
        "deckPlace": [
         "DECKSHUFFLE"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -372,27 +250,6 @@
      "link": "THEN",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "TO_DECK"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -404,69 +261,30 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK",
-         "GRAVE"
-        ]
-       },
        "card": {
-        "races": [
-         "PLANT"
-        ],
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "NOT_NECRO_VALLEY"
-        ],
         "numbers": {
          "LEVEL": {
           "is": [
            1
           ]
          }
-        }
+        },
+        "races": [
+         "PLANT"
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK",
+         "GRAVE"
+        ]
        },
        "reasons": [
         "EFFECT"
        ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK",
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "races": [
-         "PLANT"
-        ],
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "NOT_NECRO_VALLEY"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "is": [
-           1
-          ]
-         }
-        }
-       },
-       "player": "OPPONENT"
       }
      ]
     }
@@ -480,61 +298,8 @@
       "filter": {
        "wasIn": [
         "ONFIELD"
-       ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "able": [
-         "DECK"
-        ],
-        "states": [
-         "NOT_SELF"
-        ],
-        "needs": [
-         {
-          "count": 1,
-          "from": {
-           "own": [
-            "DECK",
-            "GRAVE"
-           ]
-          },
-          "card": {
-           "races": [
-            "PLANT"
-           ],
-           "able": [
-            "HAND"
-           ],
-           "numbers": {
-            "LEVEL": {
-             "is": [
-              1
-             ]
-            }
-           }
-          },
-          "targetable": false
-         }
-        ]
-       },
-       "targetable": true
+       ],
+       "controller": "OWN"
       }
      }
     }
@@ -542,7 +307,21 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "bf639c789219921728da93ab113dfcfd1b645f3abd7ba1641bc8db13d5986034"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

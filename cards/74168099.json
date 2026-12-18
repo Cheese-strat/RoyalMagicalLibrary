@@ -3,19 +3,12 @@
  "name": "Brotherhood of the Fire Fist - Horse Prince",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "SYNCHRO"
-  ],
-  "monster": {
-   "frame": "SYNCHRO",
-   "attribute": "FIRE",
-   "race": "BEASTWARRIOR",
-   "level": 6,
-   "atk": 2200,
-   "def": 2200
-  },
+  "frame": "SYNCHRO",
+  "attribute": "FIRE",
+  "race": "BEASTWARRIOR",
+  "level": 6,
+  "atk": 2200,
+  "def": 2200,
   "archetypes": [
    121
   ]
@@ -56,24 +49,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1164
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -82,50 +57,15 @@
    "event": "SPSUMMON_SUCCESS",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "description": 1186689584,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -137,28 +77,28 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
-        "attributes": [
-         "FIRE"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
         "numbers": {
          "LEVEL": {
           "is": [
            3
           ]
          }
-        }
+        },
+        "attributes": [
+         "FIRE"
+        ],
+        "types": [
+         "MONSTER"
+        ]
        },
-       "position": [
-        "FACEUP"
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -178,51 +118,11 @@
      }
     }
    ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "attributes": [
-         "FIRE"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "is": [
-           3
-          ]
-         }
-        }
-       },
-       "targetable": false
-      }
-     }
-    }
+   "flags": [
+    "DAMAGE_STEP"
    ]
   },
   {
-   "index": 3,
    "kind": "AUTO",
    "fromProcedure": false,
    "inSummons": false,
@@ -230,7 +130,10 @@
    "event": "SPSUMMON_SUCCESS",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -240,20 +143,19 @@
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "labelObject": {
-         "effect": 3
+        "offered": {
+         "own": [],
+         "opponent": []
         },
-        "offered": {},
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
@@ -270,8 +172,8 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -294,7 +196,22 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "304eb0bdad81ac38e8e04a4479ed23e95a10a5e72b0906f1664179834fa7aa68"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

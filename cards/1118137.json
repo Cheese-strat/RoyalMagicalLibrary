@@ -3,11 +3,7 @@
  "name": "Power of the Guardians",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "EQUIP"
-  ],
-  "spellTrap": "EQUIP",
+  "subType": "EQUIP",
   "archetypes": [
    82
   ]
@@ -19,6 +15,9 @@
    1
   ],
   "listed": {
+   "countersPlaced": [
+    1
+   ],
    "countersMentioned": [
     1
    ]
@@ -26,7 +25,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -38,52 +36,15 @@
     "CARD_TARGET",
     "CONTINUOUS_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "EQUIP"
-   ],
-   "declares": [
-    {
-     "category": "EQUIP",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "EQUIP",
@@ -93,7 +54,10 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -124,7 +88,31 @@
    ]
   },
   {
-   "index": 2,
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "SZONE"
+   ],
+   "targets": false,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "EQUIP_LIMIT",
+     "to": "THIS_CARD",
+     "value": 1
+    }
+   ]
+  },
+  {
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -136,33 +124,15 @@
     "SZONE"
    ],
    "targets": false,
-   "offered": {},
-   "description": 17890192,
-   "categories": [
-    "COUNTER"
-   ],
-   "declares": [
-    {
-     "category": "COUNTER",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "ADD_COUNTER",
@@ -171,7 +141,10 @@
        },
        "pick": "THIS_CARD",
        "amount": 1,
-       "counter": "0x1"
+       "counter": "0x1",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -204,13 +177,15 @@
    ]
   },
   {
-   "index": 3,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "UPDATE_ATTACK",
@@ -226,18 +201,7 @@
        }
       }
      }
-    }
-   ]
-  },
-  {
-   "index": 4,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "targets": false,
-   "offered": {},
-   "applies": [
+    },
     {
      "effect": "UPDATE_DEFENSE",
      "to": "EQUIPPED_MONSTER",
@@ -256,19 +220,39 @@
    ]
   },
   {
-   "index": 5,
    "kind": "AUTO",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "event": "50",
+   "event": "DESTROY_REPLACE",
+   "eventOf": "ANY",
+   "replaces": {
+    "card": {
+     "among": [
+      {
+       "who": "EQUIPPED_MONSTER"
+      }
+     ],
+     "reasons": [
+      "BATTLE",
+      "EFFECT"
+     ]
+    },
+    "count": "ALL"
+   },
+   "from": [
+    "SZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
-     "optional": false,
+     "optional": true,
      "moves": [
       {
        "move": "REMOVE_COUNTER",
@@ -278,90 +262,33 @@
         ]
        },
        "amount": 1,
+       "counter": "0x1",
        "reasons": [
         "EFFECT",
         "REPLACE"
-       ],
-       "counter": "0x1"
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "exists": {
-      "who": "EQUIPPED_MONSTER"
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "EQUIPPED_MONSTER"
-      },
-      "filter": {
-       "reasons": [
-        "BATTLE",
-        "EFFECT"
        ]
       }
-     }
-    },
-    {
-     "not": {
-      "is": {
-       "cards": {
-        "who": "EQUIPPED_MONSTER"
-       },
-       "filter": {
-        "reasons": [
-         "REPLACE"
-        ]
-       }
-      }
-     }
-    },
-    {
-     "playerCan": {
-      "player": "OWN",
-      "move": {
-       "move": "REMOVE_COUNTER",
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
-       "amount": 1,
-       "reasons": [
-        "EFFECT"
-       ],
-       "counter": "0x1"
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 6,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
-   ],
-   "offered": {},
-   "applies": [
-    {
-     "effect": "EQUIP_LIMIT",
-     "to": "THIS_CARD",
-     "value": 1
+     ]
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "8e4422296d11e47f2e3e1a2fb742de559e20ee053ebdf7387048de5598b0653a"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  },
+  {
+   "path": "effects/1",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  }
+ ]
 }

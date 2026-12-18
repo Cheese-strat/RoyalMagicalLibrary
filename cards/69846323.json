@@ -3,18 +3,12 @@
  "name": "Piercing Moray",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "WATER",
-   "race": "FISH",
-   "level": 4,
-   "atk": 1500,
-   "def": 500
-  }
+  "frame": "EFFECT",
+  "attribute": "WATER",
+  "race": "FISH",
+  "level": 4,
+  "atk": 1500,
+  "def": 500
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,7 +24,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -47,11 +40,10 @@
     "oath": false
    },
    "targets": false,
-   "offered": {},
-   "description": 1117541168,
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TRIBUTE",
@@ -64,17 +56,36 @@
       "max": 1
      },
      "card": {
-      "races": [
-       "FISH",
-       "AQUA",
-       "SEASERPENT"
-      ],
       "states": [
        "NOT_SELF"
+      ],
+      "races": [
+       "FISH",
+       "SEASERPENT",
+       "AQUA"
+      ],
+      "anyOf": [
+       {
+        "places": [
+         "MZONE"
+        ],
+        "controller": "OWN"
+       },
+       {
+        "states": [
+         "FACEUP"
+        ]
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "MZONE"
       ]
      },
      "reasons": [
-      "COST"
+      "COST",
+      "RELEASE"
      ]
     }
    ],
@@ -83,25 +94,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -109,14 +101,20 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -125,45 +123,27 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "RESET_DISABLE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "among": {
-       "cards": {
-        "who": "TRIBUTABLE"
-       },
-       "card": {
-        "races": [
-         "FISH",
-         "AQUA",
-         "SEASERPENT"
-        ],
-        "states": [
-         "NOT_SELF"
-        ]
-       }
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "PIERCE",
@@ -173,7 +153,28 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "998407427870ac9f97729007adb8cd899c55024c2ede6f12dc6af325979ec079"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/cost/0/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind",
+    "own-monsters-are-revealed-as-they-are-used"
+   ]
+  },
+  {
+   "path": "effects/0/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

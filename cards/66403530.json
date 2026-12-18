@@ -1,0 +1,259 @@
+{
+ "code": 66403530,
+ "name": "Topologic Zeroboros",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "LINK",
+  "attribute": "DARK",
+  "race": "CYBERSE",
+  "link": 4,
+  "atk": 3000,
+  "linkMarkers": [
+   "BOTTOM_LEFT",
+   "BOTTOM_RIGHT",
+   "TOP_LEFT",
+   "TOP_RIGHT"
+  ],
+  "archetypes": [
+   366
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "LINK",
+   "from": [
+    "EXTRA"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 2,
+      "max": 99
+     },
+     "role": "ANY",
+     "card": {
+      "types": [
+       "EFFECT"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "MUST_USE_MZONE",
+     "to": {
+      "players": "OWN"
+     },
+     "value": "NOT_LINKED_EMZONE"
+    }
+   ]
+  },
+  {
+   "kind": "CONTINUOUS",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "UPDATE_ATTACK",
+     "to": "THIS_CARD",
+     "value": {
+      "computed": {
+       "times": 200,
+       "per": {
+        "matching": {
+         "from": {
+          "own": [
+           "REMOVED"
+          ],
+          "opponent": [
+           "REMOVED"
+          ]
+         },
+         "card": {},
+         "ofAffectedController": false
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": true,
+   "speed": 1,
+   "event": "SPSUMMON_SUCCESS",
+   "eventOf": "ANY",
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "BANISH",
+       "cards": {
+        "ref": "ALL1"
+       },
+       "pick": "ALL",
+       "count": "ALL",
+       "card": {},
+       "from": {
+        "own": [
+         "ONFIELD"
+        ],
+        "opponent": [
+         "ONFIELD"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "eventCards": {
+      "count": 1,
+      "card": {
+       "states": [
+        "NOT_SELF",
+        "POINTED_TO"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": true,
+   "speed": 1,
+   "event": "PHASE_STANDBY",
+   "eventOf": "ANY",
+   "from": [
+    "REMOVED"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "COPY",
+    "counter": 0,
+    "oath": false
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "SPECIAL_SUMMON",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "contains": {
+      "group": {
+       "happened": {
+        "events": [
+         "REMOVE"
+        ],
+        "turnsAgo": 1,
+        "card": {
+         "reasons": [
+          "EFFECT"
+         ],
+         "reasonCard": {
+          "among": [
+           {
+            "who": "THIS_CARD"
+           }
+          ]
+         }
+        }
+       }
+      },
+      "card": {
+       "who": "THIS_CARD"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
+}

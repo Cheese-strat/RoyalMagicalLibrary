@@ -3,22 +3,23 @@
  "name": "Sky Striker Airspace - Area Zero",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "FIELD"
-  ],
-  "spellTrap": "FIELD",
+  "subType": "FIELD",
   "archetypes": [
    277
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    277,
+    4373
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -26,10 +27,12 @@
    "speed": 1,
    "event": "FREE_CHAIN",
    "targets": false,
-   "offered": {}
+   "offered": {
+    "own": [],
+    "opponent": []
+   }
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -42,44 +45,17 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 800083488,
-   "categories": [
-    "TOHAND",
-    "TOGRAVE",
-    "SEARCH"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    },
-    {
-     "category": "TOGRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -89,72 +65,31 @@
       {
        "move": "REVEAL",
        "cards": {
-        "deckTop": {
-         "player": "OWN",
-         "count": 3
-        }
+        "ref": "DECK_TOP1"
        },
-       "pick": "DECK_TOP"
+       "pick": "DECK_TOP",
+       "count": {
+        "min": 3,
+        "max": 3
+       },
+       "card": {},
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "player": "BOTH",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
     {
      "part": 2,
-     "link": "AND",
-     "level": "EFFECT",
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
      "optional": true,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "deckTop": {
-          "player": "OWN",
-          "count": 3
-         }
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "among": {
-         "cards": {
-          "deckTop": {
-           "player": "OWN",
-           "count": 3
-          }
-         },
-         "card": {
-          "archetypes": [
-           277
-          ]
-         }
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "among": {
-         "cards": {
-          "deckTop": {
-           "player": "OWN",
-           "count": 3
-          }
-         },
-         "card": {
-          "archetypes": [
-           277
-          ],
-          "able": [
-           "HAND"
-          ]
-         }
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -170,33 +105,20 @@
         "archetypes": [
          277
         ],
-        "able": [
-         "HAND"
+        "among": [
+         {
+          "ref": "DECK_TOP1"
+         }
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
         ]
        },
        "reasons": [
         "EFFECT"
        ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "card": {
-        "archetypes": [
-         277
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "player": "OPPONENT"
       }
      ]
     },
@@ -205,27 +127,50 @@
      "link": "AND",
      "level": "EFFECT",
      "optional": false,
-     "requires": [
+     "moves": [
       {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "deckTop": {
-          "player": "OWN",
-          "count": 3
+       "move": "TO_DECK",
+       "cards": {
+        "ref": "ALL1"
+       },
+       "pick": "ALL",
+       "count": "ALL",
+       "card": {
+        "among": [
+         {
+          "ref": "DECK_TOP1"
          }
-        }
-       }
-      },
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
+        ],
+        "opponent": [
+         "DECK"
+        ]
+       },
+       "deckPlace": [
+        "DECKSHUFFLE"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 4,
+     "link": "THEN",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "requires": [
       {
        "atLeast": 1,
        "of": {
         "among": {
          "cards": {
-          "deckTop": {
-           "player": "OWN",
-           "count": 3
-          }
+          "ref": "DECK_TOP1"
          },
          "card": {
           "archetypes": [
@@ -233,11 +178,6 @@
           ]
          }
         }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
        }
       }
      ],
@@ -252,14 +192,14 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
        "card": {
         "states": [
          "NOT_SELF"
+        ]
+       },
+       "from": {
+        "own": [
+         "ONFIELD"
         ]
        },
        "reasons": [
@@ -267,72 +207,10 @@
        ]
       }
      ]
-    },
-    {
-     "part": 4,
-     "link": "AND",
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "deckTop": {
-          "player": "OWN",
-          "count": 3
-         }
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "SHUFFLE_DECK",
-       "player": "OWN"
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "states": [
-         "NOT_SELF"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    },
-    {
-     "atLeast": 3,
-     "of": {
-      "matching": {
-       "count": 3,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {},
-       "targetable": false
-      }
-     }
     }
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -344,57 +222,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 800083489,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -406,21 +250,21 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "archetypes": [
+         4373
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
        "from": {
         "own": [
          "DECK"
         ]
        },
-       "card": {
-        "archetypes": [
-         4373
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ]
-       },
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -433,56 +277,12 @@
        "who": "THIS_CARD"
       },
       "filter": {
+       "wasIn": [
+        "FZONE"
+       ],
        "reasons": [
         "EFFECT"
        ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "wasIn": [
-        "FZONE"
-       ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         4373
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ]
-       },
-       "targetable": false
       }
      }
     }
@@ -490,7 +290,21 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "1bf0a8f81edf435e26057997760867b839e1f7198bc8fe044f0a67cc7b456666"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "continuous-and-field-cards-are-activated-first"
+   ]
+  },
+  {
+   "path": "effects/2/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

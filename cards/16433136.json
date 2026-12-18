@@ -3,22 +3,22 @@
  "name": "Mikanko Purification Dance",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "EQUIP"
-  ],
-  "spellTrap": "EQUIP",
+  "subType": "EQUIP",
   "archetypes": [
    397
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    397
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -30,52 +30,15 @@
     "CARD_TARGET",
     "CONTINUOUS_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "EQUIP"
-   ],
-   "declares": [
-    {
-     "category": "EQUIP",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "EQUIP",
@@ -85,7 +48,10 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -119,16 +85,22 @@
    ]
   },
   {
-   "index": 2,
-   "kind": "CONTINUOUS",
+   "kind": "CONDITION",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "SZONE"
+   ],
    "targets": false,
    "flags": [
-    "CANNOT_DISABLE"
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
    ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "EQUIP_LIMIT",
@@ -142,13 +114,15 @@
    ]
   },
   {
-   "index": 3,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "INDESTRUCTABLE_EFFECT",
@@ -158,7 +132,6 @@
    ]
   },
   {
-   "index": 4,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -173,52 +146,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
     "DELAY"
    ],
-   "offered": {},
-   "description": 262930176,
-   "categories": [
-    "TOHAND"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 2,
-      "max": 2
-     },
-     "cards": {
-      "ref": "TARGET",
-      "plus": [
-       {
-        "ref": "TARGET"
-       }
-      ]
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "TARGET"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -227,19 +171,67 @@
        },
        "pick": "TARGETED",
        "count": {
-        "min": 1,
-        "max": 1
+        "min": 2,
+        "max": 2
+       },
+       "card": {
+        "anyOf": [
+         {
+          "places": [
+           "MZONE"
+          ],
+          "controller": "OWN"
+         },
+         {
+          "places": [
+           "MZONE"
+          ],
+          "controller": "OPPONENT"
+         }
+        ]
        },
        "from": {
+        "own": [
+         "MZONE"
+        ],
         "opponent": [
          "MZONE"
         ]
        },
-       "card": {
-        "able": [
-         "HAND"
-        ]
-       },
+       "pickRequires": [
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "places": [
+             "MZONE"
+            ],
+            "controller": "OWN"
+           }
+          }
+         }
+        },
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "places": [
+             "MZONE"
+            ],
+            "controller": "OPPONENT"
+           }
+          }
+         }
+        }
+       ],
        "reasons": [
         "EFFECT"
        ]
@@ -255,52 +247,28 @@
        "controller": "OPPONENT"
       }
      }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": true
-      }
-     }
     },
     {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": true
-      }
+     "not": {
+      "phase": [
+       "DAMAGE",
+       "DAMAGE_CAL"
+      ]
      }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "c9258ce369c064ebab5ae2f9a5b211c9c570b7b2cd63de508c277686ee2d7327"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  }
+ ]
 }

@@ -3,19 +3,22 @@
  "name": "Hysteric Sign",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "CONTINUOUS"
-  ],
-  "spellTrap": "CONTINUOUS"
+  "subType": "CONTINUOUS"
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentions": [
+    90219263
+   ],
+   "mentionsArchetypes": [
+    100
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -26,44 +29,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "categories": [
-    "TOHAND",
-    "SEARCH"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "GRAVE",
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -75,98 +53,48 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "GRAVE",
-         "DECK"
-        ]
-       },
        "card": {
         "names": [
          90219263
-        ],
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "NOT_NECRO_VALLEY"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK",
+         "GRAVE"
         ]
        },
        "reasons": [
         "EFFECT"
        ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "GRAVE",
-         "DECK"
-        ]
-       },
-       "card": {
-        "names": [
-         90219263
-        ],
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "NOT_NECRO_VALLEY"
-        ]
-       },
-       "player": "OPPONENT"
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE",
-         "DECK"
-        ]
-       },
-       "card": {
-        "names": [
-         90219263
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   },
   {
-   "index": 2,
-   "kind": "AUTO",
+   "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
-   "mandatory": false,
-   "event": "TO_GRAVE",
-   "eventOf": "SELF",
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
+   "mandatory": true,
+   "speed": 1,
+   "event": "PHASE_END",
+   "eventOf": "ANY",
+   "from": [
+    "GRAVE"
    ],
-   "offered": {},
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -174,16 +102,51 @@
      "optional": false,
      "moves": [
       {
-       "move": "REMEMBER",
+       "move": "TO_HAND",
        "cards": {
-        "who": "THIS_CARD"
+        "ref": "CHOSEN1"
        },
-       "memory": {
-        "flag": "THIS_CARD"
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 3
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "card": {
+        "archetypes": [
+         100
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "pickRequires": [
+        {
+         "compare": {
+          "value": {
+           "countOf": {
+            "different": {
+             "cards": {
+              "ref": "CHOSEN1"
+             },
+             "by": "NAME"
+            }
+           }
+          },
+          "is": "EQUAL",
+          "to": {
+           "countOf": {
+            "cards": {
+             "ref": "CHOSEN1"
+            }
+           }
+          }
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -199,143 +162,18 @@
        "wasIn": [
         "HAND",
         "ONFIELD"
+       ],
+       "states": [
+        "ARRIVED_THIS_TURN"
        ]
       }
-     }
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "TRIGGER",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": true,
-   "speed": 1,
-   "event": "PHASE_END",
-   "eventOf": "ANY",
-   "from": [
-    "GRAVE"
-   ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "NAME",
-    "counter": 0,
-    "oath": false
-   },
-   "targets": false,
-   "offered": {},
-   "description": 309397936,
-   "categories": [
-    "TOHAND",
-    "SEARCH"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "TO_HAND",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 3
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         100
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "reasons": [
-        "EFFECT"
-       ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 3
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         100
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "player": "OPPONENT"
-      }
-     ]
-    }
-   ],
-   "requires": [
-    {
-     "compare": {
-      "value": {
-       "memory": {
-        "flag": "THIS_CARD"
-       },
-       "on": {
-        "who": "THIS_CARD"
-       },
-       "count": true
-      },
-      "is": "MORE",
-      "to": 0
      }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "e24a4a5a47631e75d3778256ef63126c9c6d099be56db9ef399d25c4f3b41fe8"
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
  }
 }

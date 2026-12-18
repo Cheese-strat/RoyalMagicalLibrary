@@ -1,0 +1,369 @@
+{
+ "code": 86066372,
+ "name": "Accesscode Talker",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "LINK",
+  "attribute": "DARK",
+  "race": "CYBERSE",
+  "link": 4,
+  "atk": 2300,
+  "linkMarkers": [
+   "BOTTOM",
+   "LEFT",
+   "RIGHT",
+   "TOP"
+  ],
+  "archetypes": [
+   257
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentions": [
+    86066372
+   ],
+   "mentionsMonsterArchetypes": [
+    257
+   ]
+  }
+ },
+ "summons": [
+  {
+   "method": "LINK",
+   "from": [
+    "EXTRA"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 2,
+      "max": 99
+     },
+     "role": "ANY",
+     "card": {
+      "types": [
+       "EFFECT"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "SPSUMMON_SUCCESS",
+   "eventOf": "SELF",
+   "targets": true,
+   "flags": [
+    "CARD_TARGET",
+    "DAMAGE_STEP",
+    "DELAY"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "onActivation": [
+    {
+     "move": "CHAIN_LIMIT",
+     "canRespond": "YOU",
+     "until": [
+      "THIS_CHAIN_LINK"
+     ],
+     "reasons": [
+      "EFFECT"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "UPDATE_ATTACK",
+          "to": "THIS_CARD",
+          "value": {
+           "fixed": {
+            "multiply": [
+             {
+              "number": "LINK",
+              "of": {
+               "ref": "TARGET"
+              }
+             },
+             1000
+            ]
+           }
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "summonedBy": [
+        "LINK"
+       ]
+      }
+     }
+    }
+   ],
+   "legal": [
+    {
+     "atLeast": 1,
+     "of": {
+      "matching": {
+       "count": 1,
+       "from": {},
+       "card": {
+        "types": [
+         "LINK"
+        ],
+        "among": [
+         {
+          "who": "SUMMON_MATERIALS",
+          "of": {
+           "who": "THIS_CARD"
+          }
+         }
+        ]
+       },
+       "targetable": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "IGNITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "cost": [
+    {
+     "move": "BANISH",
+     "cards": {
+      "ref": "CHOSEN1"
+     },
+     "pick": "CHOSEN",
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "card": {
+      "types": [
+       "LINK"
+      ],
+      "states": [
+       "FACEUP"
+      ]
+     },
+     "from": {
+      "own": [
+       "MZONE",
+       "GRAVE"
+      ]
+     },
+     "reasons": [
+      "COST"
+     ]
+    }
+   ],
+   "onActivation": [
+    {
+     "move": "CHAIN_LIMIT",
+     "canRespond": "YOU",
+     "until": [
+      "THIS_CHAIN_LINK"
+     ],
+     "reasons": [
+      "EFFECT"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "DESTROY",
+       "cards": {
+        "ref": "CHOSEN2"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {},
+       "from": {
+        "opponent": [
+         "ONFIELD"
+        ]
+       },
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CANNOT_REMOVE",
+          "to": {
+           "players": "OWN"
+          },
+          "cards": {
+           "types": [
+            "MONSTER"
+           ],
+           "none": [
+            {
+             "relations": [
+              {
+               "property": "ATTRIBUTE",
+               "differsFrom": {
+                "moved": "BANISH"
+               }
+              }
+             ]
+            }
+           ]
+          },
+          "requires": [
+           {
+            "reasons": [
+             "COST"
+            ]
+           },
+           {
+            "effect": {
+             "activated": true,
+             "card": {
+              "names": [
+               86066372
+              ]
+             }
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/cost/0/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/0/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  }
+ ]
+}

@@ -3,11 +3,7 @@
  "name": "Blockout Curtain",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "CONTINUOUS"
-  ],
-  "spellTrap": "CONTINUOUS"
+  "subType": "CONTINUOUS"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -23,51 +18,126 @@
    "speed": 1,
    "event": "FREE_CHAIN",
    "targets": false,
-   "offered": {}
+   "offered": {
+    "own": [],
+    "opponent": []
+   }
   },
   {
-   "index": 2,
    "kind": "AUTO",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "event": "50",
+   "event": "DESTROY_REPLACE",
    "eventOf": "ANY",
-   "from": [
-    "SZONE"
-   ],
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 0,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
+   "replaces": {
+    "card": {
+     "places": [
+      "ONFIELD"
+     ],
+     "controller": "OWN",
+     "anyOf": [
       {
-       "move": "REMEMBER",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "memory": {
-        "effect": 2,
-        "slot": "OBJECT"
-       },
-       "requires": [
-        {
-         "optional": true
-        }
+       "reasons": [
+        "BATTLE"
        ]
+      },
+      {
+       "reasons": [
+        "EFFECT"
+       ],
+       "reasonPlayer": "OPPONENT"
       }
      ]
     },
+    "count": {
+     "min": 1,
+     "max": 1
+    }
+   },
+   "from": [
+    "SZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
     {
      "part": 1,
      "level": "EFFECT",
-     "optional": false,
+     "optional": true,
      "moves": [
       {
        "move": "DESTROY",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "reasons": [
+        "EFFECT",
+        "REPLACE",
+        "DESTROY"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "AUTO",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "event": "DESTROY_REPLACE",
+   "eventOf": "ANY",
+   "replaces": {
+    "card": {
+     "places": [
+      "ONFIELD"
+     ],
+     "controller": "OPPONENT",
+     "reasons": [
+      "BATTLE",
+      "EFFECT"
+     ]
+    },
+    "count": {
+     "min": 1,
+     "max": 1
+    }
+   },
+   "from": [
+    "GRAVE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 1
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": true,
+     "moves": [
+      {
+       "move": "BANISH",
        "cards": {
         "who": "THIS_CARD"
        },
@@ -79,169 +149,19 @@
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "eventCards": {
-      "count": 1,
-      "card": {
-       "places": [
-        "ONFIELD"
-       ],
-       "states": [
-        "NOT_SELF"
-       ],
-       "anyOf": [
-        {
-         "reasons": [
-          "BATTLE"
-         ]
-        },
-        {
-         "states": [
-          "BY_OPPONENT"
-         ],
-         "reasons": [
-          "EFFECT"
-         ]
-        }
-       ],
-       "none": [
-        {
-         "reasons": [
-          "REPLACE"
-         ]
-        }
-       ],
-       "controller": "OWN"
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "DESTROY"
-       ]
-      }
-     }
-    },
-    {
-     "not": {
-      "is": {
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "filter": {
-        "statuses": [
-         "DESTROY_CONFIRMED"
-        ]
-       }
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "50",
-   "eventOf": "ANY",
-   "from": [
-    "GRAVE"
-   ],
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 0,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "memory": {
-        "effect": 3,
-        "slot": "OBJECT"
-       },
-       "requires": [
-        {
-         "optional": true
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "BANISH",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "reasons": [
-        "EFFECT"
-       ],
-       "position": [
-        "FACEUP"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "eventCards": {
-      "count": 1,
-      "card": {
-       "places": [
-        "ONFIELD"
-       ],
-       "reasons": [
-        "BATTLE",
-        "EFFECT"
-       ],
-       "none": [
-        {
-         "reasons": [
-          "REPLACE"
-         ]
-        }
-       ],
-       "controller": "OPPONENT"
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "REMOVE"
-       ]
-      }
-     }
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "aa3f6f08602d24188575d35c98ef03f60e8026de342d7e9fbd70664c7a8d6cbc"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "continuous-and-field-cards-are-activated-first"
+   ]
+  }
+ ]
 }

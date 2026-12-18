@@ -3,21 +3,12 @@
  "name": "Magical Scientist",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "DARK",
-   "race": "SPELLCASTER",
-   "level": 1,
-   "atk": 300,
-   "def": 300
-  },
-  "archetypes": [
-   110
-  ]
+  "frame": "EFFECT",
+  "attribute": "DARK",
+  "race": "SPELLCASTER",
+  "level": 1,
+  "atk": 300,
+  "def": 300
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -33,7 +24,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -43,29 +33,18 @@
     "MZONE"
    ],
    "targets": false,
-   "offered": {},
-   "description": 547305664,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "EXTRA"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "PAY_LP",
      "amount": 1000,
-     "player": "OWN"
+     "player": "OWN",
+     "reasons": [
+      "COST"
+     ]
     }
    ],
    "does": [
@@ -73,13 +52,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -91,138 +63,70 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "numbers": {
+         "LEVEL": {
+          "max": 6
+         }
+        },
+        "types": [
+         "FUSION"
+        ]
+       },
        "from": {
         "own": [
          "EXTRA"
         ]
        },
-       "card": {
-        "types": [
-         "FUSION"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "LEAVES_FREE_EXTRA_DECK_ZONE"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 6
-         }
-        }
+       "reasons": [
+        "EFFECT"
+       ]
+      },
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "ref": "CHOSEN1"
        },
-       "position": [
-        "FACEUP"
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CANNOT_DIRECT_ATTACK",
+          "to": "THIS_CARD",
+          "value": 1
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     },
     {
      "part": 2,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
+     "link": "AND",
+     "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      }
-     ],
      "moves": [
       {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "types": [
-         "FUSION"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "LEAVES_FREE_EXTRA_DECK_ZONE"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 6
-         }
-        }
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "flags": [
-         "IGNORE_IMMUNE"
-        ],
-        "offered": {},
-        "applies": [
-         {
-          "effect": "CANNOT_DIRECT_ATTACK",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
        "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "types": [
-         "FUSION"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "LEAVES_FREE_EXTRA_DECK_ZONE"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 6
-         }
-        }
-       },
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "AUTO",
         "fromProcedure": false,
         "inSummons": false,
@@ -237,7 +141,10 @@
          "oath": false
         },
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "does": [
          {
           "part": 1,
@@ -247,71 +154,35 @@
            {
             "move": "TO_DECK",
             "cards": {
-             "who": "THIS_CARD"
+             "ref": "CHOSEN1"
             },
             "reasons": [
              "EFFECT"
-            ],
-            "deckPlace": [
-             "DECKTOP"
             ]
            }
           ]
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "types": [
-         "FUSION"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "LEAVES_FREE_EXTRA_DECK_ZONE"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 6
-         }
-        }
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "canPayLP": {
-      "player": "OWN",
-      "amount": 1000
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "efa7c59413c4d17e2ba789ed09fcc8efcf15947c8fcb2a2d2865879d267bd936"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

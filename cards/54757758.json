@@ -1,0 +1,277 @@
+{
+ "code": 54757758,
+ "name": "Mudragon of the Swamp",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "FUSION",
+  "attribute": "WATER",
+  "race": "WYRM",
+  "level": 4,
+  "atk": 1900,
+  "def": 1600
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "FUSION",
+   "from": [
+    "EXTRA"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 2,
+      "max": 2
+     },
+     "role": "ANY",
+     "card": {}
+    }
+   ],
+   "materialsRequire": [
+    {
+     "compare": {
+      "value": {
+       "countOf": {
+        "different": {
+         "cards": {
+          "who": "SUMMON_MATERIALS",
+          "of": {
+           "who": "THIS_CARD"
+          }
+         },
+         "by": "ATTRIBUTE"
+        }
+       }
+      },
+      "is": "EQUAL",
+      "to": 1
+     }
+    },
+    {
+     "compare": {
+      "value": {
+       "countOf": {
+        "different": {
+         "cards": {
+          "who": "SUMMON_MATERIALS",
+          "of": {
+           "who": "THIS_CARD"
+          }
+         },
+         "by": "RACE"
+        }
+       }
+      },
+      "is": "EQUAL",
+      "to": {
+       "countOf": {
+        "cards": {
+         "who": "SUMMON_MATERIALS",
+         "of": {
+          "who": "THIS_CARD"
+         }
+        }
+       }
+      }
+     }
+    }
+   ],
+   "withoutMaterials": true
+  }
+ ],
+ "effects": [
+  {
+   "kind": "CONTINUOUS",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "CANNOT_BE_EFFECT_TARGET",
+     "to": "THIS_CARD",
+     "value": 1,
+     "requires": [
+      {
+       "effect": {
+        "player": "OPPONENT"
+       }
+      }
+     ]
+    },
+    {
+     "effect": "CANNOT_BE_EFFECT_TARGET",
+     "to": {
+      "places": {
+       "own": [
+        "MZONE"
+       ],
+       "opponent": [
+        "MZONE"
+       ]
+      }
+     },
+     "cards": {
+      "none": [
+       {
+        "relations": [
+         {
+          "property": "ATTRIBUTE",
+          "differsFrom": {
+           "who": "THIS_CARD"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "value": 1,
+     "requires": [
+      {
+       "effect": {
+        "player": "OPPONENT"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "QUICK",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 2,
+   "event": "FREE_CHAIN",
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "COPY",
+    "counter": 0,
+    "oath": false
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "onActivation": [
+    {
+     "move": "DECLARE",
+     "declare": [
+      "ATTRIBUTE"
+     ],
+     "requires": [
+      {
+       "not": {
+        "is": {
+         "cards": {
+          "who": "THIS_CARD"
+         },
+         "filter": {
+          "attributes": [
+           "DECLARED"
+          ]
+         }
+        }
+       }
+      }
+     ],
+     "reasons": [
+      "EFFECT"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE",
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CHANGE_ATTRIBUTE",
+          "to": "THIS_CARD",
+          "value": {
+           "fixed": {
+            "declared": "ATTRIBUTE"
+           }
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0/withoutMaterials",
+   "rulings": [
+    "a-fusion-summon-can-use-no-materials"
+   ]
+  },
+  {
+   "path": "effects/1/onActivation/0/requires",
+   "rulings": [
+    "a-type-or-attribute-declared-to-change-one-monster-isnt-its-own"
+   ]
+  },
+  {
+   "path": "effects/1/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  }
+ ]
+}

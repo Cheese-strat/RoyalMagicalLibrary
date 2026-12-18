@@ -3,18 +3,12 @@
  "name": "Bright Star Dragon",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "LIGHT",
-   "race": "DRAGON",
-   "level": 4,
-   "atk": 1900,
-   "def": 1000
-  }
+  "frame": "EFFECT",
+  "attribute": "LIGHT",
+  "race": "DRAGON",
+  "level": 4,
+  "atk": 1900,
+  "def": 1000
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,7 +24,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -40,34 +33,18 @@
    "eventOf": "SELF",
    "targets": true,
    "flags": [
-    "CARD_TARGET"
+    "CARD_TARGET",
+    "DAMAGE_STEP"
    ],
-   "offered": {},
-   "description": 267516832,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -79,6 +56,12 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "NOT_SELF",
+         "FACEUP"
+        ]
+       },
        "from": {
         "own": [
          "MZONE"
@@ -87,25 +70,20 @@
          "MZONE"
         ]
        },
-       "card": {
-        "states": [
-         "FACEUP",
-         "NOT_SELF"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "min": 1
-         }
-        }
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_LEVEL",
@@ -114,48 +92,31 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP",
-         "NOT_SELF"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "min": 1
-         }
-        }
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "8f0e1e8e498df7cf25cee22d4ed0ec33e26e62f51896de472b541c8688674297"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

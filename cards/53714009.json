@@ -3,19 +3,12 @@
  "name": "Flamvell Uruquizas",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "SYNCHRO"
-  ],
-  "monster": {
-   "frame": "SYNCHRO",
-   "attribute": "FIRE",
-   "race": "PYRO",
-   "level": 6,
-   "atk": 2100,
-   "def": 400
-  },
+  "frame": "SYNCHRO",
+  "attribute": "FIRE",
+  "race": "PYRO",
+  "level": 6,
+  "atk": 2100,
+  "def": 400,
   "archetypes": [
    44
   ]
@@ -52,30 +45,18 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1164
-  },
-  {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "PIERCE",
@@ -84,7 +65,6 @@
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -93,43 +73,15 @@
    "event": "BATTLE_DAMAGE",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "description": 859424144,
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "not": {
-        "any": [
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "states": [
-             "FACEDOWN"
-            ]
-           }
-          }
-         },
-         {
-          "not": {
-           "stillOnChain": {
-            "who": "THIS_CARD"
-           }
-          }
-         }
-        ]
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -137,14 +89,20 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -153,9 +111,8 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "RESET_DISABLE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -172,7 +129,22 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "58626e019e90c8045ac84d81b6295d5d147d223c9b11c2ee528e06635cbf3e83"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/1/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  }
+ ]
 }

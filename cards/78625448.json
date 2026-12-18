@@ -3,27 +3,26 @@
  "name": "Number 3: Numeron Gate Trini",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "XYZ"
-  ],
-  "monster": {
-   "frame": "XYZ",
-   "attribute": "LIGHT",
-   "race": "MACHINE",
-   "rank": 1,
-   "atk": 1000,
-   "def": 100
-  },
+  "frame": "XYZ",
+  "attribute": "LIGHT",
+  "race": "MACHINE",
+  "rank": 1,
+  "atk": 1000,
+  "def": 100,
   "archetypes": [
    72,
+   362,
    4426
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    330
+   ]
+  }
  },
  "summons": [
   {
@@ -53,30 +52,18 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1165
-  },
-  {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "INDESTRUCTABLE_BATTLE",
@@ -86,7 +73,6 @@
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -95,21 +81,38 @@
    "event": "DAMAGE_STEP_END",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "description": 1258007168,
-   "categories": [
-    "ATKCHANGE"
+   "flags": [
+    "DAMAGE_STEP"
    ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "DETACH",
      "cards": {
-      "who": "THIS_CARD"
+      "ref": "CHOSEN1"
      },
-     "pick": "THIS_CARD",
+     "pick": "CHOSEN",
      "count": {
       "min": 1,
       "max": 1
+     },
+     "card": {
+      "among": [
+       {
+        "who": "MATERIALS_OF",
+        "of": {
+         "who": "THIS_CARD"
+        }
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "OVERLAY"
+      ]
      },
      "reasons": [
       "COST"
@@ -129,11 +132,6 @@
        },
        "pick": "ALL",
        "count": "ALL",
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
        "card": {
         "archetypes": [
          330
@@ -142,17 +140,25 @@
          "FACEUP"
         ]
        },
+       "from": {
+        "own": [
+         "MZONE"
+        ]
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "CANNOT_DISABLE"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "SET_ATTACK_FINAL",
@@ -163,7 +169,7 @@
              {
               "number": "ATTACK",
               "of": {
-               "ref": "ALL1"
+               "who": "AFFECTED_CARD"
               }
              },
              2
@@ -173,9 +179,8 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -183,75 +188,30 @@
    ],
    "requires": [
     {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "states": [
-        "IN_BATTLE"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "statuses": [
-        "OPPO_BATTLE"
-       ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         330
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "detachable": {
-        "count": 1,
-        "reasons": [
-         "COST"
-        ]
-       }
-      }
+     "exists": {
+      "who": "OPPONENT_BATTLING_MONSTER"
      }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "05a91f4a39cb56bf217d08723ad78c85695f31e6844dddc5e014337d74743def"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/does/0/moves/0/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
 }

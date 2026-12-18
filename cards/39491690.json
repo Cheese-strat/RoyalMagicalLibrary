@@ -3,10 +3,7 @@
  "name": "Azamina Aphes",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP"
-  ],
-  "spellTrap": "NORMAL",
+  "subType": "NORMAL",
   "archetypes": [
    444,
    433
@@ -18,7 +15,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -29,49 +25,22 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "END_PHASE",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "categories": [
-    "TOHAND"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": "ALL",
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "TARGET"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -102,7 +71,7 @@
              "SPELLCASTER"
             ],
             "states": [
-             "FACEUP_OR_HIDDEN_ZONE"
+             "FACEUP"
             ]
            },
            "targetable": false
@@ -110,20 +79,17 @@
          }
         }
        },
+       "card": {
+        "states": [
+         "NOT_SELF"
+        ]
+       },
        "from": {
         "own": [
          "ONFIELD"
         ],
         "opponent": [
          "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "NOT_SELF"
         ]
        },
        "reasons": [
@@ -132,123 +98,47 @@
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE",
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "FUSION",
-         "SYNCHRO"
-        ],
-        "races": [
-         "FIEND",
-         "ILLUSION",
-         "SPELLCASTER"
-        ],
-        "states": [
-         "FACEUP_OR_HIDDEN_ZONE"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ],
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "NOT_SELF"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "speed": 1,
+   "speed": 2,
    "event": "TO_GRAVE",
    "eventOf": "SELF",
    "limit": {
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "categories": [
-    "SSET"
-   ],
-   "declares": [
-    {
-     "category": "LEAVE_GRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "necroValley": "DOESNT_APPLY"
-      }
-     ],
      "moves": [
       {
        "move": "SET",
        "cards": {
         "who": "THIS_CARD"
        },
-       "pick": "THIS_CARD"
+       "pick": "THIS_CARD",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -268,35 +158,44 @@
     },
     {
      "chainLink": {
-      "activated": true
-     }
-    },
-    {
-     "chainLink": {
       "types": [
        "MONSTER"
-      ]
-     }
-    }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SET"
-       ]
-      }
+      ],
+      "activated": true
      }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "ad786c170896a9875ffa9a330bbb07aeeae88286d412353f3cfc615ec1f15a17"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/0/moves/0/count/max/countOf/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0/does/0/moves/0/card/states/NOT_SELF",
+   "rulings": [
+    "a-non-continuous-spell-or-trap-activation-excludes-itself"
+   ]
+  },
+  {
+   "path": "effects/1/speed",
+   "rulings": [
+    "a-traps-trigger-effects-are-spell-speed-2"
+   ],
+   "without": 1
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

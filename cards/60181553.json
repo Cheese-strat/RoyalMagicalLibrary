@@ -3,19 +3,12 @@
  "name": "Mira the Star-Bearer",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "XYZ"
-  ],
-  "monster": {
-   "frame": "XYZ",
-   "attribute": "LIGHT",
-   "race": "WARRIOR",
-   "rank": 1,
-   "atk": 1100,
-   "def": 1000
-  }
+  "frame": "XYZ",
+  "attribute": "LIGHT",
+  "race": "WARRIOR",
+  "rank": 1,
+  "atk": 1100,
+  "def": 1000
  },
  "rules": {
   "mustBeProperlySummoned": true,
@@ -49,95 +42,69 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1165
-  },
-  {
-   "index": 2,
    "kind": "AUTO",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "event": "50",
+   "event": "DESTROY_REPLACE",
    "eventOf": "SELF",
+   "replaces": {
+    "card": {
+     "states": [
+      "FACEUP"
+     ]
+    },
+    "count": "ALL"
+   },
    "from": [
     "MZONE"
    ],
    "targets": false,
-   "flags": [
-    "SINGLE_RANGE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
-     "optional": false,
+     "optional": true,
      "moves": [
       {
        "move": "DETACH",
        "cards": {
-        "who": "THIS_CARD"
+        "ref": "CHOSEN1"
        },
-       "pick": "THIS_CARD",
+       "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
+       "card": {
+        "among": [
+         {
+          "who": "MATERIALS_OF",
+          "of": {
+           "who": "THIS_CARD"
+          }
+         }
+        ]
+       },
+       "from": {
+        "own": [
+         "OVERLAY"
+        ]
+       },
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "REPLACE"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "detachable": {
-        "count": 1,
-        "reasons": [
-         "EFFECT"
-        ]
-       }
-      }
-     }
-    },
-    {
-     "not": {
-      "is": {
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "filter": {
-        "reasons": [
-         "REPLACE"
-        ]
-       }
-      }
-     }
-    }
    ]
   },
   {
-   "index": 3,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -146,7 +113,10 @@
     "MZONE"
    ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "INDESTRUCTABLE_EFFECT",
@@ -158,14 +128,14 @@
       }
      },
      "cards": {
-      "states": [
-       "FACEUP"
-      ],
       "numbers": {
        "LEVEL": {
         "max": 4
        }
-      }
+      },
+      "states": [
+       "FACEUP"
+      ]
      },
      "value": 1
     }
@@ -173,7 +143,22 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "4cfcdbe04f4ab48a2bc6c6e21aaaa95378e7a8305154f23cee50365e90a9a4de"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/applies/0/cards/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
 }

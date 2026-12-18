@@ -3,11 +3,7 @@
  "name": "Double Cyclone",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "QUICKPLAY"
-  ],
-  "spellTrap": "QUICKPLAY"
+  "subType": "QUICKPLAY"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -27,46 +22,14 @@
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "END_PHASE"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 2,
-      "max": 2
-     },
-     "cards": {
-      "ref": "TARGET",
-      "plus": [
-       {
-        "ref": "TARGET"
-       }
-      ]
-     },
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "TARGET"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -75,76 +38,106 @@
        },
        "pick": "TARGETED",
        "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
+        "min": 2,
+        "max": 2
        },
        "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ]
-       },
-       "reasons": [
-        "EFFECT"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
+        "anyOf": [
+         {
+          "types": [
+           "SPELL",
+           "TRAP"
+          ],
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OWN"
+         },
+         {
+          "types": [
+           "SPELL",
+           "TRAP"
+          ],
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OPPONENT"
+         }
         ],
         "states": [
          "NOT_SELF"
         ]
        },
-       "targetable": true
+       "from": {
+        "own": [
+         "ONFIELD"
+        ],
+        "opponent": [
+         "ONFIELD"
+        ]
+       },
+       "pickRequires": [
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "types": [
+             "SPELL",
+             "TRAP"
+            ],
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OWN"
+           }
+          }
+         }
+        },
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "types": [
+             "SPELL",
+             "TRAP"
+            ],
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OPPONENT"
+           }
+          }
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
       }
-     }
+     ]
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "fa5915724ce2e0e11bef57a823afe419c071a9169645b4bb3fcac28a36710a10"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/0/moves/0/card/states/NOT_SELF",
+   "rulings": [
+    "a-non-continuous-spell-or-trap-activation-excludes-itself"
+   ]
+  }
+ ]
 }

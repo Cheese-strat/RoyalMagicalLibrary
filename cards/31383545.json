@@ -3,25 +3,24 @@
  "name": "XX-Saber Darksoul",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "EARTH",
-   "race": "BEAST",
-   "level": 3,
-   "atk": 100,
-   "def": 100
-  },
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "BEAST",
+  "level": 3,
+  "atk": 100,
+  "def": 100,
   "archetypes": [
    4109
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    4109
+   ]
+  }
  },
  "summons": [
   {
@@ -33,202 +32,94 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "AUTO",
+   "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "event": "TO_GRAVE",
-   "eventOf": "SELF",
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
+   "speed": 1,
+   "event": "PHASE_END",
+   "eventOf": "ANY",
+   "from": [
+    "GRAVE"
    ],
-   "offered": {},
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "COPY",
+    "counter": 0,
+    "oath": false
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "wasController": "OWN"
-        }
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "wasIn": [
-          "ONFIELD"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
-       "move": "GIVE_EFFECT",
+       "move": "TO_HAND",
        "cards": {
-        "who": "THIS_CARD"
+        "ref": "CHOSEN1"
        },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "TRIGGER",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "speed": 1,
-        "event": "PHASE_END",
-        "eventOf": "ANY",
-        "limit": {
-         "count": 1,
-         "per": "TURN",
-         "shared": "COPY",
-         "counter": 0,
-         "oath": false
-        },
-        "targets": false,
-        "offered": {},
-        "declares": [
-         {
-          "category": "TOHAND",
-          "count": {
-           "min": 1,
-           "max": 1
-          },
-          "places": [
-           "DECK"
-          ],
-          "possible": false
-         }
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "archetypes": [
+         4109
         ],
-        "does": [
-         {
-          "part": 1,
-          "level": "EFFECT",
-          "optional": false,
-          "requires": [
-           {
-            "atLeast": 1,
-            "of": {
-             "cards": {
-              "ref": "CHOSEN1"
-             }
-            }
-           }
-          ],
-          "moves": [
-           {
-            "move": "TO_HAND",
-            "cards": {
-             "ref": "CHOSEN1"
-            },
-            "pick": "CHOSEN",
-            "count": {
-             "min": 1,
-             "max": 1
-            },
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
-            "card": {
-             "types": [
-              "MONSTER"
-             ],
-             "archetypes": [
-              4109
-             ],
-             "able": [
-              "HAND"
-             ]
-            },
-            "reasons": [
-             "EFFECT"
-            ]
-           },
-           {
-            "move": "REVEAL",
-            "cards": {
-             "ref": "CHOSEN1"
-            },
-            "pick": "CHOSEN",
-            "count": {
-             "min": 1,
-             "max": 1
-            },
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
-            "card": {
-             "types": [
-              "MONSTER"
-             ],
-             "archetypes": [
-              4109
-             ],
-             "able": [
-              "HAND"
-             ]
-            },
-            "player": "OPPONENT"
-           }
-          ]
-         }
-        ],
-        "legal": [
-         {
-          "atLeast": 1,
-          "of": {
-           "matching": {
-            "count": 1,
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
-            "card": {
-             "types": [
-              "MONSTER"
-             ],
-             "archetypes": [
-              4109
-             ],
-             "able": [
-              "HAND"
-             ]
-            },
-            "targetable": false
-           }
-          }
-         }
+        "types": [
+         "MONSTER"
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
+    }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "wasIn": [
+        "ONFIELD"
+       ],
+       "wasController": "OWN",
+       "states": [
+        "ARRIVED_THIS_TURN"
+       ]
+      }
+     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "f21151106fd3599bf1e131445c4b107136f9793e707c7fc10cc8d2cbb55fc2c4"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

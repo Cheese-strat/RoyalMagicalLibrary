@@ -3,19 +3,12 @@
  "name": "Evolzar Dolkka",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "XYZ"
-  ],
-  "monster": {
-   "frame": "XYZ",
-   "attribute": "FIRE",
-   "race": "DRAGON",
-   "rank": 4,
-   "atk": 2300,
-   "def": 1700
-  },
+  "frame": "XYZ",
+  "attribute": "FIRE",
+  "race": "DRAGON",
+  "rank": 4,
+  "atk": 2300,
+  "def": 1700,
   "archetypes": [
    20558
   ]
@@ -38,16 +31,16 @@
      },
      "role": "ANY",
      "card": {
-      "races": [
-       "DINOSAUR"
-      ],
       "numbers": {
        "LEVEL": {
         "is": [
          4
         ]
        }
-      }
+      },
+      "races": [
+       "DINOSAUR"
+      ]
      }
     }
    ]
@@ -55,24 +48,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1165
-  },
-  {
-   "index": 2,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -87,65 +62,35 @@
     "DAMAGE_STEP",
     "DAMAGE_CAL"
    ],
-   "offered": {},
-   "description": 684034256,
-   "categories": [
-    "DESTROY",
-    "NEGATE"
-   ],
-   "declares": [
-    {
-     "category": "NEGATE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false
-    },
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "CHAIN_LINK_CARD"
-        },
-        "filter": {
-         "able": [
-          "DESTROY"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ]
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "DETACH",
      "cards": {
-      "who": "THIS_CARD"
+      "ref": "CHOSEN1"
      },
-     "pick": "THIS_CARD",
+     "pick": "CHOSEN",
      "count": {
       "min": 1,
       "max": 1
+     },
+     "card": {
+      "among": [
+       {
+        "who": "MATERIALS_OF",
+        "of": {
+         "who": "THIS_CARD"
+        }
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "OVERLAY"
+      ]
      },
      "reasons": [
       "COST"
@@ -163,7 +108,10 @@
        "cards": {
         "who": "CHAIN_LINK"
        },
-       "pick": "CHAIN_LINK"
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -172,56 +120,22 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "NEGATE_ACTIVATION"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "who": "EVENT_CARDS"
+        "who": "CHAIN_LINK_CARD"
        },
-       "pick": "EVENT_CARDS",
+       "pick": "CHAIN_LINK",
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
     }
    ],
    "requires": [
-    {
-     "not": {
-      "sameEffect": [
-       "CHAIN_LINK",
-       2
-      ]
-     }
-    },
-    {
-     "not": {
-      "is": {
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "filter": {
-        "statuses": [
-         "BATTLE_DESTROYED"
-        ]
-       }
-      }
-     }
-    },
     {
      "chainLink": {
       "types": [
@@ -230,32 +144,31 @@
      }
     },
     {
-     "chainLink": {
-      "negatable": "ACTIVATION"
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "detachable": {
-        "count": 1,
-        "reasons": [
-         "COST"
-        ]
+     "not": {
+      "same": [
+       {
+        "who": "CHAIN_LINK_CARD"
+       },
+       {
+        "who": "THIS_CARD"
        }
-      }
+      ]
      }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "462388600749c2704339412c6eb0743834fec365afc0503616339dc55e6e8456"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
 }

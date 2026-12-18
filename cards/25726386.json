@@ -1,0 +1,293 @@
+{
+ "code": 25726386,
+ "name": "Megalith Aratron",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "RITUAL",
+  "attribute": "EARTH",
+  "race": "ROCK",
+  "level": 8,
+  "atk": 2000,
+  "def": 3000,
+  "archetypes": [
+   312
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": true,
+  "listed": {
+   "mentionsArchetypes": [
+    312
+   ]
+  }
+ },
+ "summons": [
+  {
+   "method": "RITUAL",
+   "from": [
+    "HAND"
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "QUICK",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 2,
+   "event": "FREE_CHAIN",
+   "from": [
+    "HAND"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "cost": [
+    {
+     "move": "DISCARD",
+     "cards": {
+      "who": "THIS_CARD"
+     },
+     "pick": "THIS_CARD",
+     "reasons": [
+      "COST",
+      "DISCARD"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "RITUAL_SUMMON",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "archetypes": [
+         312
+        ],
+        "types": [
+         "RITUAL"
+        ],
+        "allTypes": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "HAND"
+        ]
+       },
+       "to": {
+        "all": {
+         "from": {
+          "own": [
+           "HAND",
+           "MZONE"
+          ]
+         },
+         "card": {
+          "types": [
+           "MONSTER"
+          ]
+         }
+        }
+       },
+       "levels": "AT_LEAST",
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "phase": [
+      "MAIN1",
+      "MAIN2"
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "QUICK",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 2,
+   "event": "CHAINING",
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 1
+   },
+   "targets": false,
+   "flags": [
+    "DAMAGE_STEP",
+    "DAMAGE_CAL"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "TO_DECK",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "types": [
+         "RITUAL"
+        ],
+        "allTypes": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "GRAVE"
+        ]
+       },
+       "deckPlace": [
+        "DECKBOT"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "NEGATE_ACTIVATION",
+       "cards": {
+        "who": "CHAIN_LINK"
+       },
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 3,
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "DESTROY",
+       "cards": {
+        "who": "CHAIN_LINK_CARD"
+       },
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "player": {
+      "which": "REASON",
+      "is": "OPPONENT"
+     }
+    },
+    {
+     "chainLink": {
+      "flags": [
+       "CARD_TARGET"
+      ]
+     }
+    },
+    {
+     "atLeast": 1,
+     "of": {
+      "among": {
+       "cards": {
+        "who": "CHAIN_LINK_TARGETS"
+       },
+       "card": {
+        "places": [
+         "ONFIELD"
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ],
+   "without": false
+  },
+  {
+   "path": "rules/cannotNormalSummon",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ]
+  }
+ ]
+}

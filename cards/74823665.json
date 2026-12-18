@@ -3,22 +3,15 @@
  "name": "Inferno",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "SPSUMMON"
+  "frame": "EFFECT",
+  "abilities": [
+   "SPECIAL_SUMMON_ONLY"
   ],
-  "monster": {
-   "frame": "EFFECT",
-   "abilities": [
-    "SPECIAL_SUMMON_ONLY"
-   ],
-   "attribute": "FIRE",
-   "race": "PYRO",
-   "level": 4,
-   "atk": 1100,
-   "def": 1900
-  }
+  "attribute": "FIRE",
+  "race": "PYRO",
+  "level": 4,
+  "atk": 1100,
+  "def": 1900
  },
  "rules": {
   "mustBeProperlySummoned": true,
@@ -34,194 +27,36 @@
     {
      "move": "BANISH",
      "cards": {
-      "ref": "CHOSEN2"
+      "ref": "CHOSEN1"
      },
      "pick": "CHOSEN",
      "count": {
       "min": 1,
       "max": 1
      },
+     "card": {
+      "attributes": [
+       "FIRE"
+      ],
+      "types": [
+       "MONSTER"
+      ]
+     },
      "from": {
       "own": [
        "GRAVE"
       ]
      },
-     "card": {
-      "attributes": [
-       "FIRE"
-      ],
-      "able": [
-       "REMOVE_AS_COST"
-      ]
-     },
      "reasons": [
-      "SPSUMMON"
-     ],
-     "position": [
-      "FACEUP"
+      "COST"
      ]
     }
    ],
-   "requires": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "attributes": [
-         "FIRE"
-        ],
-        "able": [
-         "REMOVE_AS_COST"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ]
+   "kind": "CONDITION"
   }
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": true,
-   "mandatory": false,
-   "from": [
-    "HAND"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "does": [
-    {
-     "part": 0,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "memory": {
-        "effect": 1,
-        "slot": "OBJECT"
-       },
-       "requires": [
-        {
-         "exists": {
-          "ref": "CHOSEN2"
-         }
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "BANISH",
-       "cards": {
-        "memory": {
-         "effect": 1,
-         "slot": "OBJECT"
-        }
-       },
-       "reasons": [
-        "SPSUMMON"
-       ],
-       "position": [
-        "FACEUP"
-       ]
-      }
-     ]
-    }
-   ],
-   "applies": [
-    {
-     "effect": "SPSUMMON_PROC",
-     "to": "DUEL"
-    }
-   ],
-   "requires": [
-    {
-     "any": [
-      {
-       "not": {
-        "exists": {
-         "who": "THIS_CARD"
-        }
-       }
-      },
-      {
-       "all": [
-        {
-         "atLeast": 1,
-         "of": {
-          "freeZones": {
-           "own": [
-            "MZONE"
-           ]
-          },
-          "forExtraDeck": false
-         }
-        },
-        {
-         "atLeast": 1,
-         "of": {
-          "matching": {
-           "count": 1,
-           "from": {
-            "own": [
-             "GRAVE"
-            ]
-           },
-           "card": {
-            "attributes": [
-             "FIRE"
-            ],
-            "able": [
-             "REMOVE_AS_COST"
-            ]
-           },
-           "targetable": false
-          }
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -230,18 +65,10 @@
    "event": "BATTLE_DESTROYING",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "description": 1197178640,
-   "categories": [
-    "DAMAGE"
-   ],
-   "declares": [
-    {
-     "category": "DAMAGE",
-     "amount": 1500,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -263,44 +90,32 @@
     {
      "is": {
       "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "states": [
-        "IN_BATTLE"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
        "who": "BATTLE_TARGET"
       },
       "filter": {
+       "wasController": "OPPONENT",
        "places": [
         "GRAVE"
        ]
       }
      }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "BATTLE_TARGET"
-      },
-      "filter": {
-       "reasons": [
-        "BATTLE"
-       ]
-      }
-     }
     }
+   ],
+   "flags": [
+    "PLAYER_TARGET"
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "f49e78c6fae45655f1f15329d560a86b1cc68524f10ccfa9d48a398dcf03adf0"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  }
+ ]
 }

@@ -3,10 +3,7 @@
  "name": "Dragon's Gunfire",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL"
-  ],
-  "spellTrap": "NORMAL"
+  "subType": "NORMAL"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -14,27 +11,29 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "speed": 1,
    "event": "FREE_CHAIN",
-   "targets": false,
+   "targets": true,
    "flags": [
+    "CARD_TARGET",
     "PLAYER_TARGET"
    ],
-   "offered": {},
-   "description": 895866192,
-   "categories": [
-    "DAMAGE"
-   ],
-   "declares": [
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "modes": [
     {
-     "category": "DAMAGE",
-     "amount": 800,
-     "possible": false
+     "mode": 1,
+     "chosenOn": "ACTIVATION"
+    },
+    {
+     "mode": 2,
+     "chosenOn": "ACTIVATION"
     }
    ],
    "does": [
@@ -42,6 +41,7 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
+     "mode": 1,
      "moves": [
       {
        "move": "DAMAGE",
@@ -52,97 +52,12 @@
        ]
       }
      ]
-    }
-   ],
-   "requires": [
+    },
     {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "races": [
-         "DRAGON"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 2,
-   "kind": "ACTIVATE",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "speed": 1,
-   "event": "FREE_CHAIN",
-   "targets": true,
-   "flags": [
-    "CARD_TARGET"
-   ],
-   "offered": {},
-   "description": 895866193,
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
-   "does": [
-    {
-     "part": 1,
+     "part": 2,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ],
-         "numbers": {
-          "DEFENSE": {
-           "max": 800
-          }
-         }
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
+     "mode": 2,
      "moves": [
       {
        "move": "DESTROY",
@@ -154,6 +69,16 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "numbers": {
+         "DEFENSE": {
+          "max": 800
+         }
+        },
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "own": [
          "MZONE"
@@ -162,18 +87,9 @@
          "MZONE"
         ]
        },
-       "card": {
-        "states": [
-         "FACEUP"
-        ],
-        "numbers": {
-         "DEFENSE": {
-          "max": 800
-         }
-        }
-       },
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -202,40 +118,31 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP"
-        ],
-        "numbers": {
-         "DEFENSE": {
-          "max": 800
-         }
-        }
-       },
-       "targetable": true
-      }
-     }
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "02520f0650ab4741f91b047651b64f2e30ae2fd3e64688a6db04b1e564050dc5"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/1/moves/0/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  }
+ ]
 }

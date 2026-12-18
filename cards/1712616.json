@@ -3,22 +3,22 @@
  "name": "Beetrooper Fly & Sting",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP",
-   "COUNTER"
-  ],
-  "spellTrap": "COUNTER",
+  "subType": "COUNTER",
   "archetypes": [
    368
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    368
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -29,58 +29,18 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "categories": [
-    "DESTROY",
-    "NEGATE"
+   "flags": [
+    "DAMAGE_STEP",
+    "DAMAGE_CAL"
    ],
-   "declares": [
-    {
-     "category": "NEGATE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false
-    },
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "CHAIN_LINK_CARD"
-        },
-        "filter": {
-         "able": [
-          "DESTROY"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ]
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -92,7 +52,10 @@
        "cards": {
         "who": "CHAIN_LINK"
        },
-       "pick": "CHAIN_LINK"
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -101,28 +64,16 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "NEGATE_ACTIVATION"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "who": "EVENT_CARDS"
+        "who": "CHAIN_LINK_CARD"
        },
-       "pick": "EVENT_CARDS",
+       "pick": "CHAIN_LINK",
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -140,11 +91,6 @@
       "types": [
        "MONSTER"
       ]
-     }
-    },
-    {
-     "chainLink": {
-      "negatable": "ACTIVATION"
      }
     },
     {
@@ -172,12 +118,11 @@
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "speed": 1,
+   "speed": 2,
    "event": "PHASE_END",
    "eventOf": "ANY",
    "from": [
@@ -187,27 +132,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "categories": [
-    "SSET"
-   ],
-   "declares": [
-    {
-     "category": "LEAVE_GRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "BANISH",
@@ -219,24 +151,21 @@
       "min": 1,
       "max": 1
      },
+     "card": {
+      "races": [
+       "INSECT"
+      ],
+      "types": [
+       "MONSTER"
+      ]
+     },
      "from": {
       "own": [
        "GRAVE"
       ]
      },
-     "card": {
-      "races": [
-       "INSECT"
-      ],
-      "able": [
-       "REMOVE_AS_COST"
-      ]
-     },
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
@@ -245,20 +174,16 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SET",
        "cards": {
         "who": "THIS_CARD"
        },
-       "pick": "THIS_CARD"
+       "pick": "THIS_CARD",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -281,51 +206,13 @@
         "races": [
          "INSECT"
         ],
-        "states": [
-         "FACEUP"
-        ],
         "numbers": {
          "ATTACK": {
           "min": 3000
          }
-        }
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SET"
-       ]
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "races": [
-         "INSECT"
-        ],
-        "able": [
-         "REMOVE_AS_COST"
+        },
+        "states": [
+         "FACEUP"
         ]
        },
        "targetable": false
@@ -336,7 +223,28 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "4838aed7672cd7d4af61040e0bfac680a75d559d54af324ccb2ff3b739359ab4"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/requires/2/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/requires/1/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/speed",
+   "rulings": [
+    "a-traps-trigger-effects-are-spell-speed-2"
+   ],
+   "without": 1
+  }
+ ]
 }

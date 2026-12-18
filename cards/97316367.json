@@ -3,18 +3,12 @@
  "name": "Infinitrack Tunneller",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "EARTH",
-   "race": "MACHINE",
-   "level": 5,
-   "atk": 2200,
-   "def": 500
-  },
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "MACHINE",
+  "level": 5,
+  "atk": 2200,
+  "def": 500,
   "archetypes": [
    295
   ]
@@ -43,7 +37,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -56,28 +49,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "description": 1557061872,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TRIBUTE",
@@ -96,12 +75,28 @@
       "races": [
        "MACHINE"
       ],
-      "states": [
-       "LEAVES_FREE_MZONE"
+      "anyOf": [
+       {
+        "places": [
+         "MZONE"
+        ],
+        "controller": "OWN"
+       },
+       {
+        "states": [
+         "FACEUP"
+        ]
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "MZONE"
       ]
      },
      "reasons": [
-      "COST"
+      "COST",
+      "RELEASE"
      ]
     }
    ],
@@ -110,13 +105,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -126,51 +114,16 @@
        "pick": "THIS_CARD",
        "position": [
         "FACEUP_DEFENSE"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-       ]
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "among": {
-       "cards": {
-        "who": "TRIBUTABLE"
-       },
-       "card": {
-        "attributes": [
-         "EARTH"
-        ],
-        "races": [
-         "MACHINE"
-        ],
-        "states": [
-         "LEAVES_FREE_MZONE"
-        ]
-       }
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -183,34 +136,17 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 1557061873,
-   "categories": [
-    "TODECK",
-    "DRAW"
-   ],
-   "declares": [
-    {
-     "category": "TODECK",
-     "count": "ALL",
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    },
-    {
-     "category": "DRAW",
-     "amount": 2,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "BANISH",
@@ -220,9 +156,6 @@
      "pick": "THIS_CARD",
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
@@ -231,16 +164,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "TARGET"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_DECK",
@@ -252,11 +175,6 @@
         "min": 5,
         "max": 5
        },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
        "card": {
         "attributes": [
          "EARTH"
@@ -264,39 +182,20 @@
         "races": [
          "MACHINE"
         ],
-        "able": [
-         "DECK"
-        ],
-        "states": [
-         "NOT_SELF"
+        "types": [
+         "MONSTER"
         ]
        },
-       "reasons": [
-        "EFFECT"
-       ],
+       "from": {
+        "own": [
+         "GRAVE"
+        ]
+       },
        "deckPlace": [
         "DECKSHUFFLE"
-       ]
-      },
-      {
-       "move": "SHUFFLE_DECK",
-       "player": "OWN",
-       "requires": [
-        {
-         "atLeast": 1,
-         "of": {
-          "among": {
-           "cards": {
-            "who": "MOVED_BY_LAST_STEP"
-           },
-           "card": {
-            "places": [
-             "DECK"
-            ]
-           }
-          }
-         }
-        }
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -306,24 +205,6 @@
      "link": "THEN",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "TARGET"
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DRAW",
@@ -335,61 +216,26 @@
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "canDraw": {
-      "player": "OWN",
-      "count": 2
-     }
-    },
-    {
-     "atLeast": 5,
-     "of": {
-      "matching": {
-       "count": 5,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "attributes": [
-         "EARTH"
-        ],
-        "races": [
-         "MACHINE"
-        ],
-        "able": [
-         "DECK"
-        ],
-        "states": [
-         "NOT_SELF"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "REMOVE_AS_COST"
-       ]
-      }
-     }
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "8220aa5c94a6fbd0d0db484e1a65fdf8c9841d9a0cabbc7f6f89d770bad03205"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/cost/0/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind",
+    "own-monsters-are-revealed-as-they-are-used"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

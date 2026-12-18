@@ -3,29 +3,27 @@
  "name": "Shiranui Spectralsword Shade",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
+  "frame": "EFFECT",
+  "abilities": [
    "TUNER"
   ],
-  "monster": {
-   "frame": "EFFECT",
-   "abilities": [
-    "TUNER"
-   ],
-   "attribute": "FIRE",
-   "race": "ZOMBIE",
-   "level": 3,
-   "atk": 800,
-   "def": 0
-  },
+  "attribute": "FIRE",
+  "race": "ZOMBIE",
+  "level": 3,
+  "atk": 800,
+  "def": 0,
   "archetypes": [
    4313
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    217
+   ]
+  }
  },
  "summons": [
   {
@@ -37,7 +35,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -50,36 +47,17 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 1276542080,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 2,
-      "max": 2
-     },
-     "cards": {
-      "ref": "TARGET",
-      "plus": [
-       {
-        "ref": "TARGET"
-       }
-      ]
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TRIBUTE",
@@ -88,7 +66,8 @@
      },
      "pick": "THIS_CARD",
      "reasons": [
-      "COST"
+      "COST",
+      "RELEASE"
      ]
     }
    ],
@@ -99,19 +78,122 @@
      "optional": false,
      "moves": [
       {
-       "move": "PLAYER_EFFECT",
-       "player": "OWN",
+       "move": "SPECIAL_SUMMON",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 2,
+        "max": 2
+       },
+       "card": {
+        "races": [
+         "ZOMBIE"
+        ],
+        "types": [
+         "MONSTER"
+        ],
+        "states": [
+         "FACEUP"
+        ],
+        "none": [
+         {
+          "names": [
+           79783880
+          ]
+         }
+        ]
+       },
+       "from": {
+        "own": [
+         "REMOVED"
+        ]
+       },
+       "pickRequires": [
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "archetypes": [
+             217
+            ],
+            "types": [
+             "MONSTER"
+            ]
+           }
+          }
+         }
+        }
+       ],
+       "position": [
+        "FACEUP_DEFENSE"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      },
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "DISABLE",
+          "to": "THIS_CARD"
+         },
+         {
+          "effect": "DISABLE_EFFECT",
+          "to": "THIS_CARD"
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
@@ -130,457 +212,31 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    },
-    {
-     "part": 2,
-     "link": "AND",
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "not": {
-        "any": [
-         {
-          "not": {
-           "atLeast": 1,
-           "of": {
-            "cards": {
-             "ref": "TARGET"
-            }
-           }
-          }
-         },
-         {
-          "all": [
-           {
-            "atLeast": 2,
-            "of": {
-             "cards": {
-              "ref": "TARGET"
-             }
-            }
-           },
-           {
-            "playerAffectedBy": {
-             "player": "OWN",
-             "effect": "Blue-Eyes Spirit Dragon"
-            }
-           }
-          ]
-         }
-        ]
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "SPECIAL_SUMMON",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": {
-         "when": [
-          {
-           "playerAffectedBy": {
-            "player": "OWN",
-            "effect": "Blue-Eyes Spirit Dragon"
-           }
-          }
-         ],
-         "then": 1,
-         "otherwise": {
-          "countOf": {
-           "freeZones": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "forExtraDeck": false
-          }
-         }
-        },
-        "max": {
-         "when": [
-          {
-           "playerAffectedBy": {
-            "player": "OWN",
-            "effect": "Blue-Eyes Spirit Dragon"
-           }
-          }
-         ],
-         "then": 1,
-         "otherwise": {
-          "countOf": {
-           "freeZones": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "forExtraDeck": false
-          }
-         }
-        }
-       },
-       "from": {
-        "own": [
-         "REMOVED"
-        ]
-       },
-       "card": {
-        "races": [
-         "ZOMBIE"
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-        ],
-        "states": [
-         "FACEUP"
-        ],
-        "except": [
-         {
-          "ref": "TARGET"
-         }
-        ],
-        "none": [
-         {
-          "names": [
-           79783880
-          ]
-         }
-        ]
-       },
-       "position": [
-        "FACEUP_DEFENSE"
-       ],
-       "together": true
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": {
-         "when": [
-          {
-           "playerAffectedBy": {
-            "player": "OWN",
-            "effect": "Blue-Eyes Spirit Dragon"
-           }
-          }
-         ],
-         "then": 1,
-         "otherwise": {
-          "countOf": {
-           "freeZones": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "forExtraDeck": false
-          }
-         }
-        },
-        "max": {
-         "when": [
-          {
-           "playerAffectedBy": {
-            "player": "OWN",
-            "effect": "Blue-Eyes Spirit Dragon"
-           }
-          }
-         ],
-         "then": 1,
-         "otherwise": {
-          "countOf": {
-           "freeZones": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "forExtraDeck": false
-          }
-         }
-        }
-       },
-       "from": {
-        "own": [
-         "REMOVED"
-        ]
-       },
-       "card": {
-        "races": [
-         "ZOMBIE"
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-        ],
-        "states": [
-         "FACEUP"
-        ],
-        "except": [
-         {
-          "ref": "TARGET"
-         }
-        ],
-        "none": [
-         {
-          "names": [
-           79783880
-          ]
-         }
-        ]
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "DISABLE",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": {
-         "when": [
-          {
-           "playerAffectedBy": {
-            "player": "OWN",
-            "effect": "Blue-Eyes Spirit Dragon"
-           }
-          }
-         ],
-         "then": 1,
-         "otherwise": {
-          "countOf": {
-           "freeZones": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "forExtraDeck": false
-          }
-         }
-        },
-        "max": {
-         "when": [
-          {
-           "playerAffectedBy": {
-            "player": "OWN",
-            "effect": "Blue-Eyes Spirit Dragon"
-           }
-          }
-         ],
-         "then": 1,
-         "otherwise": {
-          "countOf": {
-           "freeZones": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "forExtraDeck": false
-          }
-         }
-        }
-       },
-       "from": {
-        "own": [
-         "REMOVED"
-        ]
-       },
-       "card": {
-        "races": [
-         "ZOMBIE"
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-        ],
-        "states": [
-         "FACEUP"
-        ],
-        "except": [
-         {
-          "ref": "TARGET"
-         }
-        ],
-        "none": [
-         {
-          "names": [
-           79783880
-          ]
-         }
-        ]
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "DISABLE_EFFECT",
-          "to": "THIS_CARD",
-          "value": "RESET_TURN_SET"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      },
-      {
-       "move": "SUMMONS_COMPLETE"
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "not": {
-      "playerAffectedBy": {
-       "player": "OWN",
-       "effect": "Blue-Eyes Spirit Dragon"
-      }
-     }
-    },
-    {
-     "atLeast": 2,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "REMOVED"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         217
-        ],
-        "races": [
-         "ZOMBIE"
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-        ],
-        "states": [
-         "FACEUP"
-        ],
-        "needs": [
-         {
-          "count": 1,
-          "from": {
-           "own": [
-            "REMOVED"
-           ]
-          },
-          "card": {
-           "races": [
-            "ZOMBIE"
-           ],
-           "able": [
-            "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-           ],
-           "states": [
-            "FACEUP"
-           ],
-           "except": [
-            {
-             "who": "CHECKED_CARD"
-            }
-           ],
-           "none": [
-            {
-             "names": [
-              79783880
-             ]
-            }
-           ]
-          },
-          "targetable": true
-         }
-        ],
-        "none": [
-         {
-          "names": [
-           79783880
-          ]
-         }
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "TRIBUTE"
-       ]
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "d92a67f10d0de65c4756064674155678b2d89944a6d00eb7fae898fbb58b7492"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/0/moves/0/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

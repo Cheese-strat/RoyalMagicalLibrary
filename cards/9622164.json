@@ -3,11 +3,7 @@
  "name": "D.D.R. - Different Dimension Reincarnation",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "EQUIP"
-  ],
-  "spellTrap": "EQUIP"
+  "subType": "EQUIP"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -24,37 +19,102 @@
    "event": "FREE_CHAIN",
    "targets": true,
    "flags": [
-    "CARD_TARGET"
+    "CARD_TARGET",
+    "CONTINUOUS_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "SPECIAL_SUMMON",
-    "EQUIP"
-   ],
-   "declares": [
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
     {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    },
-    {
-     "category": "EQUIP",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "EQUIP",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "to": {
+        "ref": "TARGET"
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
     }
    ],
+   "legal": [
+    {
+     "atLeast": 1,
+     "of": {
+      "matching": {
+       "count": 1,
+       "from": {
+        "own": [
+         "MZONE"
+        ],
+        "opponent": [
+         "MZONE"
+        ]
+       },
+       "card": {
+        "states": [
+         "FACEUP"
+        ]
+       },
+       "targetable": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "SZONE"
+   ],
+   "targets": false,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "EQUIP_LIMIT",
+     "to": "THIS_CARD",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "kind": "IGNITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "from": [
+    "SZONE"
+   ],
+   "targets": true,
+   "flags": [
+    "CARD_TARGET"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "DISCARD",
@@ -66,14 +126,10 @@
       "min": 1,
       "max": 1
      },
+     "card": {},
      "from": {
       "own": [
        "HAND"
-      ]
-     },
-     "card": {
-      "able": [
-       "DISCARD"
       ]
      },
      "reasons": [
@@ -87,18 +143,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -110,49 +154,26 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "REMOVED"
-        ]
-       },
        "card": {
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_ATTACK"
+        "types": [
+         "MONSTER"
         ],
         "states": [
          "FACEUP"
         ]
        },
+       "from": {
+        "own": [
+         "REMOVED"
+        ]
+       },
        "position": [
         "FACEUP_ATTACK"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
-      }
-     ]
-    },
-    {
-     "part": 2,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
       },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      }
-     ],
-     "moves": [
       {
        "move": "EQUIP",
        "cards": {
@@ -161,145 +182,6 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "flags": [
-         "CANNOT_DISABLE"
-        ],
-        "offered": {},
-        "applies": [
-         {
-          "effect": "EQUIP_LIMIT",
-          "to": "THIS_CARD",
-          "value": {
-           "among": [
-            {
-             "who": "THIS_CARD"
-            }
-           ]
-          }
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "REMOVED"
-        ]
-       },
-       "card": {
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_ATTACK"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "able": [
-         "DISCARD"
-        ],
-        "states": [
-         "NOT_SELF"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "LEAVE_FIELD",
-   "eventOf": "SELF",
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "who": "CARD_IT_TARGETS"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "CARD_IT_TARGETS"
-        },
-        "filter": {
-         "places": [
-          "MZONE"
-         ]
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "DESTROY",
-       "cards": {
-        "who": "CARD_IT_TARGETS"
        },
        "reasons": [
         "EFFECT"
@@ -308,10 +190,63 @@
      ]
     }
    ]
+  },
+  {
+   "kind": "AUTO",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "event": "LEAVE_FIELD",
+   "eventOf": "SELF",
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "DESTROY",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "7644bd5b40bd7cfd7967875450bab0d4cd08049e742a8c1dc15060bce3d6d97e"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  },
+  {
+   "path": "effects/1",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  },
+  {
+   "path": "effects/2/does/0/moves/0/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  }
+ ]
 }

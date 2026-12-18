@@ -3,22 +3,15 @@
  "name": "Red Resonator",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
+  "frame": "EFFECT",
+  "abilities": [
    "TUNER"
   ],
-  "monster": {
-   "frame": "EFFECT",
-   "abilities": [
-    "TUNER"
-   ],
-   "attribute": "FIRE",
-   "race": "FIEND",
-   "level": 2,
-   "atk": 600,
-   "def": 200
-  },
+  "attribute": "FIRE",
+  "race": "FIEND",
+  "level": 2,
+  "atk": 600,
+  "def": 200,
   "archetypes": [
    87
   ]
@@ -37,7 +30,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -46,50 +38,15 @@
    "event": "SUMMON_SUCCESS",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "description": 655609184,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "HAND"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -101,68 +58,33 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "numbers": {
+         "LEVEL": {
+          "max": 4
+         }
+        },
+        "types": [
+         "MONSTER"
+        ]
+       },
        "from": {
         "own": [
          "HAND"
         ]
        },
-       "card": {
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 4
-         }
-        }
-       },
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
    ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 4
-         }
-        }
-       },
-       "targetable": false
-      }
-     }
-    }
+   "flags": [
+    "DAMAGE_STEP"
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -174,69 +96,24 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
-    "DAMAGE_STEP"
+    "DAMAGE_STEP",
+    "PLAYER_TARGET"
    ],
-   "offered": {},
-   "description": 655609185,
-   "categories": [
-    "RECOVER"
-   ],
-   "declares": [
-    {
-     "category": "RECOVER",
-     "amount": {
-      "number": "ATTACK",
-      "of": {
-       "ref": "TARGET"
-      }
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "numbers": {
-          "ATTACK": {
-           "min": 1
-          }
-         }
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GAIN_LP",
@@ -271,12 +148,7 @@
        "card": {
         "states": [
          "FACEUP"
-        ],
-        "numbers": {
-         "ATTACK": {
-          "min": 1
-         }
-        }
+        ]
        },
        "targetable": true
       }
@@ -286,7 +158,33 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "3b56f1f03c8f2afbfc3f4ba63a1546c7b1d65a372d4b13424f83c25a17cd7674"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/1/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

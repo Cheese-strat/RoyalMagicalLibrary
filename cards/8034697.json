@@ -3,18 +3,12 @@
  "name": "Magical Marionette",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "DARK",
-   "race": "SPELLCASTER",
-   "level": 5,
-   "atk": 2000,
-   "def": 1000
-  }
+  "frame": "EFFECT",
+  "attribute": "DARK",
+  "race": "SPELLCASTER",
+  "level": 5,
+  "atk": 2000,
+  "def": 1000
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -23,6 +17,9 @@
    1
   ],
   "listed": {
+   "countersPlaced": [
+    1
+   ],
    "countersMentioned": [
     1
    ]
@@ -48,113 +45,25 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "AUTO",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "event": "CHAINING",
+   "event": "CHAIN_SOLVED",
    "eventOf": "ANY",
    "from": [
     "MZONE"
    ],
    "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "compare": {
-        "value": {
-         "memory": {
-          "flag": "FLAG_ID_CHAINING"
-         },
-         "on": {
-          "who": "THIS_CARD"
-         },
-         "count": true
-        },
-        "is": "EQUAL",
-        "to": 0
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "memory": {
-        "flag": "FLAG_ID_CHAINING"
-       },
-       "until": [
-        "LEAVES_FIELD",
-        "CHAIN_END"
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "CHAIN_SOLVING",
-   "eventOf": "ANY",
-   "from": [
-    "MZONE"
-   ],
-   "targets": false,
-   "flags": [
-    "DELAY"
-   ],
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "chainLink": {
-        "effectTypes": [
-         "ACTIVATE"
-        ]
-       }
-      },
-      {
-       "chainLink": {
-        "types": [
-         "SPELL"
-        ]
-       }
-      },
-      {
-       "compare": {
-        "value": {
-         "memory": {
-          "flag": "FLAG_ID_CHAINING"
-         },
-         "on": {
-          "who": "THIS_CARD"
-         },
-         "count": true
-        },
-        "is": "MORE",
-        "to": 0
-       }
-      }
-     ],
      "moves": [
       {
        "move": "ADD_COUNTER",
@@ -163,20 +72,41 @@
        },
        "pick": "THIS_CARD",
        "amount": 1,
-       "counter": "0x1"
+       "counter": "0x1",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
+    }
+   ],
+   "requires": [
+    {
+     "chainLink": {
+      "effectTypes": [
+       "ACTIVATE"
+      ],
+      "types": [
+       "SPELL"
+      ],
+      "activatedWhileOnField": true
+     }
     }
    ]
   },
   {
-   "index": 3,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "UPDATE_ATTACK",
@@ -196,7 +126,6 @@
    ]
   },
   {
-   "index": 4,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -209,24 +138,10 @@
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 128555153,
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "REMOVE_COUNTER",
@@ -235,10 +150,10 @@
      },
      "pick": "THIS_CARD",
      "amount": 2,
+     "counter": "0x1",
      "reasons": [
       "COST"
-     ],
-     "counter": "0x1"
+     ]
     }
    ],
    "does": [
@@ -246,13 +161,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -264,6 +172,7 @@
         "min": 1,
         "max": 1
        },
+       "card": {},
        "from": {
         "own": [
          "MZONE"
@@ -272,56 +181,26 @@
          "MZONE"
         ]
        },
-       "card": {},
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {},
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "playerCan": {
-      "player": "OWN",
-      "move": {
-       "move": "REMOVE_COUNTER",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "amount": 2,
-       "reasons": [
-        "COST"
-       ],
-       "counter": "0x1"
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "c362dd964e246e5edd2bb45e77bb2af88e0e2b17318790a3905e7d995cabd8fb"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

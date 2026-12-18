@@ -3,10 +3,7 @@
  "name": "Relieve Monster",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP"
-  ],
-  "spellTrap": "NORMAL"
+  "subType": "NORMAL"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -14,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -25,52 +21,15 @@
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "TOHAND",
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    },
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "HAND"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -82,41 +41,10 @@
         "min": 1,
         "max": 1
        },
+       "card": {},
        "from": {
         "own": [
          "MZONE"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "anyOf": [
-         {
-          "compare": [
-           {
-            "value": {
-             "countOf": {
-              "freeZones": {
-               "own": [
-                "MZONE"
-               ]
-              },
-              "forExtraDeck": false
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         },
-         {
-          "numbers": {
-           "SEQUENCE": {
-            "max": 4
-           }
-          }
-         }
         ]
        },
        "reasons": [
@@ -127,50 +55,9 @@
     },
     {
      "part": 2,
-     "link": "AND_IF_YOU_DO",
+     "link": "THEN",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "TO_HAND"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "places": [
-          "HAND"
-         ]
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -182,25 +69,25 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
        "card": {
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
         "numbers": {
          "LEVEL": {
           "is": [
            4
           ]
          }
-        }
+        },
+        "types": [
+         "MONSTER"
+        ]
        },
-       "position": [
-        "FACEUP"
+       "from": {
+        "own": [
+         "HAND"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -208,95 +95,12 @@
    ],
    "requires": [
     {
-     "turn": "OPPONENT"
-    }
-   ],
-   "legal": [
-    {
-     "compare": {
-      "value": {
-       "countOf": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
+     "is": {
+      "cards": {
+       "who": "ATTACKER"
       },
-      "is": "MORE",
-      "to": -1
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "anyOf": [
-         {
-          "compare": [
-           {
-            "value": {
-             "countOf": {
-              "freeZones": {
-               "own": [
-                "MZONE"
-               ]
-              },
-              "forExtraDeck": false
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         },
-         {
-          "numbers": {
-           "SEQUENCE": {
-            "max": 4
-           }
-          }
-         }
-        ]
-       },
-       "targetable": true
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "is": [
-           4
-          ]
-         }
-        }
-       },
-       "targetable": false
+      "filter": {
+       "controller": "OPPONENT"
       }
      }
     }
@@ -304,7 +108,7 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "c0e86c3b1d0547911498b76fb4d5c4d5febb821aa885502794a4e05b22134736"
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
  }
 }

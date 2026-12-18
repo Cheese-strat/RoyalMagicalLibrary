@@ -3,21 +3,15 @@
  "name": "Number 22: Zombiestein",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "XYZ"
-  ],
-  "monster": {
-   "frame": "XYZ",
-   "attribute": "DARK",
-   "race": "ZOMBIE",
-   "rank": 8,
-   "atk": 4500,
-   "def": 1000
-  },
+  "frame": "XYZ",
+  "attribute": "DARK",
+  "race": "ZOMBIE",
+  "rank": 8,
+  "atk": 4500,
+  "def": 1000,
   "archetypes": [
-   72
+   72,
+   362
   ]
  },
  "rules": {
@@ -38,16 +32,16 @@
      },
      "role": "ANY",
      "card": {
-      "attributes": [
-       "DARK"
-      ],
       "numbers": {
        "LEVEL": {
         "is": [
          8
         ]
        }
-      }
+      },
+      "attributes": [
+       "DARK"
+      ]
      }
     }
    ]
@@ -55,25 +49,7 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1165
-  },
-  {
-   "index": 2,
-   "kind": "CONTINUOUS",
+   "kind": "CONDITION",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
@@ -82,12 +58,14 @@
     "CANNOT_DISABLE",
     "UNCOPYABLE"
    ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "SPSUMMON_CONDITION",
      "to": "THIS_CARD",
-     "value": {},
      "requires": [
       {
        "summonType": [
@@ -99,7 +77,6 @@
    ]
   },
   {
-   "index": 3,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -121,46 +98,12 @@
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "description": 1175127168,
-   "categories": [
-    "DISABLE"
-   ],
-   "declares": [
-    {
-     "category": "DISABLE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
    "cost": [
     {
      "move": "DETACH",
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "pick": "THIS_CARD",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "reasons": [
-      "COST"
-     ]
-    },
-    {
-     "move": "TO_GRAVE",
      "cards": {
       "ref": "CHOSEN1"
      },
@@ -169,14 +112,39 @@
       "min": 1,
       "max": 1
      },
+     "card": {
+      "among": [
+       {
+        "who": "MATERIALS_OF",
+        "of": {
+         "who": "THIS_CARD"
+        }
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "OVERLAY"
+      ]
+     },
+     "reasons": [
+      "COST"
+     ]
+    },
+    {
+     "move": "TO_GRAVE",
+     "cards": {
+      "ref": "CHOSEN2"
+     },
+     "pick": "CHOSEN",
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "card": {},
      "from": {
       "own": [
        "HAND"
-      ]
-     },
-     "card": {
-      "able": [
-       "GRAVE_AS_COST"
       ]
      },
      "reasons": [
@@ -189,96 +157,28 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "not": {
-        "any": [
-         {
-          "not": {
-           "stillOnChain": {
-            "who": "THIS_CARD"
-           }
-          }
-         },
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "positions": [
-             "DEFENSE"
-            ]
-           }
-          }
-         }
-        ]
-       }
-      }
-     ],
      "moves": [
       {
        "move": "CHANGE_POSITION",
        "cards": {
         "who": "THIS_CARD"
        },
-       "pick": "THIS_CARD"
-      },
-      {
-       "move": "NEGATE_ON_CHAIN",
-       "cards": {
-        "ref": "TARGET"
-       },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "NEGATE"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "requires": [
-        {
-         "is": {
-          "cards": {
-           "ref": "TARGET"
-          },
-          "filter": {
-           "states": [
-            "FACEUP"
-           ]
-          }
-         }
-        },
-        {
-         "stillOnChain": {
-          "ref": "TARGET"
-         }
-        },
-        {
-         "is": {
-          "cards": {
-           "ref": "TARGET"
-          },
-          "filter": {
-           "able": [
-            "NEGATE"
-           ]
-          }
-         }
-        }
+       "pick": "THIS_CARD",
+       "position": [
+        "FACEUP_DEFENSE"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
-      },
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
       {
        "move": "GIVE_EFFECT",
        "cards": {
@@ -289,310 +189,52 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "opponent": [
          "ONFIELD"
         ]
        },
-       "card": {
-        "able": [
-         "NEGATE"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "DISABLE",
           "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ],
-       "requires": [
-        {
-         "is": {
-          "cards": {
-           "ref": "TARGET"
-          },
-          "filter": {
-           "states": [
-            "FACEUP"
-           ]
-          }
-         }
-        },
-        {
-         "stillOnChain": {
-          "ref": "TARGET"
-         }
-        },
-        {
-         "is": {
-          "cards": {
-           "ref": "TARGET"
-          },
-          "filter": {
-           "able": [
-            "NEGATE"
-           ]
-          }
-         }
-        }
-       ]
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "TARGET"
-       },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "NEGATE"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
+         },
          {
           "effect": "DISABLE_EFFECT",
-          "to": "THIS_CARD",
-          "value": "RESET_TURN_SET"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ],
-       "requires": [
-        {
-         "is": {
-          "cards": {
-           "ref": "TARGET"
-          },
-          "filter": {
-           "states": [
-            "FACEUP"
-           ]
-          }
-         }
-        },
-        {
-         "stillOnChain": {
-          "ref": "TARGET"
-         }
-        },
-        {
-         "is": {
-          "cards": {
-           "ref": "TARGET"
-          },
-          "filter": {
-           "able": [
-            "NEGATE"
-           ]
-          }
-         }
-        }
-       ]
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "TARGET"
-       },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "NEGATE"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "DISABLE_TRAPMONSTER",
           "to": "THIS_CARD"
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ],
-       "requires": [
-        {
-         "is": {
-          "cards": {
-           "ref": "TARGET"
-          },
-          "filter": {
-           "states": [
-            "FACEUP"
-           ]
-          }
-         }
-        },
-        {
-         "stillOnChain": {
-          "ref": "TARGET"
-         }
-        },
-        {
-         "is": {
-          "cards": {
-           "ref": "TARGET"
-          },
-          "filter": {
-           "able": [
-            "NEGATE"
-           ]
-          }
-         }
-        },
-        {
-         "is": {
-          "cards": {
-           "ref": "TARGET"
-          },
-          "filter": {
-           "types": [
-            "TRAPMONSTER"
-           ]
-          }
-         }
-        }
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "positions": [
-        "ATTACK"
-       ]
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "NEGATE"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "detachable": {
-        "count": 1,
-        "reasons": [
-         "COST"
-        ]
-       }
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "able": [
-         "GRAVE_AS_COST"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "3a5f829afce20db20feaed033a0039cbea534c0f8b3695a2636e17f6c4f869be"
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
  }
 }

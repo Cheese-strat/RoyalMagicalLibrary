@@ -3,10 +3,7 @@
  "name": "Typhoon",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP"
-  ],
-  "spellTrap": "NORMAL"
+  "subType": "NORMAL"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -14,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -26,38 +22,14 @@
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "END_PHASE"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -69,14 +41,6 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "ONFIELD"
-        ],
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
        "card": {
         "types": [
          "SPELL",
@@ -87,52 +51,37 @@
          "NOT_SELF"
         ]
        },
+       "from": {
+        "own": [
+         "ONFIELD"
+        ],
+        "opponent": [
+         "ONFIELD"
+        ]
+       },
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ],
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
-        "states": [
-         "FACEUP",
-         "NOT_SELF"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
-   "kind": "CONTINUOUS",
+   "kind": "CONDITION",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "targets": false,
-   "offered": {},
-   "description": 238131648,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "TRAP_ACT_IN_HAND",
@@ -140,6 +89,26 @@
     }
    ],
    "requires": [
+    {
+     "atLeast": 2,
+     "of": {
+      "matching": {
+       "count": 2,
+       "from": {
+        "opponent": [
+         "ONFIELD"
+        ]
+       },
+       "card": {
+        "types": [
+         "SPELL",
+         "TRAP"
+        ]
+       },
+       "targetable": false
+      }
+     }
+    },
     {
      "not": {
       "atLeast": 1,
@@ -161,32 +130,20 @@
        }
       }
      }
-    },
-    {
-     "atLeast": 2,
-     "of": {
-      "matching": {
-       "count": 2,
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "2fde3235d4f20fb88a3e536f034273a31f93715b14994802fb7d935d641a27d2"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/0/moves/0/card/states/NOT_SELF",
+   "rulings": [
+    "a-non-continuous-spell-or-trap-activation-excludes-itself"
+   ]
+  }
+ ]
 }

@@ -3,25 +3,18 @@
  "name": "T.G. Wonder Magician",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "TUNER",
-   "SYNCHRO"
+  "frame": "SYNCHRO",
+  "abilities": [
+   "TUNER"
   ],
-  "monster": {
-   "frame": "SYNCHRO",
-   "abilities": [
-    "TUNER"
-   ],
-   "attribute": "LIGHT",
-   "race": "SPELLCASTER",
-   "level": 5,
-   "atk": 1900,
-   "def": 0
-  },
+  "attribute": "LIGHT",
+  "race": "SPELLCASTER",
+  "level": 5,
+  "atk": 1900,
+  "def": 0,
   "archetypes": [
-   39
+   39,
+   152
   ]
  },
  "rules": {
@@ -52,13 +45,6 @@
      "card": {
       "archetypes": [
        39
-      ],
-      "none": [
-       {
-        "types": [
-         "TUNER"
-        ]
-       }
       ]
      }
     }
@@ -67,24 +53,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1164
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -96,38 +64,15 @@
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 1576940016,
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": "ALL",
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -139,6 +84,12 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "types": [
+         "SPELL",
+         "TRAP"
+        ]
+       },
        "from": {
         "own": [
          "ONFIELD"
@@ -147,14 +98,9 @@
          "ONFIELD"
         ]
        },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ]
-       },
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -176,30 +122,18 @@
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": true,
    "speed": 1,
-   "event": "LEAVE_FIELD",
+   "event": "DESTROYED",
    "eventOf": "SELF",
    "targets": false,
-   "flags": [
-    "PLAYER_TARGET"
-   ],
-   "offered": {},
-   "description": 1576940017,
-   "categories": [
-    "DRAW"
-   ],
-   "declares": [
-    {
-     "category": "DRAW",
-     "amount": 1,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -224,16 +158,18 @@
        "who": "THIS_CARD"
       },
       "filter": {
-       "reasons": [
-        "DESTROY"
+       "wasIn": [
+        "ONFIELD"
        ]
       }
      }
     }
+   ],
+   "flags": [
+    "PLAYER_TARGET"
    ]
   },
   {
-   "index": 4,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -252,101 +188,41 @@
    },
    "targets": false,
    "offered": {
-    "opponent": [
-     "MAIN_END",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "description": 1576940018,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "EXTRA"
-     ],
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "not": {
-        "any": [
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "controller": "OPPONENT"
-           }
-          }
-         },
-         {
-          "not": {
-           "stillOnChain": {
-            "who": "THIS_CARD"
-           }
-          }
-         },
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "states": [
-             "FACEDOWN"
-            ]
-           }
-          }
-         }
-        ]
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SYNCHRO_SUMMON",
        "cards": {
-        "ref": "CHOSEN2"
+        "ref": "CHOSEN1"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
+       "card": {
+        "types": [
+         "SYNCHRO"
+        ]
+       },
        "from": {
         "own": [
          "EXTRA"
         ]
        },
-       "card": {
-        "able": [
-         "SYNCHRO_SUMMON_NOW"
-        ]
-       }
+       "to": {
+        "who": "THIS_CARD"
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -356,45 +232,31 @@
      "turn": "OPPONENT"
     },
     {
-     "any": [
-      {
-       "phase": [
-        "MAIN1"
-       ]
-      },
-      {
-       "phase": [
-        "MAIN2"
-       ]
-      }
+     "phase": [
+      "MAIN1",
+      "MAIN2"
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "able": [
-         "SYNCHRO_SUMMON_NOW"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "89abbf767dfe2fddd653ea0f4468b587b8d6a971cc650b5cdc0fe91141021cc1"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/1/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  }
+ ]
 }

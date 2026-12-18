@@ -3,22 +3,15 @@
  "name": "Xeno Meteorus",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
+  "frame": "EFFECT",
+  "abilities": [
    "TUNER"
   ],
-  "monster": {
-   "frame": "EFFECT",
-   "abilities": [
-    "TUNER"
-   ],
-   "attribute": "FIRE",
-   "race": "DINOSAUR",
-   "level": 6,
-   "atk": 2000,
-   "def": 200
-  }
+  "attribute": "FIRE",
+  "race": "DINOSAUR",
+  "level": 6,
+  "atk": 2000,
+  "def": 200
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -44,7 +37,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -59,44 +51,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
     "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 93638208,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -104,8 +75,8 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -123,35 +94,9 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON"
-       ]
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -164,42 +109,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
-   "offered": {},
-   "description": 93638209,
-   "categories": [
-    "DESTROY",
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "HAND",
-      "MZONE"
-     ],
-     "possible": false
-    },
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "HAND",
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -207,19 +124,106 @@
      "optional": false,
      "moves": [
       {
+       "move": "DESTROY",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "races": [
+         "DINOSAUR"
+        ],
+        "types": [
+         "MONSTER"
+        ],
+        "anyOf": [
+         {
+          "places": [
+           "HAND"
+          ]
+         },
+         {
+          "states": [
+           "FACEUP"
+          ]
+         }
+        ]
+       },
+       "from": {
+        "own": [
+         "HAND",
+         "MZONE"
+        ]
+       },
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "THEN",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "SPECIAL_SUMMON",
+       "cards": {
+        "ref": "CHOSEN2"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "races": [
+         "DINOSAUR"
+        ],
+        "types": [
+         "NORMAL"
+        ]
+       },
+       "from": {
+        "own": [
+         "HAND",
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 3,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
@@ -244,201 +248,31 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
-       ]
-      },
-      {
-       "move": "DESTROY",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "HAND",
-         "MZONE"
-        ]
-       },
-       "card": {
-        "races": [
-         "DINOSAUR"
-        ],
-        "states": [
-         "FACEUP_OR_HIDDEN_ZONE",
-         "LEAVES_FREE_MZONE"
-        ],
-        "needs": [
-         {
-          "count": 1,
-          "from": {
-           "own": [
-            "HAND",
-            "DECK"
-           ]
-          },
-          "card": {
-           "types": [
-            "NORMAL"
-           ],
-           "races": [
-            "DINOSAUR"
-           ],
-           "able": [
-            "SPECIAL_SUMMON"
-           ],
-           "except": [
-            {
-             "who": "CHECKED_CARD"
-            }
-           ]
-          },
-          "targetable": false
-         }
-        ]
-       },
        "reasons": [
         "EFFECT"
-       ],
-       "requires": [
-        {
-         "atLeast": 1,
-         "of": {
-          "cards": {
-           "ref": "ALL1"
-          }
-         }
-        }
        ]
       }
      ]
-    },
-    {
-     "part": 2,
-     "link": "THEN",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "DESTROY"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN3"
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "SPECIAL_SUMMON",
-       "cards": {
-        "ref": "CHOSEN3"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "HAND",
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "NORMAL"
-        ],
-        "races": [
-         "DINOSAUR"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ]
-       },
-       "position": [
-        "FACEUP"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND",
-         "MZONE"
-        ]
-       },
-       "card": {
-        "races": [
-         "DINOSAUR"
-        ],
-        "states": [
-         "FACEUP_OR_HIDDEN_ZONE",
-         "LEAVES_FREE_MZONE"
-        ],
-        "needs": [
-         {
-          "count": 1,
-          "from": {
-           "own": [
-            "HAND",
-            "DECK"
-           ]
-          },
-          "card": {
-           "types": [
-            "NORMAL"
-           ],
-           "races": [
-            "DINOSAUR"
-           ],
-           "able": [
-            "SPECIAL_SUMMON"
-           ],
-           "except": [
-            {
-             "who": "CHECKED_CARD"
-            }
-           ]
-          },
-          "targetable": false
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "668bc513c0c201f4f8159f43d90c2f71dad3af7834a755bbf6cd107f37f43805"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/does/0/moves/0/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

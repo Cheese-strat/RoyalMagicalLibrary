@@ -3,35 +3,36 @@
  "name": "Magician of Black Chaos MAX",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "RITUAL"
-  ],
-  "monster": {
-   "frame": "RITUAL",
-   "attribute": "DARK",
-   "race": "SPELLCASTER",
-   "level": 8,
-   "atk": 2800,
-   "def": 2600
-  },
+  "frame": "RITUAL",
+  "attribute": "DARK",
+  "race": "SPELLCASTER",
+  "level": 8,
+  "atk": 2800,
+  "def": 2600,
   "archetypes": [
+   152,
    207
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false,
+  "cannotNormalSummon": true,
   "listed": {
    "mentions": [
     21082832
    ]
   }
  },
+ "summons": [
+  {
+   "method": "RITUAL",
+   "from": [
+    "HAND"
+   ]
+  }
+ ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -43,15 +44,18 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1273809936,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TRIBUTE",
@@ -64,8 +68,14 @@
       "max": 1
      },
      "card": {},
+     "from": {
+      "own": [
+       "MZONE"
+      ]
+     },
      "reasons": [
-      "COST"
+      "COST",
+      "RELEASE"
      ]
     }
    ],
@@ -78,24 +88,25 @@
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_ACTIVATE",
           "to": {
            "players": "OPPONENT"
           },
-          "value": {},
           "requires": [
            {
             "effect": {
@@ -108,29 +119,15 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "among": {
-       "cards": {
-        "who": "TRIBUTABLE"
-       },
-       "card": {}
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -142,43 +139,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": true,
    "flags": [
-    "CARD_TARGET"
+    "CARD_TARGET",
+    "DAMAGE_STEP"
    ],
-   "offered": {},
-   "description": 1273809937,
-   "categories": [
-    "TOHAND"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -190,17 +167,14 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
        "card": {
         "types": [
          "SPELL"
-        ],
-        "able": [
-         "HAND"
+        ]
+       },
+       "from": {
+        "own": [
+         "GRAVE"
         ]
        },
        "reasons": [
@@ -214,48 +188,10 @@
     {
      "is": {
       "cards": {
-       "who": "THIS_CARD"
+       "who": "BATTLE_TARGET"
       },
       "filter": {
-       "states": [
-        "IN_BATTLE"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "statuses": [
-        "OPPO_BATTLE"
-       ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL"
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": true
+       "wasController": "OPPONENT"
       }
      }
     }
@@ -263,7 +199,35 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "8aa830d30e43bfb8b614537b956a996266427449f8ea2380410df3891b57593b"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ],
+   "without": false
+  },
+  {
+   "path": "rules/cannotNormalSummon",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ]
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

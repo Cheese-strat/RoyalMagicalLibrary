@@ -3,28 +3,32 @@
  "name": "Prank-Kids Meow-Meow-Mu",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "LINK"
+  "frame": "LINK",
+  "attribute": "EARTH",
+  "race": "ROCK",
+  "link": 1,
+  "atk": 1000,
+  "linkMarkers": [
+   "BOTTOM"
   ],
-  "monster": {
-   "frame": "LINK",
-   "attribute": "EARTH",
-   "race": "ROCK",
-   "link": 1,
-   "atk": 1000,
-   "linkMarkers": [
-    "BOTTOM"
-   ]
-  },
   "archetypes": [
    288
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentions": [
+    25725326
+   ],
+   "mentionsArchetypes": [
+    288
+   ],
+   "mentionsMonsterArchetypes": [
+    288
+   ]
+  }
  },
  "summons": [
   {
@@ -40,14 +44,14 @@
      },
      "role": "ANY",
      "card": {
-      "archetypes": [
-       288
-      ],
       "numbers": {
        "LEVEL": {
         "max": 4
        }
-      }
+      },
+      "archetypes": [
+       288
+      ]
      }
     }
    ]
@@ -55,35 +59,23 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
+   "kind": "CONDITION",
+   "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "event": "SPSUMMON_SUCCESS",
    "from": [
-    "EXTRA"
+    "MZONE"
    ],
    "targets": false,
    "flags": [
     "CANNOT_DISABLE",
     "UNCOPYABLE"
    ],
-   "offered": {},
-   "description": 1166
-  },
-  {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "SPSUMMON_SUCCESS",
-   "eventOf": "SELF",
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -93,17 +85,19 @@
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
@@ -125,8 +119,8 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -148,11 +142,32 @@
    ]
   },
   {
-   "index": 3,
-   "kind": "CONTINUOUS",
+   "kind": "UNCLASSIFIED",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "event": "COST_REPLACE",
+   "eventOf": "ANY",
+   "replaces": {
+    "cost": "TRIBUTE",
+    "itself": true,
+    "forEffect": {
+     "player": "OWN",
+     "card": {
+      "archetypes": [
+       288
+      ],
+      "controller": "OWN",
+      "states": [
+       "FACEUP"
+      ],
+      "places": [
+       "MZONE"
+      ]
+     }
+    },
+    "count": "ALL"
+   },
    "from": [
     "MZONE",
     "GRAVE"
@@ -161,18 +176,32 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "flags": [
-    "SINGLE_RANGE"
-   ],
-   "offered": {},
-   "applies": [
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
     {
-     "effect": "25725326",
-     "to": "THIS_CARD"
+     "part": 1,
+     "level": "EFFECT",
+     "optional": true,
+     "moves": [
+      {
+       "move": "BANISH",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "reasons": [
+        "COST",
+        "REPLACE"
+       ]
+      }
+     ]
     }
    ],
    "requires": [
@@ -183,7 +212,22 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "0761d6cf3ec87ead98a33d6e25e83a23379d3dc14beda86b29e11e75abce37af"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/replaces/forEffect/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
 }

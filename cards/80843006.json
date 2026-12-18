@@ -1,0 +1,401 @@
+{
+ "code": 80843006,
+ "name": "Mixousia the Confounder",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "FUSION",
+  "attribute": "DARK",
+  "race": "SPELLCASTER",
+  "level": 8,
+  "atk": 2700,
+  "def": 1500
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "FUSION",
+   "from": [
+    "EXTRA"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "role": "ANY",
+     "card": {
+      "races": [
+       "SPELLCASTER"
+      ]
+     }
+    },
+    {
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "role": "ANY",
+     "card": {
+      "none": [
+       {
+        "races": [
+         "SPELLCASTER"
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "withoutMaterials": true
+  }
+ ],
+ "effects": [
+  {
+   "kind": "IGNITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": true,
+   "flags": [
+    "CARD_TARGET"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "onActivation": [
+    {
+     "move": "DECLARE",
+     "declare": [
+      "ATTRIBUTE"
+     ],
+     "requires": [
+      {
+       "not": {
+        "is": {
+         "cards": {
+          "ref": "TARGET"
+         },
+         "filter": {
+          "attributes": [
+           "DECLARED"
+          ]
+         }
+        }
+       }
+      }
+     ],
+     "reasons": [
+      "EFFECT"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "states": [
+         "FACEUP"
+        ]
+       },
+       "from": {
+        "own": [
+         "MZONE"
+        ],
+        "opponent": [
+         "MZONE"
+        ]
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CHANGE_ATTRIBUTE",
+          "to": "THIS_CARD",
+          "value": {
+           "fixed": {
+            "declared": "ATTRIBUTE"
+           }
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "QUICK",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 2,
+   "event": "FREE_CHAIN",
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 1
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "FUSION_SUMMON",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "types": [
+         "FUSION"
+        ]
+       },
+       "from": {
+        "own": [
+         "EXTRA"
+        ]
+       },
+       "to": {
+        "all": {
+         "from": {
+          "own": [
+           "MZONE",
+           "GRAVE"
+          ]
+         },
+         "card": {
+          "types": [
+           "MONSTER"
+          ]
+         }
+        }
+       },
+       "materialMove": "BANISH",
+       "requires": [
+        {
+         "contains": {
+          "group": {
+           "who": "SUMMON_MATERIALS",
+           "of": {
+            "ref": "CHOSEN1"
+           }
+          },
+          "card": {
+           "who": "THIS_CARD"
+          }
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "turn": "OPPONENT"
+    },
+    {
+     "phase": [
+      "MAIN1",
+      "MAIN2"
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "IGNITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "from": [
+    "GRAVE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 2
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "onActivation": [
+    {
+     "move": "DECLARE",
+     "declare": [
+      "ATTRIBUTE"
+     ],
+     "requires": [
+      {
+       "not": {
+        "is": {
+         "cards": {
+          "who": "THIS_CARD"
+         },
+         "filter": {
+          "attributes": [
+           "DECLARED"
+          ]
+         }
+        }
+       }
+      }
+     ],
+     "reasons": [
+      "EFFECT"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE",
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CHANGE_ATTRIBUTE",
+          "to": "THIS_CARD",
+          "value": {
+           "fixed": {
+            "declared": "ATTRIBUTE"
+           }
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0/withoutMaterials",
+   "rulings": [
+    "a-fusion-summon-can-use-no-materials"
+   ]
+  },
+  {
+   "path": "effects/2/onActivation/0/requires",
+   "rulings": [
+    "a-type-or-attribute-declared-to-change-one-monster-isnt-its-own"
+   ]
+  },
+  {
+   "path": "effects/0/onActivation/0/requires",
+   "rulings": [
+    "a-type-or-attribute-declared-to-change-one-monster-isnt-its-own"
+   ]
+  },
+  {
+   "path": "effects/2/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  }
+ ]
+}

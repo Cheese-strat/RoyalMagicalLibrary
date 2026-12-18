@@ -3,21 +3,22 @@
  "name": "Last Hope of Nephthys",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL"
-  ],
-  "spellTrap": "NORMAL",
+  "subType": "NORMAL",
   "archetypes": [
    287
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    287
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -28,50 +29,22 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": true
+    "oath": true,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 2,
-      "max": 2
-     },
-     "cards": {
-      "ref": "TARGET",
-      "plus": [
-       {
-        "ref": "TARGET"
-       }
-      ]
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "TARGET"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -80,66 +53,116 @@
        },
        "pick": "TARGETED",
        "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {},
-       "reasons": [
-        "EFFECT"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
+        "min": 2,
+        "max": 2
        },
        "card": {
-        "archetypes": [
-         287
+        "anyOf": [
+         {
+          "states": [
+           "NOT_SELF",
+           "FACEUP"
+          ],
+          "archetypes": [
+           287
+          ],
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OWN"
+         },
+         {
+          "places": [
+           "ONFIELD"
+          ],
+          "controller": "OPPONENT"
+         }
         ],
         "states": [
-         "FACEUP",
          "NOT_SELF"
         ]
        },
-       "targetable": true
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
        "from": {
+        "own": [
+         "ONFIELD"
+        ],
         "opponent": [
          "ONFIELD"
         ]
        },
-       "card": {},
-       "targetable": true
+       "pickRequires": [
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "states": [
+             "NOT_SELF",
+             "FACEUP"
+            ],
+            "archetypes": [
+             287
+            ],
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OWN"
+           }
+          }
+         }
+        },
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "places": [
+             "ONFIELD"
+            ],
+            "controller": "OPPONENT"
+           }
+          }
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
       }
-     }
+     ]
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "ef6fbcb8686cafd7e7e92d0b4cc7ce33db6bce0f170f3370003efadb5eb78ba0"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/0/moves/0/card/anyOf/0/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0/does/0/moves/0/pickRequires/0/of/among/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0/does/0/moves/0/card/states/NOT_SELF",
+   "rulings": [
+    "a-non-continuous-spell-or-trap-activation-excludes-itself"
+   ]
+  }
+ ]
 }

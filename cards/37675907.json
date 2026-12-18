@@ -3,30 +3,33 @@
  "name": "Accel Synchron",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "TUNER",
-   "SYNCHRO"
+  "frame": "SYNCHRO",
+  "abilities": [
+   "TUNER"
   ],
-  "monster": {
-   "frame": "SYNCHRO",
-   "abilities": [
-    "TUNER"
-   ],
-   "attribute": "DARK",
-   "race": "MACHINE",
-   "level": 5,
-   "atk": 500,
-   "def": 2100
-  },
+  "attribute": "DARK",
+  "race": "MACHINE",
+  "level": 5,
+  "atk": 500,
+  "def": 2100,
   "archetypes": [
    4119
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentions": [
+    37675907
+   ],
+   "mentionsArchetypes": [
+    4119
+   ],
+   "mentionsMonsterArchetypes": [
+    4119
+   ]
+  }
  },
  "summons": [
   {
@@ -56,35 +59,248 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
+   "kind": "IGNITION",
+   "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "speed": 1,
    "from": [
-    "EXTRA"
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "COPY",
+    "counter": 0,
+    "oath": false
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "modes": [
+    {
+     "mode": 1,
+     "chosenOn": "ACTIVATION"
+    },
+    {
+     "mode": 2,
+     "chosenOn": "ACTIVATION"
+    }
+   ],
+   "cost": [
+    {
+     "move": "TO_GRAVE",
+     "cards": {
+      "ref": "CHOSEN1"
+     },
+     "pick": "CHOSEN",
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "card": {
+      "archetypes": [
+       4119
+      ],
+      "types": [
+       "MONSTER"
+      ]
+     },
+     "from": {
+      "own": [
+       "DECK"
+      ]
+     },
+     "reasons": [
+      "COST"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "mode": 1,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "UPDATE_LEVEL",
+          "to": "THIS_CARD",
+          "value": {
+           "fixed": {
+            "number": "LEVEL",
+            "of": {
+             "ref": "CHOSEN1"
+            }
+           }
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "level": "EFFECT",
+     "optional": false,
+     "mode": 2,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "UPDATE_LEVEL",
+          "to": "THIS_CARD",
+          "value": {
+           "fixed": {
+            "subtract": [
+             0,
+             {
+              "number": "LEVEL",
+              "of": {
+               "ref": "CHOSEN1"
+              }
+             }
+            ]
+           }
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "QUICK",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 2,
+   "event": "FREE_CHAIN",
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "SYNCHRO_SUMMON",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "types": [
+         "SYNCHRO"
+        ]
+       },
+       "from": {
+        "own": [
+         "EXTRA"
+        ]
+       },
+       "to": {
+        "who": "THIS_CARD"
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "turn": "OPPONENT"
+    },
+    {
+     "phase": [
+      "MAIN1",
+      "MAIN2"
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "event": "SPSUMMON_SUCCESS",
+   "from": [
+    "MZONE"
    ],
    "targets": false,
    "flags": [
     "CANNOT_DISABLE",
     "UNCOPYABLE"
    ],
-   "offered": {},
-   "description": 1164
-  },
-  {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "SPSUMMON_SUCCESS",
-   "eventOf": "SELF",
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -94,17 +310,19 @@
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
@@ -126,8 +344,8 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -147,376 +365,31 @@
      }
     }
    ]
-  },
-  {
-   "index": 3,
-   "kind": "IGNITION",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "speed": 1,
-   "from": [
-    "MZONE"
-   ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "COPY",
-    "counter": 0,
-    "oath": false
-   },
-   "targets": false,
-   "offered": {},
-   "description": 602814512,
-   "modes": [
-    {
-     "mode": 0,
-     "description": 602814514,
-     "chosenOn": "ACTIVATION"
-    },
-    {
-     "mode": 1,
-     "description": 602814515,
-     "chosenOn": "ACTIVATION"
-    }
-   ],
-   "cost": [
-    {
-     "move": "TO_GRAVE",
-     "cards": {
-      "ref": "CHOSEN1"
-     },
-     "pick": "CHOSEN",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "from": {
-      "own": [
-       "DECK"
-      ]
-     },
-     "card": {
-      "archetypes": [
-       4119
-      ],
-      "able": [
-       "GRAVE_AS_COST"
-      ],
-      "numbers": {
-       "LEVEL": {
-        "min": 1
-       }
-      }
-     },
-     "reasons": [
-      "COST"
-     ]
-    }
-   ],
-   "does": [
-    {
-     "part": 0,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "memory": {
-        "effect": 3,
-        "slot": "OBJECT"
-       }
-      }
-     ]
-    },
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "UPDATE_LEVEL",
-          "to": "THIS_CARD",
-          "value": {
-           "fixed": {
-            "subtract": [
-             0,
-             {
-              "number": "LEVEL",
-              "of": {
-               "memory": {
-                "effect": 3,
-                "slot": "OBJECT"
-               }
-              }
-             }
-            ]
-           }
-          }
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "RESET_DISABLE"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "numbers": {
-        "LEVEL": {
-         "min": 1
-        }
-       }
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         4119
-        ],
-        "able": [
-         "GRAVE_AS_COST"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "min": 1
-         }
-        }
-       },
-       "targetable": false
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 4,
-   "kind": "QUICK",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "speed": 2,
-   "event": "FREE_CHAIN",
-   "from": [
-    "MZONE"
-   ],
-   "targets": false,
-   "offered": {
-    "opponent": [
-     "MAIN_END",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
-   },
-   "description": 602814513,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "EXTRA"
-     ],
-     "possible": false
-    }
-   ],
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "not": {
-        "any": [
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "controller": "OPPONENT"
-           }
-          }
-         },
-         {
-          "not": {
-           "stillOnChain": {
-            "who": "THIS_CARD"
-           }
-          }
-         },
-         {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "states": [
-             "FACEDOWN"
-            ]
-           }
-          }
-         }
-        ]
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "SYNCHRO_SUMMON",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "able": [
-         "SYNCHRO_SUMMON_NOW"
-        ]
-       }
-      }
-     ]
-    }
-   ],
-   "requires": [
-    {
-     "turn": "OPPONENT"
-    },
-    {
-     "any": [
-      {
-       "phase": [
-        "MAIN1"
-       ]
-      },
-      {
-       "phase": [
-        "MAIN2"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "not": {
-      "is": {
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "filter": {
-        "statuses": [
-         "CHAINING"
-        ]
-       }
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "able": [
-         "SYNCHRO_SUMMON_NOW"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "74cdabd87aa1fce5f81cf82a49875f0a62814559fca4fc4d295a766b0b34e890"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/does/0/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  },
+  {
+   "path": "effects/0/does/1/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  }
+ ]
 }

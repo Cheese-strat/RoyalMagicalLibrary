@@ -3,19 +3,12 @@
  "name": "Schuberta the Melodious Maestra",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "FUSION"
-  ],
-  "monster": {
-   "frame": "FUSION",
-   "attribute": "LIGHT",
-   "race": "FAIRY",
-   "level": 6,
-   "atk": 2400,
-   "def": 2000
-  },
+  "frame": "FUSION",
+  "attribute": "LIGHT",
+  "race": "FAIRY",
+  "level": 6,
+  "atk": 2400,
+  "def": 2000,
   "archetypes": [
    4251
   ]
@@ -38,32 +31,17 @@
      },
      "role": "ANY",
      "card": {
-      "fusionArchetypes": [
+      "archetypes": [
        155
       ]
      }
     }
    ],
-   "substitutes": false,
    "withoutMaterials": true
   }
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {}
-  },
-  {
-   "index": 2,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -75,42 +53,19 @@
    ],
    "limit": {
     "count": 1,
-    "per": "TURN",
+    "per": "WHILE_FACE_UP",
     "shared": "COPY",
     "counter": 0,
     "oath": false
    },
    "targets": true,
    "flags": [
-    "CARD_TARGET",
-    "DAMAGE_STEP",
-    "NO_TURN_RESET"
+    "CARD_TARGET"
    ],
    "offered": {
-    "own": [
-     "DAMAGE_STEP"
-    ],
-    "opponent": [
-     "DAMAGE_STEP"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "categories": [
-    "REMOVE",
-    "ATKCHANGE"
-   ],
-   "declares": [
-    {
-     "category": "REMOVE",
-     "count": "ALL",
-     "cards": {
-      "ref": "TARGET"
-     },
-     "places": [
-      "GRAVE"
-     ],
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
@@ -127,6 +82,7 @@
         "min": 1,
         "max": 3
        },
+       "card": {},
        "from": {
         "own": [
          "GRAVE"
@@ -135,16 +91,8 @@
          "GRAVE"
         ]
        },
-       "card": {
-        "able": [
-         "REMOVE"
-        ]
-       },
        "reasons": [
         "EFFECT"
-       ],
-       "position": [
-        "FACEUP"
        ]
       }
      ]
@@ -154,31 +102,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "BANISH"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -186,14 +109,20 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -201,72 +130,52 @@
           "value": {
            "fixed": {
             "multiply": [
+             200,
              {
               "countOf": {
-               "moved": "BANISH"
+               "cards": {
+                "ref": "TARGET"
+               }
               }
-             },
-             200
+             }
             ]
            }
           }
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "RESET_DISABLE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "requires": [
-    {
-     "any": [
-      {
-       "not": {
-        "phase": [
-         "DAMAGE"
-        ]
-       }
-      },
-      {
-       "not": {
-        "damageCalculated": true
-       }
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ],
-        "opponent": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "able": [
-         "REMOVE"
-        ]
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "60bf5683b31944cda04b73bb85ea8675d9ec4e7011a8f5b8ee71ea7d8860d982"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0/withoutMaterials",
+   "rulings": [
+    "a-fusion-summon-can-use-no-materials"
+   ]
+  },
+  {
+   "path": "effects/0/does/1/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  }
+ ]
 }

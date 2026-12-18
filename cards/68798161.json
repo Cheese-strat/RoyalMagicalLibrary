@@ -3,18 +3,12 @@
  "name": "Thoroughbred Elf",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "LIGHT",
-   "race": "SPELLCASTER",
-   "level": 4,
-   "atk": 1800,
-   "def": 1500
-  }
+  "frame": "EFFECT",
+  "attribute": "LIGHT",
+  "race": "SPELLCASTER",
+  "level": 4,
+  "atk": 1800,
+  "def": 1500
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,7 +24,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -43,44 +36,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "description": 1100770576,
-   "categories": [
-    "TOGRAVE",
-    "ATKCHANGE"
-   ],
-   "declares": [
-    {
-     "category": "TOGRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_GRAVE",
@@ -92,17 +60,17 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
         "types": [
          "EQUIP"
         ],
-        "able": [
-         "GRAVE"
+        "allTypes": [
+         "SPELL"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
         ]
        },
        "reasons": [
@@ -116,54 +84,6 @@
      "link": "THEN",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "TO_GRAVE"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "among": {
-         "cards": {
-          "ref": "CHOSEN1"
-         },
-         "card": {
-          "places": [
-           "GRAVE"
-          ]
-         }
-        }
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -171,14 +91,22 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE",
+        "END_PHASE",
+        "RESET_OPPO_TURN"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -187,43 +115,15 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE",
-        "RESET_DISABLE",
-        "RESET_OPPO_TURN"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "EQUIP"
-        ],
-        "able": [
-         "GRAVE"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -232,23 +132,20 @@
    "event": "BATTLE_DESTROYING",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "description": 1100770577,
-   "categories": [
-    "TOHAND",
-    "DECKDES",
-    "SPECIAL_SUMMON",
-    "SEARCH"
+   "flags": [
+    "DAMAGE_STEP"
    ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "modes": [
     {
-     "mode": 0,
-     "description": 1190,
+     "mode": 1,
      "chosenOn": "RESOLUTION"
     },
     {
-     "mode": 1,
-     "description": 1152,
+     "mode": 2,
      "chosenOn": "RESOLUTION"
     }
    ],
@@ -257,61 +154,7 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "CHOSEN1"
-        },
-        "filter": {
-         "able": [
-          "HAND"
-         ]
-        }
-       }
-      },
-      {
-       "any": [
-        {
-         "not": {
-          "all": [
-           {
-            "atLeast": 1,
-            "of": {
-             "freeZones": {
-              "own": [
-               "MZONE"
-              ]
-             },
-             "forExtraDeck": false
-            }
-           },
-           {
-            "is": {
-             "cards": {
-              "ref": "CHOSEN1"
-             },
-             "filter": {
-              "able": [
-               "SPECIAL_SUMMON"
-              ]
-             }
-            }
-           }
-          ]
-         }
-        },
-        {
-         "mode": 0
-        }
-       ]
-      }
-     ],
+     "mode": 1,
      "moves": [
       {
        "move": "TO_HAND",
@@ -323,45 +166,20 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
+        "numbers": {
+         "LEVEL": {
+          "max": 4
+         }
+        },
         "attributes": [
          "LIGHT"
         ],
         "races": [
          "SPELLCASTER"
         ],
-        "anyOf": [
-         {
-          "able": [
-           "HAND"
-          ]
-         },
-         {
-          "able": [
-           "SPECIAL_SUMMON"
-          ],
-          "compare": [
-           {
-            "value": {
-             "countOf": {
-              "freeZones": {
-               "own": [
-                "MZONE"
-               ]
-              },
-              "forExtraDeck": false
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         }
+        "types": [
+         "MONSTER"
         ],
         "none": [
          {
@@ -369,173 +187,24 @@
            68798161
           ]
          }
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 4
-         }
-        }
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
+        ]
        },
        "reasons": [
         "EFFECT"
        ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "attributes": [
-         "LIGHT"
-        ],
-        "races": [
-         "SPELLCASTER"
-        ],
-        "anyOf": [
-         {
-          "able": [
-           "HAND"
-          ]
-         },
-         {
-          "able": [
-           "SPECIAL_SUMMON"
-          ],
-          "compare": [
-           {
-            "value": {
-             "countOf": {
-              "freeZones": {
-               "own": [
-                "MZONE"
-               ]
-              },
-              "forExtraDeck": false
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         }
-        ],
-        "none": [
-         {
-          "names": [
-           68798161
-          ]
-         }
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 4
-         }
-        }
-       },
-       "player": "OPPONENT"
       }
      ]
     },
     {
      "part": 2,
-     "link": "OTHERWISE",
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      },
-      {
-       "not": {
-        "all": [
-         {
-          "is": {
-           "cards": {
-            "ref": "CHOSEN1"
-           },
-           "filter": {
-            "able": [
-             "HAND"
-            ]
-           }
-          }
-         },
-         {
-          "any": [
-           {
-            "not": {
-             "all": [
-              {
-               "atLeast": 1,
-               "of": {
-                "freeZones": {
-                 "own": [
-                  "MZONE"
-                 ]
-                },
-                "forExtraDeck": false
-               }
-              },
-              {
-               "is": {
-                "cards": {
-                 "ref": "CHOSEN1"
-                },
-                "filter": {
-                 "able": [
-                  "SPECIAL_SUMMON"
-                 ]
-                }
-               }
-              }
-             ]
-            }
-           },
-           {
-            "mode": 0
-           }
-          ]
-         }
-        ]
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "CHOSEN1"
-        },
-        "filter": {
-         "able": [
-          "SPECIAL_SUMMON"
-         ]
-        }
-       }
-      }
-     ],
+     "mode": 2,
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -547,45 +216,20 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
+        "numbers": {
+         "LEVEL": {
+          "max": 4
+         }
+        },
         "attributes": [
          "LIGHT"
         ],
         "races": [
          "SPELLCASTER"
         ],
-        "anyOf": [
-         {
-          "able": [
-           "HAND"
-          ]
-         },
-         {
-          "able": [
-           "SPECIAL_SUMMON"
-          ],
-          "compare": [
-           {
-            "value": {
-             "countOf": {
-              "freeZones": {
-               "own": [
-                "MZONE"
-               ]
-              },
-              "forExtraDeck": false
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         }
+        "types": [
+         "MONSTER"
         ],
         "none": [
          {
@@ -593,15 +237,15 @@
            68798161
           ]
          }
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 4
-         }
-        }
+        ]
        },
-       "position": [
-        "FACEUP"
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -611,88 +255,10 @@
     {
      "is": {
       "cards": {
-       "who": "THIS_CARD"
+       "who": "BATTLE_TARGET"
       },
       "filter": {
-       "states": [
-        "IN_BATTLE"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "statuses": [
-        "OPPO_BATTLE"
-       ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "attributes": [
-         "LIGHT"
-        ],
-        "races": [
-         "SPELLCASTER"
-        ],
-        "anyOf": [
-         {
-          "able": [
-           "HAND"
-          ]
-         },
-         {
-          "able": [
-           "SPECIAL_SUMMON"
-          ],
-          "compare": [
-           {
-            "value": {
-             "countOf": {
-              "freeZones": {
-               "own": [
-                "MZONE"
-               ]
-              },
-              "forExtraDeck": false
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         }
-        ],
-        "none": [
-         {
-          "names": [
-           68798161
-          ]
-         }
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 4
-         }
-        }
-       },
-       "targetable": false
+       "wasController": "OPPONENT"
       }
      }
     }
@@ -700,7 +266,21 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "8dd02cb5b1bfcbe049b4f92900183a239f5f74071f2132f68a505739fb2ad218"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/1/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

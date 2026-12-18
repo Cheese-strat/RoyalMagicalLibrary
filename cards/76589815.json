@@ -3,26 +3,24 @@
  "name": "Battlin' Boxer Cheat Commissioner",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "XYZ"
-  ],
-  "monster": {
-   "frame": "XYZ",
-   "attribute": "FIRE",
-   "race": "WARRIOR",
-   "rank": 3,
-   "atk": 0,
-   "def": 1300
-  },
+  "frame": "XYZ",
+  "attribute": "FIRE",
+  "race": "WARRIOR",
+  "rank": 3,
+  "atk": 0,
+  "def": 1300,
   "archetypes": [
    4228
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    4228
+   ]
+  }
  },
  "summons": [
   {
@@ -52,24 +50,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1165
-  },
-  {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -78,7 +58,10 @@
     "MZONE"
    ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "MUST_ATTACK",
@@ -93,18 +76,31 @@
    ]
   },
   {
-   "index": 3,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "CANNOT_BE_BATTLE_TARGET",
      "to": "THIS_CARD",
-     "value": 1
+     "value": {
+      "none": [
+       {
+        "states": [
+         "IMMUNE_TO_THIS"
+        ]
+       }
+      ]
+     }
     }
    ],
    "requires": [
@@ -119,12 +115,12 @@
         ]
        },
        "card": {
+        "states": [
+         "NOT_SELF",
+         "FACEUP"
+        ],
         "archetypes": [
          4228
-        ],
-        "states": [
-         "FACEUP",
-         "NOT_SELF"
         ]
        },
        "targetable": false
@@ -134,7 +130,6 @@
    ]
   },
   {
-   "index": 4,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -146,21 +141,35 @@
     "MZONE"
    ],
    "targets": false,
-   "offered": {},
-   "description": 1225437040,
-   "categories": [
-    "SSET"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "DETACH",
      "cards": {
-      "who": "THIS_CARD"
+      "ref": "CHOSEN1"
      },
-     "pick": "THIS_CARD",
+     "pick": "CHOSEN",
      "count": {
       "min": 2,
       "max": 2
+     },
+     "card": {
+      "among": [
+       {
+        "who": "MATERIALS_OF",
+        "of": {
+         "who": "THIS_CARD"
+        }
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "OVERLAY"
+      ]
      },
      "reasons": [
       "COST"
@@ -172,16 +181,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "REVEAL",
@@ -190,67 +189,47 @@
        },
        "pick": "ALL",
        "count": "ALL",
+       "card": {},
        "from": {
         "opponent": [
          "HAND"
         ]
        },
-       "card": {},
-       "player": "OWN"
-      },
+       "player": "OWN",
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "THEN",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
       {
        "move": "SET",
        "cards": {
-        "ref": "CHOSEN3"
+        "ref": "CHOSEN2"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
-       "from": {},
        "card": {
         "types": [
          "SPELL"
-        ],
-        "able": [
-         "SET"
-        ],
-        "anyOf": [
-         {
-          "types": [
-           "FIELD"
-          ]
-         },
-         {
-          "compare": [
-           {
-            "value": {
-             "countOf": {
-              "freeZones": {
-               "own": [
-                "SZONE"
-               ]
-              },
-              "forExtraDeck": false
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         }
         ]
        },
-       "requires": [
-        {
-         "atLeast": 1,
-         "of": {
-          "cards": {
-           "ref": "ALL2"
-          }
-         }
-        }
+       "from": {
+        "opponent": [
+         "HAND"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -260,150 +239,73 @@
     {
      "any": [
       {
-       "all": [
-        {
-         "is": {
-          "cards": {
-           "who": "ATTACKER"
-          },
-          "filter": {
-           "controller": "OWN"
-          }
-         }
+       "is": {
+        "cards": {
+         "who": "ATTACKER"
         },
-        {
-         "not": {
-          "same": [
-           {
-            "who": "ATTACKER"
-           },
-           {
-            "who": "THIS_CARD"
-           }
-          ]
-         }
-        },
-        {
-         "is": {
-          "cards": {
-           "who": "ATTACKER"
-          },
-          "filter": {
-           "archetypes": [
-            4228
-           ]
-          }
-         }
+        "filter": {
+         "states": [
+          "NOT_SELF",
+          "FACEUP"
+         ],
+         "archetypes": [
+          4228
+         ],
+         "controller": "OWN"
         }
-       ]
+       }
       },
       {
-       "all": [
-        {
-         "exists": {
-          "who": "ATTACK_TARGET"
-         }
+       "is": {
+        "cards": {
+         "who": "ATTACK_TARGET"
         },
-        {
-         "is": {
-          "cards": {
-           "who": "ATTACK_TARGET"
-          },
-          "filter": {
-           "controller": "OWN"
-          }
-         }
-        },
-        {
-         "is": {
-          "cards": {
-           "who": "ATTACK_TARGET"
-          },
-          "filter": {
-           "states": [
-            "FACEUP"
-           ]
-          }
-         }
-        },
-        {
-         "not": {
-          "same": [
-           {
-            "who": "ATTACK_TARGET"
-           },
-           {
-            "who": "THIS_CARD"
-           }
-          ]
-         }
-        },
-        {
-         "is": {
-          "cards": {
-           "who": "ATTACK_TARGET"
-          },
-          "filter": {
-           "archetypes": [
-            4228
-           ]
-          }
-         }
+        "filter": {
+         "states": [
+          "NOT_SELF",
+          "FACEUP"
+         ],
+         "archetypes": [
+          4228
+         ],
+         "controller": "OWN"
         }
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "HAND"
-        ]
-       },
-       "card": {},
-       "targetable": false
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "SZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "detachable": {
-        "count": 2,
-        "reasons": [
-         "COST"
-        ]
        }
       }
-     }
+     ]
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "6f03ac319018855d084e6c7fd80c4367661a2aea88a2a5def2fe80c3d2d3dc9d"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/2/requires/0/any/0/is/filter/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/2/requires/0/any/1/is/filter/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
 }

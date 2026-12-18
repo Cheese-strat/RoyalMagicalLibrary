@@ -3,11 +3,7 @@
  "name": "Disposable Learner Device",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "EQUIP"
-  ],
-  "spellTrap": "EQUIP"
+  "subType": "EQUIP"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -27,52 +22,15 @@
     "CARD_TARGET",
     "CONTINUOUS_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "EQUIP"
-   ],
-   "declares": [
-    {
-     "category": "EQUIP",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "EQUIP",
@@ -82,7 +40,10 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -113,97 +74,68 @@
    ]
   },
   {
-   "index": 2,
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "SZONE"
+   ],
+   "targets": false,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "EQUIP_LIMIT",
+     "to": "THIS_CARD",
+     "value": 1
+    }
+   ]
+  },
+  {
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "UPDATE_ATTACK",
      "to": "EQUIPPED_MONSTER",
      "value": {
-      "value": {
-       "multiply": [
-        {
-         "countOf": {
-          "matching": {
-           "count": 1,
-           "from": {
-            "own": [
-             "GRAVE"
-            ]
-           },
-           "card": {
-            "types": [
-             "MONSTER"
-            ]
-           },
-           "targetable": false
-          }
-         }
-        },
-        200
-       ]
+      "computed": {
+       "times": 200,
+       "per": {
+        "matching": {
+         "from": {
+          "own": [
+           "GRAVE"
+          ]
+         },
+         "card": {
+          "types": [
+           "MONSTER"
+          ]
+         },
+         "ofAffectedController": false
+        }
+       }
       }
      }
     }
    ]
   },
   {
-   "index": 3,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "TO_GRAVE",
-   "eventOf": "SELF",
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
-   ],
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "memory": {
-        "flag": "THIS_CARD"
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
-      }
-     ]
-    }
-   ],
-   "requires": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "wasIn": [
-        "ONFIELD"
-       ]
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 4,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -218,86 +150,49 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "description": 674397600,
-   "categories": [
-    "SSET"
-   ],
-   "declares": [
-    {
-     "category": "LEAVE_GRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SET",
        "cards": {
         "who": "THIS_CARD"
        },
-       "pick": "THIS_CARD"
-      }
-     ]
-    },
-    {
-     "part": 2,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
+       "pick": "THIS_CARD",
+       "reasons": [
+        "EFFECT"
+       ]
       },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SET"
-       }
-      }
-     ],
-     "moves": [
       {
        "move": "GIVE_EFFECT",
        "cards": {
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "RESETS_REDIRECT"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "CANNOT_DISABLE"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "LEAVE_FIELD_REDIRECT",
@@ -306,15 +201,8 @@
          }
         ]
        },
-       "until": [
-        "RESET_TURN_SET",
-        "RESET_TOGRAVE",
-        "RESET_REMOVE",
-        "RESET_TEMP_REMOVE",
-        "RESET_TOHAND",
-        "RESET_TODECK",
-        "RESET_OVERLAY",
-        "RESET_MSCHANGE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -322,58 +210,39 @@
    ],
    "requires": [
     {
-     "compare": {
-      "value": {
-       "memory": {
-        "flag": "THIS_CARD"
-       },
-       "on": {
-        "who": "THIS_CARD"
-       },
-       "count": true
-      },
-      "is": "MORE",
-      "to": 0
-     }
-    }
-   ],
-   "legal": [
-    {
      "is": {
       "cards": {
        "who": "THIS_CARD"
       },
       "filter": {
-       "able": [
-        "SET"
+       "wasIn": [
+        "ONFIELD"
+       ],
+       "states": [
+        "ARRIVED_THIS_TURN"
        ]
       }
      }
     }
    ]
-  },
-  {
-   "index": 5,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
-   ],
-   "offered": {},
-   "applies": [
-    {
-     "effect": "EQUIP_LIMIT",
-     "to": "THIS_CARD",
-     "value": 1
-    }
-   ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "d9a3e1a093ab96d976e3ae371c0c3d2c57898fa7cfd6e48eda2a9d0374e45483"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  },
+  {
+   "path": "effects/1",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  }
+ ]
 }

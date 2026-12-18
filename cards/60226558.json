@@ -1,0 +1,286 @@
+{
+ "code": 60226558,
+ "name": "Nephe Shaddoll Fusion",
+ "printed": {
+  "kind": "SPELL",
+  "subType": "EQUIP",
+  "archetypes": [
+   157,
+   70
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": false,
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    157
+   ]
+  }
+ },
+ "effects": [
+  {
+   "kind": "ACTIVATE",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "FREE_CHAIN",
+   "targets": true,
+   "flags": [
+    "CARD_TARGET",
+    "CONTINUOUS_TARGET"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "onActivation": [
+    {
+     "move": "DECLARE",
+     "declare": [
+      "ATTRIBUTE"
+     ],
+     "requires": [
+      {
+       "not": {
+        "is": {
+         "cards": {
+          "ref": "TARGET"
+         },
+         "filter": {
+          "attributes": [
+           "DECLARED"
+          ]
+         }
+        }
+       }
+      }
+     ],
+     "reasons": [
+      "EFFECT"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "EQUIP",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "to": {
+        "ref": "TARGET"
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "legal": [
+    {
+     "atLeast": 1,
+     "of": {
+      "matching": {
+       "count": 1,
+       "from": {
+        "own": [
+         "MZONE"
+        ],
+        "opponent": [
+         "MZONE"
+        ]
+       },
+       "card": {
+        "archetypes": [
+         157
+        ],
+        "states": [
+         "FACEUP"
+        ]
+       },
+       "targetable": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "SZONE"
+   ],
+   "targets": false,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "EQUIP_LIMIT",
+     "to": "THIS_CARD",
+     "value": {
+      "archetypes": [
+       157
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "kind": "CONTINUOUS",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "CHANGE_ATTRIBUTE",
+     "value": {
+      "value": {
+       "declared": "ATTRIBUTE"
+      }
+     },
+     "to": "EQUIPPED_MONSTER"
+    }
+   ]
+  },
+  {
+   "kind": "IGNITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "from": [
+    "SZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "FUSION_SUMMON",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "archetypes": [
+         157
+        ],
+        "types": [
+         "FUSION"
+        ]
+       },
+       "from": {
+        "own": [
+         "EXTRA"
+        ]
+       },
+       "to": {
+        "all": {
+         "from": {
+          "own": [
+           "HAND",
+           "MZONE"
+          ]
+         },
+         "card": {
+          "types": [
+           "MONSTER"
+          ]
+         }
+        }
+       },
+       "requires": [
+        {
+         "contains": {
+          "group": {
+           "who": "SUMMON_MATERIALS",
+           "of": {
+            "ref": "CHOSEN1"
+           }
+          },
+          "card": {
+           "who": "EQUIPPED_MONSTER"
+          }
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ],
+   "without": {
+    "onActivation": [
+     {
+      "move": "DECLARE",
+      "declare": [
+       "ATTRIBUTE"
+      ],
+      "reasons": [
+       "EFFECT"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "path": "effects/0/onActivation/0/requires",
+   "rulings": [
+    "a-type-or-attribute-declared-to-change-one-monster-isnt-its-own"
+   ]
+  }
+ ]
+}

@@ -3,26 +3,24 @@
  "name": "The White Stone of Ancients",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
+  "frame": "EFFECT",
+  "abilities": [
    "TUNER"
   ],
-  "monster": {
-   "frame": "EFFECT",
-   "abilities": [
-    "TUNER"
-   ],
-   "attribute": "LIGHT",
-   "race": "DRAGON",
-   "level": 1,
-   "atk": 600,
-   "def": 500
-  }
+  "attribute": "LIGHT",
+  "race": "DRAGON",
+  "level": 1,
+  "atk": 600,
+  "def": 500
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    221
+   ]
+  }
  },
  "summons": [
   {
@@ -34,18 +32,28 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "AUTO",
+   "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "event": "TO_GRAVE",
-   "eventOf": "SELF",
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
+   "speed": 1,
+   "event": "PHASE_END",
+   "eventOf": "ANY",
+   "from": [
+    "GRAVE"
    ],
-   "offered": {},
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "COPY",
+    "counter": 0,
+    "oath": false
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -53,146 +61,51 @@
      "optional": false,
      "moves": [
       {
-       "move": "GIVE_EFFECT",
+       "move": "SPECIAL_SUMMON",
        "cards": {
-        "who": "THIS_CARD"
+        "ref": "CHOSEN1"
        },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "TRIGGER",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "speed": 1,
-        "event": "PHASE_END",
-        "eventOf": "ANY",
-        "limit": {
-         "count": 1,
-         "per": "TURN",
-         "shared": "COPY",
-         "counter": 0,
-         "oath": false
-        },
-        "targets": false,
-        "offered": {},
-        "declares": [
-         {
-          "category": "SPECIAL_SUMMON",
-          "count": {
-           "min": 1,
-           "max": 1
-          },
-          "places": [
-           "DECK"
-          ],
-          "possible": false
-         }
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "archetypes": [
+         221
         ],
-        "does": [
-         {
-          "part": 1,
-          "level": "EFFECT",
-          "optional": false,
-          "requires": [
-           {
-            "atLeast": 1,
-            "of": {
-             "freeZones": {
-              "own": [
-               "MZONE"
-              ]
-             },
-             "forExtraDeck": false
-            }
-           },
-           {
-            "atLeast": 1,
-            "of": {
-             "cards": {
-              "ref": "CHOSEN1"
-             }
-            }
-           }
-          ],
-          "moves": [
-           {
-            "move": "SPECIAL_SUMMON",
-            "cards": {
-             "ref": "CHOSEN1"
-            },
-            "pick": "CHOSEN",
-            "count": {
-             "min": 1,
-             "max": 1
-            },
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
-            "card": {
-             "archetypes": [
-              221
-             ],
-             "able": [
-              "SPECIAL_SUMMON"
-             ]
-            },
-            "position": [
-             "FACEUP"
-            ]
-           }
-          ]
-         }
-        ],
-        "legal": [
-         {
-          "atLeast": 1,
-          "of": {
-           "freeZones": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "forExtraDeck": false
-          }
-         },
-         {
-          "atLeast": 1,
-          "of": {
-           "matching": {
-            "count": 1,
-            "from": {
-             "own": [
-              "DECK"
-             ]
-            },
-            "card": {
-             "archetypes": [
-              221
-             ],
-             "able": [
-              "SPECIAL_SUMMON"
-             ]
-            },
-            "targetable": false
-           }
-          }
-         }
+        "types": [
+         "MONSTER"
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "states": [
+        "ARRIVED_THIS_TURN"
+       ]
+      }
+     }
+    }
    ]
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -205,31 +118,17 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 1136638448,
-   "categories": [
-    "TOHAND"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "BANISH",
@@ -239,9 +138,6 @@
      "pick": "THIS_CARD",
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
@@ -250,13 +146,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -268,20 +157,17 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
        "card": {
-        "types": [
-         "MONSTER"
-        ],
         "archetypes": [
          221
         ],
-        "able": [
-         "HAND"
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "GRAVE"
         ]
        },
        "reasons": [
@@ -290,52 +176,19 @@
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "archetypes": [
-         221
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "REMOVE_AS_COST"
-       ]
-      }
-     }
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "f11e1dca132fbd1afa343f4448f43b6882d16b974ffcd03aa9ed422c14719ad7"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

@@ -3,18 +3,12 @@
  "name": "Revival Jam",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "WATER",
-   "race": "AQUA",
-   "level": 4,
-   "atk": 1500,
-   "def": 500
-  }
+  "frame": "EFFECT",
+  "attribute": "WATER",
+  "race": "AQUA",
+  "level": 4,
+  "atk": 1500,
+  "def": 500
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,7 +24,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -39,16 +32,21 @@
    "event": "BATTLE_DESTROYED",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "description": 507357216,
-   "categories": [
-    "SPECIAL_SUMMON"
+   "flags": [
+    "DAMAGE_STEP"
    ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "PAY_LP",
      "amount": 1000,
-     "player": "OWN"
+     "player": "OWN",
+     "reasons": [
+      "COST"
+     ]
     }
    ],
    "does": [
@@ -58,17 +56,61 @@
      "optional": false,
      "moves": [
       {
-       "move": "REMEMBER",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "memory": {
-        "flag": "THIS_CARD"
-       },
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
        "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+        "OWN_NEXT_STANDBY_PHASE"
        ],
-       "times": 0
+       "effect": {
+        "kind": "AUTO",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "event": "PHASE_STANDBY",
+        "eventOf": "ANY",
+        "limit": {
+         "count": 1,
+         "per": "TURN",
+         "shared": "COPY",
+         "counter": 0,
+         "oath": false
+        },
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "does": [
+         {
+          "part": 1,
+          "level": "EFFECT",
+          "optional": false,
+          "moves": [
+           {
+            "move": "SPECIAL_SUMMON",
+            "cards": {
+             "who": "THIS_CARD"
+            },
+            "pick": "THIS_CARD",
+            "position": [
+             "FACEUP_DEFENSE"
+            ],
+            "reasons": [
+             "EFFECT"
+            ]
+           }
+          ]
+         }
+        ],
+        "requires": [
+         {
+          "turn": "OWN"
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -85,101 +127,20 @@
        ]
       }
      }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "reasons": [
-        "BATTLE"
-       ]
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "canPayLP": {
-      "player": "OWN",
-      "amount": 1000
-     }
-    }
-   ]
-  },
-  {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "PHASE_STANDBY",
-   "eventOf": "ANY",
-   "from": [
-    "GRAVE"
-   ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "COPY",
-    "counter": 0,
-    "oath": false
-   },
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "FORGET",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "memory": {
-        "flag": "THIS_CARD"
-       }
-      },
-      {
-       "move": "SPECIAL_SUMMON",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "position": [
-        "FACEUP_DEFENSE"
-       ]
-      }
-     ]
-    }
-   ],
-   "requires": [
-    {
-     "turn": "OWN"
-    },
-    {
-     "compare": {
-      "value": {
-       "memory": {
-        "flag": "THIS_CARD"
-       },
-       "on": {
-        "who": "THIS_CARD"
-       },
-       "count": true
-      },
-      "is": "MORE",
-      "to": 0
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "b94ede151ed8bdf0fdf371464d5c065ea8ef7e5a7010cd50ba18d1f95943efc7"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

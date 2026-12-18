@@ -1,0 +1,311 @@
+{
+ "code": 89693655,
+ "name": "Subspace Battle",
+ "printed": {
+  "kind": "SPELL",
+  "subType": "NORMAL"
+ },
+ "rules": {
+  "mustBeProperlySummoned": false,
+  "cannotNormalSummon": false
+ },
+ "effects": [
+  {
+   "kind": "ACTIVATE",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "FREE_CHAIN",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": true,
+    "counter": 0
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "REPEAT",
+       "amount": 3,
+       "parts": [
+        {
+         "part": 1,
+         "level": "EFFECT",
+         "optional": false,
+         "moves": [
+          {
+           "move": "REVEAL",
+           "cards": {
+            "ref": "CHOSEN1"
+           },
+           "pick": "CHOSEN",
+           "count": {
+            "min": 1,
+            "max": 1
+           },
+           "card": {
+            "types": [
+             "MONSTER"
+            ],
+            "numbers": {
+             "PRINTED_ATTACK": {
+              "min": 0
+             }
+            }
+           },
+           "from": {
+            "own": [
+             "DECK"
+            ]
+           },
+           "by": "OWN",
+           "player": "OPPONENT",
+           "reasons": [
+            "EFFECT"
+           ]
+          },
+          {
+           "move": "REVEAL",
+           "cards": {
+            "ref": "CHOSEN2"
+           },
+           "pick": "CHOSEN",
+           "count": {
+            "min": 1,
+            "max": 1
+           },
+           "card": {
+            "types": [
+             "MONSTER"
+            ],
+            "numbers": {
+             "PRINTED_ATTACK": {
+              "min": 0
+             }
+            }
+           },
+           "from": {
+            "opponent": [
+             "DECK"
+            ]
+           },
+           "by": "OPPONENT",
+           "player": "OWN",
+           "reasons": [
+            "EFFECT"
+           ]
+          }
+         ]
+        },
+        {
+         "part": 2,
+         "level": "EFFECT",
+         "optional": false,
+         "requires": [
+          {
+           "compare": {
+            "value": {
+             "number": "ATTACK",
+             "of": {
+              "moved": "REVEAL",
+              "by": "OWN"
+             }
+            },
+            "is": "NOT_EQUAL",
+            "to": {
+             "number": "ATTACK",
+             "of": {
+              "moved": "REVEAL",
+              "by": "OPPONENT"
+             }
+            }
+           }
+          }
+         ],
+         "moves": [
+          {
+           "move": "TO_HAND",
+           "cards": {
+            "who": "HIGHEST",
+            "of": {
+             "moved": "REVEAL"
+            },
+            "by": "ATTACK"
+           },
+           "ofOwner": true,
+           "reasons": [
+            "EFFECT"
+           ]
+          },
+          {
+           "move": "DESTROY",
+           "cards": {
+            "who": "LOWEST",
+            "of": {
+             "moved": "REVEAL"
+            },
+            "by": "ATTACK"
+           },
+           "reasons": [
+            "EFFECT",
+            "DESTROY"
+           ]
+          },
+          {
+           "move": "DAMAGE",
+           "amount": 500,
+           "ofController": {
+            "who": "LOWEST",
+            "of": {
+             "moved": "REVEAL"
+            },
+            "by": "ATTACK"
+           },
+           "reasons": [
+            "EFFECT"
+           ]
+          }
+         ]
+        },
+        {
+         "part": 3,
+         "link": "OTHERWISE",
+         "level": "EFFECT",
+         "optional": false,
+         "moves": [
+          {
+           "move": "TO_DECK",
+           "cards": {
+            "moved": "REVEAL"
+           },
+           "deckPlace": [
+            "DECKSHUFFLE"
+           ],
+           "reasons": [
+            "EFFECT"
+           ]
+          }
+         ]
+        }
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      },
+      {
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CANNOT_ACTIVATE",
+          "to": {
+           "players": "OWN"
+          },
+          "requires": [
+           {
+            "effect": {
+             "types": [
+              "MONSTER"
+             ],
+             "card": {
+              "names": [
+               {
+                "code": {
+                 "moved": "REVEAL",
+                 "by": "OWN"
+                }
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      },
+      {
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CANNOT_ACTIVATE",
+          "to": {
+           "players": "OPPONENT"
+          },
+          "requires": [
+           {
+            "effect": {
+             "types": [
+              "MONSTER"
+             ],
+             "card": {
+              "names": [
+               {
+                "code": {
+                 "moved": "REVEAL",
+                 "by": "OPPONENT"
+                }
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ }
+}

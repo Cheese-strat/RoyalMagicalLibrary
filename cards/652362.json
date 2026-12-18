@@ -3,29 +3,27 @@
  "name": "Alien Ammonite",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
+  "frame": "EFFECT",
+  "abilities": [
    "TUNER"
   ],
-  "monster": {
-   "frame": "EFFECT",
-   "abilities": [
-    "TUNER"
-   ],
-   "attribute": "LIGHT",
-   "race": "REPTILE",
-   "level": 1,
-   "atk": 500,
-   "def": 200
-  },
+  "attribute": "LIGHT",
+  "race": "REPTILE",
+  "level": 1,
+  "atk": 500,
+  "def": 200,
   "archetypes": [
    12
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    12
+   ]
+  }
  },
  "summons": [
   {
@@ -37,7 +35,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -47,38 +44,18 @@
    "eventOf": "SELF",
    "targets": true,
    "flags": [
-    "CARD_TARGET"
+    "CARD_TARGET",
+    "DAMAGE_STEP"
    ],
-   "offered": {},
-   "description": 10437792,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -90,73 +67,35 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "numbers": {
+         "LEVEL": {
+          "max": 4
+         }
+        },
+        "archetypes": [
+         12
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
        "from": {
         "own": [
          "GRAVE"
         ]
        },
-       "card": {
-        "archetypes": [
-         12
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 4
-         }
-        }
-       },
-       "position": [
-        "FACEUP"
-       ]
-      }
-     ]
-    },
-    {
-     "part": 2,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "cards": {
-        "ref": "TARGET"
-       },
-       "memory": {
-        "flag": "THIS_CARD"
-       },
-       "numbers": [
-        {
-         "fieldId": {
-          "who": "THIS_CARD"
-         }
-        }
-       ],
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       },
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "AUTO",
         "fromProcedure": false,
         "inSummons": false,
@@ -171,20 +110,10 @@
          "oath": false
         },
         "targets": false,
-        "flags": [
-         "IGNORE_IMMUNE"
-        ],
-        "label": [
-         {
-          "fieldId": {
-           "who": "THIS_CARD"
-          }
-         }
-        ],
-        "labelObject": {
-         "ref": "TARGET"
+        "offered": {
+         "own": [],
+         "opponent": []
         },
-        "offered": {},
         "does": [
          {
           "part": 1,
@@ -194,123 +123,42 @@
            {
             "move": "DESTROY",
             "cards": {
-             "memory": {
-              "effect": "THIS",
-              "slot": "OBJECT"
-             }
+             "ref": "TARGET"
             },
             "reasons": [
-             "EFFECT"
+             "EFFECT",
+             "DESTROY"
             ]
            }
           ]
          }
-        ],
-        "requires": [
-         {
-          "not": {
-           "compare": {
-            "value": {
-             "memory": {
-              "flag": "THIS_CARD"
-             },
-             "on": {
-              "memory": {
-               "effect": "THIS",
-               "slot": "OBJECT"
-              }
-             }
-            },
-            "is": "NOT_EQUAL",
-            "to": {
-             "memory": {
-              "effect": "THIS",
-              "slot": "NUMBER"
-             }
-            }
-           }
-          }
-         }
-        ],
-        "whenChecked": [
-         {
-          "move": "END_EFFECT",
-          "ended": "THIS",
-          "requires": [
-           {
-            "compare": {
-             "value": {
-              "memory": {
-               "flag": "THIS_CARD"
-              },
-              "on": {
-               "memory": {
-                "effect": "THIS",
-                "slot": "OBJECT"
-               }
-              }
-             },
-             "is": "NOT_EQUAL",
-             "to": {
-              "memory": {
-               "effect": "THIS",
-               "slot": "NUMBER"
-              }
-             }
-            }
-           }
-          ]
-         }
         ]
-       }
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         12
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "max": 4
-         }
-        }
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "87c87b86e71c201444d242556205d32e3808ef4346b2ad79953b11644959816c"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

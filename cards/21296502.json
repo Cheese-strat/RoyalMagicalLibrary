@@ -3,22 +3,15 @@
  "name": "Toon Dark Magician",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
+  "frame": "EFFECT",
+  "abilities": [
    "TOON"
   ],
-  "monster": {
-   "frame": "EFFECT",
-   "abilities": [
-    "TOON"
-   ],
-   "attribute": "DARK",
-   "race": "SPELLCASTER",
-   "level": 7,
-   "atk": 2500,
-   "def": 2100
-  },
+  "attribute": "DARK",
+  "race": "SPELLCASTER",
+  "level": 7,
+  "atk": 2500,
+  "def": 2100,
   "archetypes": [
    98,
    4258
@@ -30,6 +23,9 @@
   "listed": {
    "mentions": [
     15259703
+   ],
+   "mentionsArchetypes": [
+    98
    ]
   }
  },
@@ -53,151 +49,56 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "SUMMON_SUCCESS",
-   "eventOf": "SELF",
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "CANNOT_ATTACK",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "FLIP_SUMMON_SUCCESS",
-   "eventOf": "SELF",
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "CANNOT_ATTACK",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "SPSUMMON_SUCCESS",
-   "eventOf": "SELF",
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "CANNOT_ATTACK",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 4,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "CANNOT_ATTACK",
+     "to": "THIS_CARD"
+    }
+   ],
+   "requires": [
+    {
+     "contains": {
+      "group": {
+       "happened": {
+        "events": [
+         "SUMMON_SUCCESS",
+         "FLIP_SUMMON_SUCCESS",
+         "SPSUMMON_SUCCESS"
+        ]
+       }
+      },
+      "card": {
+       "who": "THIS_CARD"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "CONTINUOUS",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "DIRECT_ATTACK",
@@ -239,8 +140,9 @@
          ]
         },
         "card": {
-         "types": [
-          "TOON"
+         "allTypes": [
+          "TOON",
+          "MONSTER"
          ],
          "states": [
           "FACEUP"
@@ -254,7 +156,6 @@
    ]
   },
   {
-   "index": 5,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -266,27 +167,23 @@
    "limit": {
     "count": 1,
     "per": "TURN",
-    "shared": "CARD",
+    "shared": "COPY",
     "counter": 0,
     "oath": false
    },
    "targets": false,
-   "offered": {},
-   "description": 340744032,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "modes": [
     {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
+     "mode": 1,
+     "chosenOn": "ACTIVATION"
+    },
+    {
+     "mode": 2,
+     "chosenOn": "ACTIVATION"
     }
    ],
    "cost": [
@@ -300,17 +197,14 @@
       "min": 1,
       "max": 1
      },
-     "from": {
-      "own": [
-       "HAND"
-      ]
-     },
      "card": {
       "archetypes": [
        98
-      ],
-      "able": [
-       "DISCARD"
+      ]
+     },
+     "from": {
+      "own": [
+       "HAND"
       ]
      },
      "reasons": [
@@ -324,27 +218,7 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN2"
-        }
-       }
-      }
-     ],
+     "mode": 1,
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -356,17 +230,10 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
-        "types": [
-         "TOON"
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IGNORING_CONDITIONS"
+        "allTypes": [
+         "TOON",
+         "MONSTER"
         ],
         "none": [
          {
@@ -376,285 +243,81 @@
          }
         ]
        },
-       "position": [
-        "FACEUP"
-       ],
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
        "ignoring": [
         "SUMMON_CONDITIONS"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
     },
     {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "TOON"
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IGNORING_CONDITIONS"
-        ],
-        "none": [
-         {
-          "names": [
-           21296502
-          ]
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         98
-        ],
-        "able": [
-         "DISCARD"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 6,
-   "kind": "IGNITION",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "speed": 1,
-   "from": [
-    "MZONE"
-   ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "CARD",
-    "counter": 0,
-    "oath": false
-   },
-   "targets": false,
-   "offered": {},
-   "description": 340744033,
-   "categories": [
-    "TOHAND",
-    "SEARCH"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
-   "cost": [
-    {
-     "move": "DISCARD",
-     "cards": {
-      "ref": "CHOSEN1"
-     },
-     "pick": "CHOSEN",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "from": {
-      "own": [
-       "HAND"
-      ]
-     },
-     "card": {
-      "archetypes": [
-       98
-      ],
-      "able": [
-       "DISCARD"
-      ]
-     },
-     "reasons": [
-      "COST",
-      "DISCARD"
-     ]
-    }
-   ],
-   "does": [
-    {
-     "part": 1,
+     "part": 2,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN2"
-        }
-       }
-      }
-     ],
+     "mode": 2,
      "moves": [
       {
        "move": "TO_HAND",
        "cards": {
-        "ref": "CHOSEN2"
+        "ref": "CHOSEN3"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
         "archetypes": [
          98
         ],
-        "able": [
-         "HAND"
+        "types": [
+         "SPELL",
+         "TRAP"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
         ]
        },
        "reasons": [
         "EFFECT"
        ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
-        "archetypes": [
-         98
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "player": "OPPONENT"
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
-        "archetypes": [
-         98
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         98
-        ],
-        "able": [
-         "DISCARD"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "4a01bb4dc89c92ecc74aa645eaba66e2b2f06826c624c7059f3fde66025b8bea"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/requires/1/not/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

@@ -3,22 +3,15 @@
  "name": "Booster Dragon",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "LINK"
-  ],
-  "monster": {
-   "frame": "LINK",
-   "attribute": "DARK",
-   "race": "DRAGON",
-   "link": 2,
-   "atk": 1900,
-   "linkMarkers": [
-    "BOTTOM_LEFT",
-    "BOTTOM_RIGHT"
-   ]
-  }
+  "frame": "LINK",
+  "attribute": "DARK",
+  "race": "DRAGON",
+  "link": 2,
+  "atk": 1900,
+  "linkMarkers": [
+   "BOTTOM_LEFT",
+   "BOTTOM_RIGHT"
+  ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
@@ -48,24 +41,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1166
-  },
-  {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -85,46 +60,27 @@
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 192382896,
-   "does": [
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "onActivation": [
     {
-     "part": 0,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "CHAIN_LIMIT",
-       "until": [
-        "THIS_CHAIN_LINK"
-       ],
-       "canRespond": "YOU"
-      }
+     "move": "CHAIN_LIMIT",
+     "canRespond": "YOU",
+     "until": [
+      "THIS_CHAIN_LINK"
+     ],
+     "reasons": [
+      "EFFECT"
      ]
-    },
+    }
+   ],
+   "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -136,6 +92,12 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "NOT_SELF",
+         "FACEUP"
+        ]
+       },
        "from": {
         "own": [
          "MZONE"
@@ -144,65 +106,25 @@
          "MZONE"
         ]
        },
-       "card": {
-        "states": [
-         "FACEUP",
-         "NOT_SELF"
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
           "to": "THIS_CARD",
           "value": 500
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "TARGET"
-       },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP",
-         "NOT_SELF"
-        ]
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
+         },
          {
           "effect": "UPDATE_DEFENSE",
           "to": "THIS_CARD",
@@ -210,41 +132,15 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP",
-         "NOT_SELF"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -256,44 +152,24 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 192382897,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -305,24 +181,24 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "NOT_SELF"
+        ],
+        "races": [
+         "DRAGON"
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
        "from": {
         "own": [
          "GRAVE"
         ]
        },
-       "card": {
-        "races": [
-         "DRAGON"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "NOT_SELF"
-        ]
-       },
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -335,84 +211,20 @@
        "who": "THIS_CARD"
       },
       "filter": {
-       "reasons": [
-        "DESTROY"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "reasons": [
-        "BATTLE",
-        "EFFECT"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "wasIn": [
-        "MZONE"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
        "summonedBy": [
         "LINK"
+       ],
+       "reasons": [
+        "DESTROY"
+       ],
+       "allOf": [
+        {
+         "reasons": [
+          "BATTLE",
+          "EFFECT"
+         ]
+        }
        ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "races": [
-         "DRAGON"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "NOT_SELF"
-        ]
-       },
-       "targetable": true
       }
      }
     }
@@ -420,7 +232,16 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "dc774b02670e023fe39357d13d7da1de8eb8a6fba6f13281874f299c5a61b4b6"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
 }

@@ -3,26 +3,24 @@
  "name": "Melomelody the Brass Djinn",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "XYZ"
-  ],
-  "monster": {
-   "frame": "XYZ",
-   "attribute": "LIGHT",
-   "race": "FIEND",
-   "rank": 3,
-   "atk": 1400,
-   "def": 1600
-  },
+  "frame": "XYZ",
+  "attribute": "LIGHT",
+  "race": "FIEND",
+  "rank": 3,
+  "atk": 1400,
+  "def": 1600,
   "archetypes": [
    109
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    109
+   ]
+  }
  },
  "summons": [
   {
@@ -52,24 +50,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1165
-  },
-  {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -89,18 +69,35 @@
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 1423080064,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "DETACH",
      "cards": {
-      "who": "THIS_CARD"
+      "ref": "CHOSEN1"
      },
-     "pick": "THIS_CARD",
+     "pick": "CHOSEN",
      "count": {
       "min": 1,
       "max": 1
+     },
+     "card": {
+      "among": [
+       {
+        "who": "MATERIALS_OF",
+        "of": {
+         "who": "THIS_CARD"
+        }
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "OVERLAY"
+      ]
      },
      "reasons": [
       "COST"
@@ -112,13 +109,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -130,40 +120,36 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "archetypes": [
+         109
+        ],
+        "types": [
+         "XYZ"
+        ],
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "own": [
          "MZONE"
         ]
        },
-       "card": {
-        "types": [
-         "XYZ"
-        ],
-        "archetypes": [
-         109
-        ],
-        "states": [
-         "FACEUP"
-        ],
-        "none": [
-         {
-          "hasEffects": [
-           "EXTRA_ATTACK"
-          ]
-         }
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "CANNOT_DISABLE"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "EXTRA_ATTACK",
@@ -172,74 +158,32 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "requires": [
-    {
-     "canEnterBattlePhase": true
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "types": [
-         "XYZ"
-        ],
-        "archetypes": [
-         109
-        ],
-        "states": [
-         "FACEUP"
-        ],
-        "none": [
-         {
-          "hasEffects": [
-           "EXTRA_ATTACK"
-          ]
-         }
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "detachable": {
-        "count": 1,
-        "reasons": [
-         "COST"
-        ]
-       }
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "6d4485ef92bc86870162fda98702c80a2424827b80453636e019aeed2d160f6c"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/0/moves/0/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
 }

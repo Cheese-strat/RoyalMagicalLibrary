@@ -3,35 +3,38 @@
  "name": "Devotee of Nephthys",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "RITUAL"
-  ],
-  "monster": {
-   "frame": "RITUAL",
-   "attribute": "WIND",
-   "race": "SPELLCASTER",
-   "level": 2,
-   "atk": 1200,
-   "def": 1200
-  },
+  "frame": "RITUAL",
+  "attribute": "WIND",
+  "race": "SPELLCASTER",
+  "level": 2,
+  "atk": 1200,
+  "def": 1200,
   "archetypes": [
    287
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false,
+  "cannotNormalSummon": true,
   "listed": {
    "mentions": [
     23459650
+   ],
+   "mentionsArchetypes": [
+    287
    ]
   }
  },
+ "summons": [
+  {
+   "method": "RITUAL",
+   "from": [
+    "HAND"
+   ]
+  }
+ ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -43,31 +46,18 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1410824528,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -75,13 +65,47 @@
      "optional": false,
      "moves": [
       {
-       "move": "GIVE_EFFECT",
+       "move": "SPECIAL_SUMMON",
        "cards": {
-        "who": "THIS_CARD"
+        "ref": "CHOSEN1"
        },
-       "pick": "THIS_CARD",
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "archetypes": [
+         287
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "AUTO",
         "fromProcedure": false,
         "inSummons": false,
@@ -96,7 +120,10 @@
          "oath": false
         },
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "does": [
          {
           "part": 1,
@@ -108,65 +135,18 @@
             "cards": {
              "who": "THIS_CARD"
             },
+            "pick": "THIS_CARD",
             "reasons": [
-             "EFFECT"
+             "EFFECT",
+             "DESTROY"
             ]
            }
           ]
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
-      },
-      {
-       "move": "SPECIAL_SUMMON",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         287
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ]
-       },
-       "position": [
-        "FACEUP"
-       ],
-       "requires": [
-        {
-         "atLeast": 1,
-         "of": {
-          "freeZones": {
-           "own": [
-            "MZONE"
-           ]
-          },
-          "forExtraDeck": false
-         }
-        },
-        {
-         "atLeast": 1,
-         "of": {
-          "cards": {
-           "ref": "CHOSEN1"
-          }
-         }
-        }
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -185,45 +165,9 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         287
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -236,55 +180,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
-   "offered": {},
-   "description": 1410824529,
-   "categories": [
-    "DESTROY",
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "HAND"
-     ],
-     "possible": false
-    },
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -296,18 +204,19 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
        "card": {
         "archetypes": [
          287
         ]
        },
+       "from": {
+        "own": [
+         "HAND"
+        ]
+       },
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -317,27 +226,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "DESTROY"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -345,61 +233,45 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON"
-       ]
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         287
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "1da1afb579931ea08676a47e4f1c6b04fcb2f222d61a963ecad124cfb4a4c602"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ],
+   "without": false
+  },
+  {
+   "path": "rules/cannotNormalSummon",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ]
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

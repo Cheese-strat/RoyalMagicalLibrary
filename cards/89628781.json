@@ -3,86 +3,67 @@
  "name": "Ninjitsu Art of Decoy",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP",
-   "CONTINUOUS"
-  ],
-  "spellTrap": "CONTINUOUS",
+  "subType": "CONTINUOUS",
   "archetypes": [
    97
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    43
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "speed": 2,
    "event": "FREE_CHAIN",
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   }
+  },
+  {
+   "kind": "QUICK",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": true,
+   "speed": 2,
+   "event": "FREE_CHAIN",
+   "from": [
+    "SZONE"
+   ],
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
-       "move": "KEEP_TARGETING",
+       "move": "GIVE_EFFECT",
        "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "to": {
         "ref": "TARGET"
-       }
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 1,
+        "max": 1
        },
        "card": {
         "archetypes": [
@@ -92,34 +73,51 @@
          "FACEUP"
         ]
        },
-       "targetable": true
+       "from": {
+        "own": [
+         "MZONE"
+        ]
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "INDESTRUCTABLE_BATTLE",
+          "to": "THIS_CARD",
+          "value": 1
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
-     }
-    }
-   ]
-  },
-  {
-   "index": 2,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "SZONE"
-   ],
-   "targets": false,
-   "offered": {},
-   "applies": [
-    {
-     "effect": "INDESTRUCTABLE_BATTLE",
-     "to": "CARD_IT_TARGETS",
-     "value": 1
+     ]
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "e1bb10df2e2218a6e115152b202e8cf4014e317ee83b039ec2fc4152aa5c8cc7"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "continuous-and-field-cards-are-activated-first"
+   ]
+  }
+ ]
 }

@@ -3,18 +3,15 @@
  "name": "Rose Paladin",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "EARTH",
-   "race": "WARRIOR",
-   "level": 4,
-   "atk": 1800,
-   "def": 200
-  }
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "WARRIOR",
+  "level": 4,
+  "atk": 1800,
+  "def": 200,
+  "archetypes": [
+   291
+  ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,7 +27,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -39,24 +35,13 @@
    "event": "BATTLE_DESTROYING",
    "eventOf": "SELF",
    "targets": false,
-   "offered": {},
-   "categories": [
-    "SPECIAL_SUMMON"
+   "flags": [
+    "DAMAGE_STEP"
    ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "HAND",
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TRIBUTE",
@@ -65,7 +50,8 @@
      },
      "pick": "THIS_CARD",
      "reasons": [
-      "COST"
+      "COST",
+      "RELEASE"
      ]
     }
    ],
@@ -74,27 +60,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -106,22 +71,25 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "races": [
+         "PLANT"
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
        "from": {
         "own": [
          "HAND",
          "DECK"
         ]
        },
-       "card": {
-        "races": [
-         "PLANT"
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-        ]
-       },
        "position": [
         "FACEUP_DEFENSE"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -131,90 +99,12 @@
     {
      "is": {
       "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "states": [
-        "IN_BATTLE"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
        "who": "BATTLE_TARGET"
       },
       "filter": {
-       "types": [
-        "MONSTER"
-       ]
-      }
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "BATTLE_TARGET"
-      },
-      "filter": {
+       "wasController": "OPPONENT",
        "places": [
         "GRAVE"
-       ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "compare": {
-      "value": {
-       "countOf": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      "is": "MORE",
-      "to": -1
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND",
-         "DECK"
-        ]
-       },
-       "card": {
-        "races": [
-         "PLANT"
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "TRIBUTE"
        ]
       }
      }
@@ -222,7 +112,6 @@
    ]
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -235,28 +124,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "categories": [
-    "TOHAND",
-    "SEARCH"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TO_GRAVE",
@@ -274,16 +149,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -295,108 +160,43 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
-        "races": [
-         "PLANT"
-        ],
-        "able": [
-         "HAND"
-        ],
         "numbers": {
          "LEVEL": {
           "min": 7
          }
-        }
+        },
+        "races": [
+         "PLANT"
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
+        ]
        },
        "reasons": [
         "EFFECT"
        ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "races": [
-         "PLANT"
-        ],
-        "able": [
-         "HAND"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "min": 7
-         }
-        }
-       },
-       "player": "OPPONENT"
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "races": [
-         "PLANT"
-        ],
-        "able": [
-         "HAND"
-        ],
-        "numbers": {
-         "LEVEL": {
-          "min": 7
-         }
-        }
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "GRAVE_AS_COST"
-       ]
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "3fb5076d9a8e64df7c7db67b08eeae394ebee1ffca04610b8468f2a82b508f8f"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

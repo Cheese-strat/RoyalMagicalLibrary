@@ -3,22 +3,22 @@
  "name": "Witchcrafter Walpurgis",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "FIELD"
-  ],
-  "spellTrap": "FIELD",
+  "subType": "FIELD",
   "archetypes": [
    296
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    296
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -26,10 +26,12 @@
    "speed": 1,
    "event": "FREE_CHAIN",
    "targets": false,
-   "offered": {}
+   "offered": {
+    "own": [],
+    "opponent": []
+   }
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -42,51 +44,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "description": 517657056,
-   "categories": [
-    "TOHAND",
-    "HANDES_SELF",
-    "SEARCH",
-    "HANDES_OPPO"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    },
-    {
-     "category": "HANDES",
-     "amount": 1,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -98,72 +68,21 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
-        "types": [
-         "MONSTER"
-        ],
         "archetypes": [
          296
         ],
-        "able": [
-         "HAND"
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
         ]
        },
        "reasons": [
         "EFFECT"
-       ]
-      },
-      {
-       "move": "REVEAL",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "archetypes": [
-         296
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "player": "OPPONENT",
-       "requires": [
-        {
-         "atLeast": 1,
-         "of": {
-          "moved": "TO_HAND"
-         }
-        },
-        {
-         "is": {
-          "cards": {
-           "ref": "CHOSEN1"
-          },
-          "filter": {
-           "places": [
-            "HAND"
-           ]
-          }
-         }
-        }
        ]
       }
      ]
@@ -173,34 +92,6 @@
      "link": "THEN",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "TO_HAND"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "CHOSEN1"
-        },
-        "filter": {
-         "places": [
-          "HAND"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DISCARD",
@@ -212,14 +103,10 @@
         "min": 1,
         "max": 1
        },
+       "card": {},
        "from": {
         "own": [
          "HAND"
-        ]
-       },
-       "card": {
-        "able": [
-         "DISCARD"
         ]
        },
        "reasons": [
@@ -229,55 +116,85 @@
       }
      ]
     }
+   ]
+  },
+  {
+   "kind": "AUTO",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "event": "COST_REPLACE",
+   "eventOf": "ANY",
+   "replaces": {
+    "cost": "DISCARD",
+    "forEffect": {
+     "player": "OWN",
+     "card": {
+      "archetypes": [
+       296
+      ],
+      "controller": "OWN",
+      "states": [
+       "FACEUP"
+      ],
+      "places": [
+       "MZONE"
+      ]
+     }
+    },
+    "count": "ALL"
+   },
+   "from": [
+    "FZONE"
    ],
-   "legal": [
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
     {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
+     "part": 1,
+     "level": "EFFECT",
+     "optional": true,
+     "moves": [
+      {
+       "move": "TO_GRAVE",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "archetypes": [
+         296
+        ],
+        "types": [
+         "SPELL",
+         "TRAP"
+        ],
+        "none": [
+         {
+          "names": [
+           32353566
+          ]
+         }
+        ]
+       },
        "from": {
         "own": [
          "DECK"
         ]
        },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "archetypes": [
-         296
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": false
+       "reasons": [
+        "COST",
+        "REPLACE"
+       ]
       }
-     }
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "FZONE"
-   ],
-   "targets": false,
-   "flags": [
-    "PLAYER_TARGET"
-   ],
-   "offered": {},
-   "applies": [
-    {
-     "effect": "32353566",
-     "to": {
-      "players": "OWN"
-     }
+     ]
     }
    ],
    "requires": [
@@ -288,7 +205,21 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "da204a3202263d2ca78e8a2814a9d18baef7d5e4c22c4be675ff5792b8e3b066"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/2/replaces/forEffect/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0",
+   "rulings": [
+    "continuous-and-field-cards-are-activated-first"
+   ]
+  }
+ ]
 }

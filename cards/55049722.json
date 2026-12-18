@@ -3,21 +3,22 @@
  "name": "S-Force Chase",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP"
-  ],
-  "spellTrap": "NORMAL",
+  "subType": "NORMAL",
   "archetypes": [
    342
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    342
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -28,27 +29,17 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "TOHAND"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": "ALL",
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -67,24 +58,35 @@
          "countOf": {
           "different": {
            "cards": {
-            "ref": "ALL1"
+            "all": {
+             "from": {
+              "own": [
+               "MZONE"
+              ]
+             },
+             "card": {
+              "archetypes": [
+               342
+              ],
+              "states": [
+               "FACEUP"
+              ]
+             }
+            }
            },
            "by": "NAME"
           }
          }
         }
        },
+       "card": {
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "opponent": [
          "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "FACEUP"
         ]
        },
        "reasons": [
@@ -93,60 +95,39 @@
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         342
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
-   "kind": "CONTINUOUS",
+   "kind": "AUTO",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "event": "COST_REPLACE",
+   "eventOf": "ANY",
+   "replaces": {
+    "cost": "BANISH",
+    "card": {
+     "places": [
+      "HAND"
+     ]
+    },
+    "forEffect": {
+     "player": "OWN",
+     "card": {
+      "archetypes": [
+       342
+      ],
+      "controller": "OWN",
+      "states": [
+       "FACEUP"
+      ],
+      "places": [
+       "MZONE"
+      ]
+     }
+    },
+    "count": "ALL"
+   },
    "from": [
     "GRAVE"
    ],
@@ -154,24 +135,52 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
-   "flags": [
-    "SINGLE_RANGE"
-   ],
-   "offered": {},
-   "applies": [
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
     {
-     "effect": "55049722",
-     "to": "THIS_CARD"
+     "part": 1,
+     "level": "EFFECT",
+     "optional": true,
+     "moves": [
+      {
+       "move": "BANISH",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "reasons": [
+        "COST",
+        "REPLACE"
+       ]
+      }
+     ]
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "b09d473056a400a3be7c0d7205bbbf267769bc679e230d2a2a1a6a1c28e9d2da"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/0/moves/0/count/max/countOf/different/cards/all/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/replaces/forEffect/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  }
+ ]
 }

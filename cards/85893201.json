@@ -3,11 +3,7 @@
  "name": "Chain Ignition",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP",
-   "CONTINUOUS"
-  ],
-  "spellTrap": "CONTINUOUS"
+  "subType": "CONTINUOUS"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -23,15 +18,17 @@
    "speed": 2,
    "event": "FREE_CHAIN",
    "targets": false,
-   "offered": {}
+   "offered": {
+    "own": [],
+    "opponent": []
+   }
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "speed": 1,
+   "speed": 2,
    "event": "DESTROYED",
    "eventOf": "ANY",
    "from": [
@@ -49,36 +46,15 @@
     "CARD_TARGET",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1374291216,
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -90,6 +66,7 @@
         "min": 1,
         "max": 1
        },
+       "card": {},
        "from": {
         "own": [
          "ONFIELD"
@@ -98,13 +75,9 @@
          "ONFIELD"
         ]
        },
-       "card": {
-        "states": [
-         "NOT_SELF"
-        ]
-       },
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -112,54 +85,51 @@
    ],
    "requires": [
     {
-     "player": {
-      "which": "REASON",
-      "is": "OPPONENT"
-     }
-    },
-    {
      "eventCards": {
       "count": 1,
       "card": {
+       "types": [
+        "MONSTER"
+       ],
+       "wasController": "OPPONENT",
        "wasIn": [
         "MZONE"
        ],
        "reasons": [
         "EFFECT"
        ],
-       "wasController": "OWN"
+       "reasonPlayer": "OPPONENT"
       }
      }
-    }
-   ],
-   "legal": [
+    },
     {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ],
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "states": [
-         "NOT_SELF"
-        ]
-       },
-       "targetable": true
-      }
+     "not": {
+      "phase": [
+       "DAMAGE",
+       "DAMAGE_CAL"
+      ]
      }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "ec0127d2faab6a5d7205f359a89f489ca7576c3dedebfd4a8f1d4f983b32b3d9"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "continuous-and-field-cards-are-activated-first"
+   ]
+  },
+  {
+   "path": "effects/1/speed",
+   "rulings": [
+    "a-traps-trigger-effects-are-spell-speed-2"
+   ],
+   "without": 1
+  }
+ ]
 }

@@ -3,11 +3,7 @@
  "name": "Blackbird Close",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP",
-   "COUNTER"
-  ],
-  "spellTrap": "COUNTER"
+  "subType": "COUNTER"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,12 +11,14 @@
   "listed": {
    "mentions": [
     9012916
+   ],
+   "mentionsArchetypes": [
+    51
    ]
   }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -28,55 +26,14 @@
    "speed": 3,
    "event": "CHAINING",
    "targets": false,
-   "offered": {},
-   "categories": [
-    "DESTROY",
-    "SPECIAL_SUMMON",
-    "NEGATE"
+   "flags": [
+    "DAMAGE_STEP",
+    "DAMAGE_CAL"
    ],
-   "declares": [
-    {
-     "category": "NEGATE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false
-    },
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "CHAIN_LINK_CARD"
-        },
-        "filter": {
-         "able": [
-          "DESTROY"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ]
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TO_GRAVE",
@@ -88,20 +45,17 @@
       "min": 1,
       "max": 1
      },
-     "from": {
-      "own": [
-       "MZONE"
-      ]
-     },
      "card": {
       "archetypes": [
        51
       ],
-      "able": [
-       "GRAVE_AS_COST"
-      ],
       "states": [
        "FACEUP"
+      ]
+     },
+     "from": {
+      "own": [
+       "MZONE"
       ]
      },
      "reasons": [
@@ -120,7 +74,10 @@
        "cards": {
         "who": "CHAIN_LINK"
        },
-       "pick": "CHAIN_LINK"
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -129,28 +86,16 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "NEGATE_ACTIVATION"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "who": "EVENT_CARDS"
+        "who": "CHAIN_LINK_CARD"
        },
-       "pick": "EVENT_CARDS",
+       "pick": "CHAIN_LINK",
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -160,59 +105,29 @@
      "link": "THEN",
      "level": "SUBSEQUENT",
      "optional": true,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "NEGATE_ACTIVATION"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "DESTROY"
-       }
-      },
-      {
-       "exists": {
-        "ref": "ALL2"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
        "cards": {
-        "ref": "ALL2"
+        "ref": "CHOSEN2"
        },
-       "pick": "ALL",
+       "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
+       },
+       "card": {
+        "names": [
+         9012916
+        ]
        },
        "from": {
         "own": [
          "EXTRA"
         ]
        },
-       "card": {
-        "names": [
-         9012916
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "LEAVES_FREE_EXTRA_DECK_ZONE"
-        ]
-       },
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -221,67 +136,36 @@
    "requires": [
     {
      "player": {
-      "which": "EVENT",
+      "which": "REASON",
       "is": "OPPONENT"
-     }
-    },
-    {
-     "chainLink": {
-      "from": [
-       "MZONE"
-      ]
      }
     },
     {
      "chainLink": {
       "types": [
        "MONSTER"
+      ],
+      "from": [
+       "MZONE"
       ]
-     }
-    },
-    {
-     "chainLink": {
-      "negatable": "ACTIVATION"
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         51
-        ],
-        "able": [
-         "GRAVE_AS_COST"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": false
-      }
      }
     }
    ]
   },
   {
-   "index": 2,
-   "kind": "CONTINUOUS",
+   "kind": "CONDITION",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "targets": false,
-   "offered": {},
-   "description": 1284075617,
+   "flags": [
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "TRAP_ACT_IN_HAND",
@@ -296,20 +180,17 @@
        "count": 1,
        "from": {
         "own": [
-         "MZONE"
+         "ONFIELD"
         ]
        },
        "card": {
-        "states": [
-         "FACEUP"
-        ],
         "anyOf": [
          {
-          "types": [
-           "SYNCHRO"
-          ],
           "archetypes": [
            51
+          ],
+          "types": [
+           "SYNCHRO"
           ]
          },
          {
@@ -317,6 +198,9 @@
            9012916
           ]
          }
+        ],
+        "states": [
+         "FACEUP"
         ]
        },
        "targetable": false
@@ -327,7 +211,15 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "60d25a420794096417ab5e2f73140ef21c92252e60a19868cdb611e4ceca710e"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  }
+ ]
 }

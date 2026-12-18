@@ -3,32 +3,32 @@
  "name": "Herald of Perfection",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "RITUAL"
-  ],
-  "monster": {
-   "frame": "RITUAL",
-   "attribute": "LIGHT",
-   "race": "FAIRY",
-   "level": 6,
-   "atk": 1800,
-   "def": 2800
-  }
+  "frame": "RITUAL",
+  "attribute": "LIGHT",
+  "race": "FAIRY",
+  "level": 6,
+  "atk": 1800,
+  "def": 2800
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false,
+  "cannotNormalSummon": true,
   "listed": {
    "mentions": [
     27383110
    ]
   }
  },
+ "summons": [
+  {
+   "method": "RITUAL",
+   "from": [
+    "HAND"
+   ]
+  }
+ ],
  "effects": [
   {
-   "index": 1,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -43,55 +43,10 @@
     "DAMAGE_STEP",
     "DAMAGE_CAL"
    ],
-   "offered": {},
-   "description": 714645840,
-   "categories": [
-    "DESTROY",
-    "NEGATE"
-   ],
-   "declares": [
-    {
-     "category": "NEGATE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false
-    },
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "CHAIN_LINK_CARD"
-        },
-        "filter": {
-         "able": [
-          "DESTROY"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ]
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TO_GRAVE",
@@ -103,17 +58,17 @@
       "min": 1,
       "max": 1
      },
-     "from": {
-      "own": [
-       "HAND"
-      ]
-     },
      "card": {
       "races": [
        "FAIRY"
       ],
-      "able": [
-       "GRAVE_AS_COST"
+      "types": [
+       "MONSTER"
+      ]
+     },
+     "from": {
+      "own": [
+       "HAND"
       ]
      },
      "reasons": [
@@ -132,7 +87,10 @@
        "cards": {
         "who": "CHAIN_LINK"
        },
-       "pick": "CHAIN_LINK"
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -141,28 +99,16 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "NEGATE_ACTIVATION"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "who": "EVENT_CARDS"
+        "who": "CHAIN_LINK_CARD"
        },
-       "pick": "EVENT_CARDS",
+       "pick": "CHAIN_LINK",
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -170,81 +116,56 @@
    ],
    "requires": [
     {
-     "not": {
-      "any": [
-       {
-        "player": {
-         "which": "EVENT",
-         "is": "OWN"
-        }
-       },
-       {
-        "is": {
-         "cards": {
-          "who": "THIS_CARD"
-         },
-         "filter": {
-          "statuses": [
-           "BATTLE_DESTROYED"
-          ]
-         }
-        }
-       }
-      ]
+     "player": {
+      "which": "REASON",
+      "is": "OPPONENT"
      }
     },
     {
      "any": [
       {
        "chainLink": {
-        "types": [
-         "MONSTER"
+        "effectTypes": [
+         "ACTIVATE"
         ]
        }
       },
       {
        "chainLink": {
-        "effectTypes": [
-         "ACTIVATE"
+        "types": [
+         "MONSTER"
         ]
        }
       }
      ]
-    },
-    {
-     "chainLink": {
-      "negatable": "ACTIVATION"
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "races": [
-         "FAIRY"
-        ],
-        "able": [
-         "GRAVE_AS_COST"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "d4cb5db3097b1150b0dd06cc3988d7f7d22045ec9af2fd5ff646c934a7eb7045"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ],
+   "without": false
+  },
+  {
+   "path": "rules/cannotNormalSummon",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "ritual-monsters-are-ritual-summoned"
+   ]
+  }
+ ]
 }

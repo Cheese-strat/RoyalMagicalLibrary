@@ -3,22 +3,18 @@
  "name": "Pot of The Forbidden",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
+  "frame": "EFFECT",
+  "abilities": [
    "FLIP"
   ],
-  "monster": {
-   "frame": "EFFECT",
-   "abilities": [
-    "FLIP"
-   ],
-   "attribute": "EARTH",
-   "race": "ROCK",
-   "level": 9,
-   "atk": 2000,
-   "def": 3000
-  }
+  "attribute": "EARTH",
+  "race": "ROCK",
+  "level": 9,
+  "atk": 2000,
+  "def": 3000,
+  "archetypes": [
+   285
+  ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -44,109 +40,43 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "TRIGGER",
+   "kind": "FLIP",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "speed": 1,
-   "eventOf": "SELF",
    "limit": {
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
-    "DELAY"
+    "DAMAGE_STEP",
+    "DELAY",
+    "PLAYER_TARGET"
    ],
-   "offered": {},
-   "declares": [
-    {
-     "category": "DRAW",
-     "amount": 2,
-     "possible": false,
-     "requires": [
-      {
-       "mode": 1
-      }
-     ]
-    },
-    {
-     "category": "TOHAND",
-     "count": "ALL",
-     "cards": {
-      "ref": "ALL1"
-     },
-     "possible": false,
-     "requires": [
-      {
-       "not": {
-        "mode": 1
-       }
-      },
-      {
-       "mode": 2
-      }
-     ]
-    },
-    {
-     "category": "DESTROY",
-     "count": "ALL",
-     "cards": {
-      "ref": "ALL2"
-     },
-     "possible": false,
-     "requires": [
-      {
-       "not": {
-        "mode": 1
-       }
-      },
-      {
-       "not": {
-        "mode": 2
-       }
-      },
-      {
-       "mode": 3
-      }
-     ]
-    },
-    {
-     "category": "TODECK",
-     "count": {
-      "min": 0,
-      "max": 0
-     },
-     "places": [
-      "HAND"
-     ],
-     "possible": false,
-     "requires": [
-      {
-       "not": {
-        "mode": 1
-       }
-      },
-      {
-       "not": {
-        "mode": 2
-       }
-      },
-      {
-       "not": {
-        "mode": 3
-       }
-      }
-     ]
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "modes": [
     {
-     "mode": 0,
+     "mode": 1,
+     "chosenOn": "ACTIVATION"
+    },
+    {
+     "mode": 2,
+     "chosenOn": "ACTIVATION"
+    },
+    {
+     "mode": 3,
+     "chosenOn": "ACTIVATION"
+    },
+    {
+     "mode": 4,
      "chosenOn": "ACTIVATION"
     }
    ],
@@ -172,36 +102,26 @@
      "level": "EFFECT",
      "optional": false,
      "mode": 2,
-     "requires": [
-      {
-       "not": {
-        "mode": 1
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
        "cards": {
-        "ref": "ALL3"
+        "ref": "ALL1"
        },
        "pick": "ALL",
        "count": "ALL",
+       "card": {
+        "types": [
+         "SPELL",
+         "TRAP"
+        ]
+       },
        "from": {
         "own": [
          "ONFIELD"
         ],
         "opponent": [
          "ONFIELD"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
-        "able": [
-         "HAND"
         ]
        },
        "reasons": [
@@ -215,182 +135,79 @@
      "level": "EFFECT",
      "optional": false,
      "mode": 3,
-     "requires": [
-      {
-       "not": {
-        "mode": 1
-       }
-      },
-      {
-       "not": {
-        "mode": 2
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "ref": "ALL4"
+        "ref": "ALL2"
        },
        "pick": "ALL",
        "count": "ALL",
+       "card": {},
        "from": {
         "opponent": [
          "MZONE"
         ]
        },
-       "card": {},
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
     },
     {
      "part": 4,
-     "link": "OTHERWISE",
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "not": {
-        "mode": 1
-       }
-      },
-      {
-       "not": {
-        "mode": 2
-       }
-      },
-      {
-       "not": {
-        "mode": 3
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "ALL5"
-        }
-       }
-      }
-     ],
+     "mode": 4,
      "moves": [
       {
        "move": "REVEAL",
        "cards": {
-        "ref": "ALL5"
+        "ref": "ALL3"
        },
        "pick": "ALL",
        "count": "ALL",
+       "card": {},
        "from": {
         "opponent": [
          "HAND"
         ]
        },
-       "card": {},
-       "player": "OWN"
+       "player": "OWN",
+       "reasons": [
+        "EFFECT"
+       ]
       },
       {
        "move": "TO_DECK",
        "cards": {
-        "ref": "CHOSEN6"
+        "ref": "CHOSEN1"
        },
        "pick": "CHOSEN",
        "count": {
         "min": 1,
         "max": 1
        },
+       "card": {
+        "among": [
+         {
+          "ref": "ALL3"
+         }
+        ]
+       },
        "from": {
         "opponent": [
          "HAND"
         ]
        },
-       "card": {
-        "able": [
-         "DECK"
-        ]
-       },
-       "reasons": [
-        "EFFECT"
-       ],
        "deckPlace": [
         "DECKSHUFFLE"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "any": [
-      {
-       "canDraw": {
-        "player": "OWN",
-        "count": 2
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "matching": {
-         "count": 1,
-         "from": {
-          "own": [
-           "ONFIELD"
-          ],
-          "opponent": [
-           "ONFIELD"
-          ]
-         },
-         "card": {
-          "types": [
-           "SPELL",
-           "TRAP"
-          ],
-          "able": [
-           "HAND"
-          ]
-         },
-         "targetable": false
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "matching": {
-         "count": 1,
-         "from": {
-          "opponent": [
-           "MZONE"
-          ]
-         },
-         "card": {},
-         "targetable": false
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "matching": {
-         "count": 1,
-         "from": {
-          "opponent": [
-           "HAND"
-          ]
-         },
-         "card": {
-          "able": [
-           "DECK"
-          ]
-         },
-         "targetable": false
-        }
-       }
       }
      ]
     }
@@ -398,7 +215,27 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "a134c0af5217a14369f7d257ed4ef14c173eb45eddab94c2cee5ac209947c502"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/0/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

@@ -3,11 +3,7 @@
  "name": "Shattered Axe",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP",
-   "CONTINUOUS"
-  ],
-  "spellTrap": "CONTINUOUS"
+  "subType": "CONTINUOUS"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -24,59 +19,17 @@
    "event": "FREE_CHAIN",
    "targets": true,
    "flags": [
-    "CARD_TARGET",
-    "CONTINUOUS_TARGET"
+    "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "END_PHASE"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "categories": [
-    "DISABLE"
-   ],
-   "declares": [
-    {
-     "category": "DISABLE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "KEEP_TARGETING",
@@ -86,7 +39,10 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -117,18 +73,80 @@
    ]
   },
   {
-   "index": 2,
    "kind": "AUTO",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "event": "LEAVE_FIELD",
+   "event": "PHASE_STANDBY",
    "eventOf": "ANY",
    "from": [
     "SZONE"
    ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "who": "CARD_IT_TARGETS"
+       },
+       "until": [
+        "WHILE_TARGETING"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "UPDATE_ATTACK",
+          "to": "THIS_CARD",
+          "value": -500
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "turn": "OWN"
+    }
+   ]
+  },
+  {
+   "kind": "AUTO",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "event": "DESTROYED",
+   "eventOf": "ANY",
+   "from": [
+    "SZONE"
+   ],
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -142,32 +160,14 @@
        },
        "pick": "THIS_CARD",
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
     }
    ],
    "requires": [
-    {
-     "not": {
-      "is": {
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "filter": {
-        "statuses": [
-         "DESTROY_CONFIRMED"
-        ]
-       }
-      }
-     }
-    },
-    {
-     "exists": {
-      "who": "CARD_IT_TARGETS"
-     }
-    },
     {
      "contains": {
       "group": {
@@ -177,118 +177,36 @@
        "who": "CARD_IT_TARGETS"
       }
      }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "CARD_IT_TARGETS"
-      },
-      "filter": {
-       "reasons": [
-        "DESTROY"
-       ]
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "PHASE_STANDBY",
-   "eventOf": "ANY",
-   "from": [
-    "SZONE"
-   ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "COPY",
-    "counter": 0,
-    "oath": false
-   },
-   "targets": false,
-   "offered": {},
-   "description": 193880512,
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "who": "CARD_IT_TARGETS"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "memory": {
-        "flag": "THIS_CARD"
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      }
-     ]
-    }
-   ],
-   "requires": [
-    {
-     "turn": "OWN"
-    },
-    {
-     "exists": {
-      "who": "CARD_IT_TARGETS"
-     }
-    }
-   ]
-  },
-  {
-   "index": 4,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "SZONE"
-   ],
-   "targets": false,
-   "offered": {},
-   "applies": [
-    {
-     "effect": "UPDATE_ATTACK",
-     "to": "CARD_IT_TARGETS",
-     "value": {
-      "value": {
-       "multiply": [
-        {
-         "memory": {
-          "flag": "THIS_CARD"
-         },
-         "on": {
-          "who": "THIS_CARD"
-         },
-         "count": true
-        },
-        -500
-       ]
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "52ff6644bc2b57e25f1becbe6be0f3fa44f7dd755b6a17e8a6d653648b588468"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/speed",
+   "rulings": [
+    "a-traps-trigger-effects-are-spell-speed-2",
+    "shattered-axe-loses-atk-without-a-chain"
+   ],
+   "without": 1
+  },
+  {
+   "path": "effects/1/kind",
+   "rulings": [
+    "shattered-axe-loses-atk-without-a-chain"
+   ],
+   "without": "TRIGGER"
+  },
+  {
+   "path": "effects/1/mandatory",
+   "rulings": [
+    "shattered-axe-loses-atk-without-a-chain"
+   ],
+   "without": true
+  }
+ ]
 }

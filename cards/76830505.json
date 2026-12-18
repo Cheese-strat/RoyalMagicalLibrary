@@ -3,25 +3,24 @@
  "name": "Infinitrack Brutal Dozer",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "EARTH",
-   "race": "MACHINE",
-   "level": 5,
-   "atk": 1900,
-   "def": 2100
-  },
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "MACHINE",
+  "level": 5,
+  "atk": 1900,
+  "def": 2100,
   "archetypes": [
    295
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    295
+   ]
+  }
  },
  "summons": [
   {
@@ -43,7 +42,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -56,28 +54,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "description": 1229288080,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TRIBUTE",
@@ -96,12 +80,28 @@
       "races": [
        "MACHINE"
       ],
-      "states": [
-       "LEAVES_FREE_MZONE"
+      "anyOf": [
+       {
+        "places": [
+         "MZONE"
+        ],
+        "controller": "OWN"
+       },
+       {
+        "states": [
+         "FACEUP"
+        ]
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "MZONE"
       ]
      },
      "reasons": [
-      "COST"
+      "COST",
+      "RELEASE"
      ]
     }
    ],
@@ -110,13 +110,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -126,51 +119,16 @@
        "pick": "THIS_CARD",
        "position": [
         "FACEUP_DEFENSE"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-       ]
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "among": {
-       "cards": {
-        "who": "TRIBUTABLE"
-       },
-       "card": {
-        "attributes": [
-         "EARTH"
-        ],
-        "races": [
-         "MACHINE"
-        ],
-        "states": [
-         "LEAVES_FREE_MZONE"
-        ]
-       }
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -182,54 +140,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1229288081,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -241,17 +168,12 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
         "archetypes": [
          295
         ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
+        "types": [
+         "MONSTER"
         ],
         "none": [
          {
@@ -259,172 +181,57 @@
            76830505
           ]
          }
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
         ]
        },
        "position": [
         "FACEUP_DEFENSE"
        ],
-       "together": true
+       "reasons": [
+        "EFFECT"
+       ]
+      },
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "ref": "CHOSEN1"
+       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "DISABLE",
+          "to": "THIS_CARD"
+         },
+         {
+          "effect": "DISABLE_EFFECT",
+          "to": "THIS_CARD"
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
     {
      "part": 2,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         295
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-        ],
-        "none": [
-         {
-          "names": [
-           76830505
-          ]
-         }
-        ]
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "DISABLE",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "CHOSEN1"
-       },
-       "pick": "CHOSEN",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         295
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-        ],
-        "none": [
-         {
-          "names": [
-           76830505
-          ]
-         }
-        ]
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "DISABLE_EFFECT",
-          "to": "THIS_CARD",
-          "value": "RESET_TURN_SET"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      }
-     ]
-    },
-    {
-     "part": 3,
-     "link": "AND",
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "SUMMONS_COMPLETE"
-      }
-     ]
-    },
-    {
-     "part": 4,
      "link": "AND",
      "level": "EFFECT",
      "optional": false,
@@ -432,17 +239,19 @@
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
@@ -450,23 +259,13 @@
            "players": "OWN"
           },
           "cards": {
-           "anyOf": [
+           "none": [
             {
-             "none": [
-              {
-               "attributes": [
-                "EARTH"
-               ]
-              }
-             ]
-            },
-            {
-             "none": [
-              {
-               "races": [
-                "MACHINE"
-               ]
-              }
+             "attributes": [
+              "EARTH"
+             ],
+             "races": [
+              "MACHINE"
              ]
             }
            ]
@@ -474,8 +273,8 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -488,51 +287,9 @@
        "who": "THIS_CARD"
       },
       "filter": {
-       "wasIn": [
+       "summonedFrom": [
         "HAND"
        ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         295
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_DEFENSE"
-        ],
-        "none": [
-         {
-          "names": [
-           76830505
-          ]
-         }
-        ]
-       },
-       "targetable": false
       }
      }
     }
@@ -540,7 +297,28 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "0dc6664043411dcedcb384f145fe3667d5dd070d1f5c8c00ddbabc1a11d071d4"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/cost/0/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind",
+    "own-monsters-are-revealed-as-they-are-used"
+   ]
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

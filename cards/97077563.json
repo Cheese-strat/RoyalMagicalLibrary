@@ -3,11 +3,7 @@
  "name": "Call of the Haunted",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP",
-   "CONTINUOUS"
-  ],
-  "spellTrap": "CONTINUOUS"
+  "subType": "CONTINUOUS"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -27,43 +22,14 @@
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "END_PHASE"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -75,20 +41,22 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "types": [
+         "MONSTER"
+        ]
+       },
        "from": {
         "own": [
          "GRAVE"
         ]
        },
-       "card": {
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_ATTACK"
-        ]
-       },
        "position": [
         "FACEUP_ATTACK"
        ],
-       "together": true
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -97,24 +65,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "KEEP_TARGETING",
@@ -124,184 +74,6 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
-      }
-     ]
-    },
-    {
-     "part": 3,
-     "link": "AND",
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "SUMMONS_COMPLETE"
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "able": [
-         "SPECIAL_SUMMON_IN_FACEUP_ATTACK"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "LEAVE_FIELD_P",
-   "eventOf": "SELF",
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
-   ],
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "memory": {
-        "effect": 2,
-        "slot": "NUMBER"
-       },
-       "numbers": [
-        1
-       ],
-       "requires": [
-        {
-         "is": {
-          "cards": {
-           "who": "THIS_CARD"
-          },
-          "filter": {
-           "states": [
-            "NEGATED"
-           ]
-          }
-         }
-        }
-       ]
-      },
-      {
-       "move": "REMEMBER",
-       "memory": {
-        "effect": 2,
-        "slot": "NUMBER"
-       },
-       "numbers": [
-        0
-       ],
-       "requires": [
-        {
-         "not": {
-          "is": {
-           "cards": {
-            "who": "THIS_CARD"
-           },
-           "filter": {
-            "states": [
-             "NEGATED"
-            ]
-           }
-          }
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "LEAVE_FIELD",
-   "eventOf": "SELF",
-   "targets": false,
-   "labelObject": {
-    "effect": 2
-   },
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "not": {
-        "compare": {
-         "value": {
-          "memory": {
-           "effect": 2,
-           "slot": "NUMBER"
-          }
-         },
-         "is": "NOT_EQUAL",
-         "to": 0
-        }
-       }
-      },
-      {
-       "exists": {
-        "who": "CARD_IT_TARGETS"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "CARD_IT_TARGETS"
-        },
-        "filter": {
-         "places": [
-          "MZONE"
-         ]
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "DESTROY",
-       "cards": {
-        "who": "CARD_IT_TARGETS"
        },
        "reasons": [
         "EFFECT"
@@ -312,18 +84,52 @@
    ]
   },
   {
-   "index": 4,
    "kind": "AUTO",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "event": "LEAVE_FIELD",
+   "eventOf": "SELF",
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "DESTROY",
+       "cards": {
+        "who": "CARD_IT_TARGETS"
+       },
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "AUTO",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "event": "DESTROYED",
    "eventOf": "ANY",
    "from": [
     "SZONE"
    ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -337,18 +143,14 @@
        },
        "pick": "THIS_CARD",
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
     }
    ],
    "requires": [
-    {
-     "exists": {
-      "who": "CARD_IT_TARGETS"
-     }
-    },
     {
      "contains": {
       "group": {
@@ -358,24 +160,12 @@
        "who": "CARD_IT_TARGETS"
       }
      }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "CARD_IT_TARGETS"
-      },
-      "filter": {
-       "reasons": [
-        "DESTROY"
-       ]
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "cfef3c3db49f1d06a3e4ab300f5d7a044f0f6a57aab62336185b600901336a5a"
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
  }
 }

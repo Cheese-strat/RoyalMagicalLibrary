@@ -3,10 +3,7 @@
  "name": "Mitsurugi Great Purification",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP"
-  ],
-  "spellTrap": "NORMAL",
+  "subType": "NORMAL",
   "archetypes": [
    451
   ]
@@ -17,7 +14,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -28,58 +24,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "categories": [
-    "DESTROY",
-    "DISABLE"
-   ],
-   "declares": [
-    {
-     "category": "DISABLE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false
-    },
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "CHAIN_LINK_CARD"
-        },
-        "filter": {
-         "able": [
-          "DESTROY"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ]
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TRIBUTE",
@@ -92,24 +44,36 @@
       "max": 1
      },
      "card": {
-      "races": [
-       "REPTILE"
-      ],
-      "none": [
-       {
-        "statuses": [
-         "BATTLE_DESTROYED"
-        ]
-       }
-      ],
       "numbers": {
        "LEVEL": {
         "min": 5
        }
-      }
+      },
+      "races": [
+       "REPTILE"
+      ],
+      "anyOf": [
+       {
+        "places": [
+         "MZONE"
+        ],
+        "controller": "OWN"
+       },
+       {
+        "states": [
+         "FACEUP"
+        ]
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "MZONE"
+      ]
      },
      "reasons": [
-      "COST"
+      "COST",
+      "RELEASE"
      ]
     }
    ],
@@ -124,7 +88,10 @@
        "cards": {
         "who": "CHAIN_LINK"
        },
-       "pick": "CHAIN_LINK"
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -133,28 +100,16 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "NEGATE_EFFECT"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "who": "EVENT_CARDS"
+        "who": "CHAIN_LINK_CARD"
        },
-       "pick": "EVENT_CARDS",
+       "pick": "CHAIN_LINK",
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -163,48 +118,13 @@
    "requires": [
     {
      "player": {
-      "which": "EVENT",
+      "which": "REASON",
       "is": "OPPONENT"
-     }
-    },
-    {
-     "chainLink": {
-      "negatable": "EFFECT"
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "among": {
-       "cards": {
-        "who": "TRIBUTABLE"
-       },
-       "card": {
-        "races": [
-         "REPTILE"
-        ],
-        "none": [
-         {
-          "statuses": [
-           "BATTLE_DESTROYED"
-          ]
-         }
-        ],
-        "numbers": {
-         "LEVEL": {
-          "min": 5
-         }
-        }
-       }
-      }
      }
     }
    ]
   },
   {
-   "index": 2,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -218,38 +138,17 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "END_PHASE",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "description": 287278993,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
    "cost": [
     {
      "move": "BANISH",
@@ -259,9 +158,6 @@
      "pick": "THIS_CARD",
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
@@ -270,13 +166,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -288,21 +177,21 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "races": [
+         "REPTILE"
+        ],
+        "types": [
+         "MONSTER"
+        ]
+       },
        "from": {
         "own": [
          "GRAVE"
         ]
        },
-       "card": {
-        "races": [
-         "REPTILE"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ]
-       },
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -312,27 +201,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TRIBUTE",
@@ -344,103 +212,37 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
        "card": {
-        "able": [
-         "TRIBUTE"
-        ],
-        "except": [
-         {
-          "ref": "TARGET"
-         }
-        ]
-       },
-       "reasons": [
-        "EFFECT"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "races": [
-         "REPTILE"
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
         "states": [
          "NOT_SELF"
         ]
        },
-       "targetable": true
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
        "from": {
         "own": [
          "MZONE"
         ]
        },
-       "card": {
-        "able": [
-         "TRIBUTE"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "REMOVE_AS_COST"
+       "reasons": [
+        "EFFECT",
+        "RELEASE"
        ]
       }
-     }
+     ]
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "fc5c6ac40f715270b360d83c06760b98579e5978d684726628188f4371b0ee8a"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/cost/0/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind",
+    "own-monsters-are-revealed-as-they-are-used"
+   ]
+  }
+ ]
 }

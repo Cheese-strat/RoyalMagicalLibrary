@@ -3,18 +3,12 @@
  "name": "Long-Tailed Black Horse",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "EARTH",
-   "race": "ZOMBIE",
-   "level": 4,
-   "atk": 1400,
-   "def": 800
-  }
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "ZOMBIE",
+  "level": 4,
+  "atk": 1400,
+  "def": 800
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,7 +24,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -42,65 +35,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1479155376,
-   "categories": [
-    "TOGRAVE",
-    "ATKCHANGE"
-   ],
-   "declares": [
-    {
-     "category": "TOGRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "CHOSEN2"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
-    {
-     "move": "TO_GRAVE",
-     "cards": {
-      "ref": "CHOSEN2"
-     },
-     "pick": "CHOSEN",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "from": {
-      "own": [
-       "DECK"
-      ]
-     },
-     "card": {
-      "attributes": [
-       "EARTH"
-      ],
-      "races": [
-       "ZOMBIE"
-      ],
-      "able": [
-       "GRAVE_AS_COST"
-      ]
-     },
-     "reasons": [
-      "COST"
-     ]
-    }
-   ],
-   "onActivation": [
     {
      "move": "REVEAL",
      "cards": {
@@ -111,27 +58,53 @@
       "min": 1,
       "max": 1
      },
+     "card": {
+      "races": [
+       "ZOMBIE"
+      ],
+      "types": [
+       "MONSTER"
+      ]
+     },
      "from": {
       "own": [
        "HAND"
       ]
      },
+     "player": "OPPONENT",
+     "reasons": [
+      "COST"
+     ]
+    },
+    {
+     "move": "TO_GRAVE",
+     "cards": {
+      "ref": "CHOSEN2"
+     },
+     "pick": "CHOSEN",
+     "count": {
+      "min": 1,
+      "max": 1
+     },
      "card": {
+      "attributes": [
+       "EARTH"
+      ],
       "races": [
        "ZOMBIE"
       ],
-      "able": [
-       "GRAVE"
-      ],
-      "none": [
-       {
-        "states": [
-         "REVEALED"
-        ]
-       }
+      "types": [
+       "MONSTER"
       ]
      },
-     "player": "OPPONENT"
+     "from": {
+      "own": [
+       "DECK"
+      ]
+     },
+     "reasons": [
+      "COST"
+     ]
     }
    ],
    "does": [
@@ -139,43 +112,11 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "CHOSEN1"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_GRAVE",
        "cards": {
         "ref": "CHOSEN1"
-       },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "races": [
-         "ZOMBIE"
-        ],
-        "able": [
-         "GRAVE"
-        ],
-        "none": [
-         {
-          "states": [
-           "REVEALED"
-          ]
-         }
-        ]
        },
        "reasons": [
         "EFFECT"
@@ -188,31 +129,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "CHOSEN1"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "TO_GRAVE"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "CHOSEN1"
-        },
-        "filter": {
-         "places": [
-          "GRAVE"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -220,14 +136,21 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -236,74 +159,15 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE",
-        "RESET_DISABLE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "attributes": [
-         "EARTH"
-        ],
-        "races": [
-         "ZOMBIE"
-        ],
-        "able": [
-         "GRAVE_AS_COST"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "races": [
-         "ZOMBIE"
-        ],
-        "able": [
-         "GRAVE"
-        ],
-        "none": [
-         {
-          "states": [
-           "REVEALED"
-          ]
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -315,65 +179,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1479155376,
-   "categories": [
-    "TOGRAVE",
-    "ATKCHANGE"
-   ],
-   "declares": [
-    {
-     "category": "TOGRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "CHOSEN2"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
-    {
-     "move": "TO_GRAVE",
-     "cards": {
-      "ref": "CHOSEN2"
-     },
-     "pick": "CHOSEN",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "from": {
-      "own": [
-       "DECK"
-      ]
-     },
-     "card": {
-      "attributes": [
-       "EARTH"
-      ],
-      "races": [
-       "ZOMBIE"
-      ],
-      "able": [
-       "GRAVE_AS_COST"
-      ]
-     },
-     "reasons": [
-      "COST"
-     ]
-    }
-   ],
-   "onActivation": [
     {
      "move": "REVEAL",
      "cards": {
@@ -384,27 +202,53 @@
       "min": 1,
       "max": 1
      },
+     "card": {
+      "races": [
+       "ZOMBIE"
+      ],
+      "types": [
+       "MONSTER"
+      ]
+     },
      "from": {
       "own": [
        "HAND"
       ]
      },
+     "player": "OPPONENT",
+     "reasons": [
+      "COST"
+     ]
+    },
+    {
+     "move": "TO_GRAVE",
+     "cards": {
+      "ref": "CHOSEN2"
+     },
+     "pick": "CHOSEN",
+     "count": {
+      "min": 1,
+      "max": 1
+     },
      "card": {
+      "attributes": [
+       "EARTH"
+      ],
       "races": [
        "ZOMBIE"
       ],
-      "able": [
-       "GRAVE"
-      ],
-      "none": [
-       {
-        "states": [
-         "REVEALED"
-        ]
-       }
+      "types": [
+       "MONSTER"
       ]
      },
-     "player": "OPPONENT"
+     "from": {
+      "own": [
+       "DECK"
+      ]
+     },
+     "reasons": [
+      "COST"
+     ]
     }
    ],
    "does": [
@@ -412,43 +256,11 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "CHOSEN1"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_GRAVE",
        "cards": {
         "ref": "CHOSEN1"
-       },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "races": [
-         "ZOMBIE"
-        ],
-        "able": [
-         "GRAVE"
-        ],
-        "none": [
-         {
-          "states": [
-           "REVEALED"
-          ]
-         }
-        ]
        },
        "reasons": [
         "EFFECT"
@@ -461,31 +273,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "CHOSEN1"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "TO_GRAVE"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "CHOSEN1"
-        },
-        "filter": {
-         "places": [
-          "GRAVE"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -493,14 +280,21 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -509,75 +303,49 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE",
-        "RESET_DISABLE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "attributes": [
-         "EARTH"
-        ],
-        "races": [
-         "ZOMBIE"
-        ],
-        "able": [
-         "GRAVE_AS_COST"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "races": [
-         "ZOMBIE"
-        ],
-        "able": [
-         "GRAVE"
-        ],
-        "none": [
-         {
-          "states": [
-           "REVEALED"
-          ]
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "b6e10de35ea2a13640a5d6431f70b2fa0c2d654e41f4036a63d1e4d338afe037"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/0/does/1/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  },
+  {
+   "path": "effects/1/does/1/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

@@ -3,10 +3,10 @@
  "name": "Magicians Unite",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL"
-  ],
-  "spellTrap": "NORMAL"
+  "subType": "NORMAL",
+  "archetypes": [
+   152
+  ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -14,7 +14,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -25,34 +24,15 @@
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -64,27 +44,28 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
        "card": {
-        "races": [
-         "SPELLCASTER"
-        ],
-        "positions": [
-         "FACEUP_ATTACK"
+        "among": [
+         {
+          "ref": "COUNTED1"
+         }
         ]
        },
+       "from": {},
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "SET_ATTACK_FINAL",
@@ -93,9 +74,8 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -105,32 +85,23 @@
      "link": "AND",
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "effectIs": [
-        "ACTIVATE"
-       ]
-      }
-     ],
      "moves": [
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "label": [
-         {
-          "fieldId": {
-           "ref": "TARGET"
-          }
-         }
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_ATTACK",
@@ -142,31 +113,19 @@
            }
           },
           "cards": {
+           "states": [
+            "NOT_SELF",
+            "FACEUP"
+           ],
            "races": [
             "SPELLCASTER"
-           ],
-           "compare": [
-            {
-             "value": {
-              "memory": {
-               "effect": "THIS",
-               "slot": "NUMBER"
-              }
-             },
-             "is": "NOT_EQUAL",
-             "to": {
-              "fieldId": {
-               "who": "AFFECTED_CARD"
-              }
-             }
-            }
            ]
           }
          }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -184,38 +143,17 @@
         ]
        },
        "card": {
+        "positions": [
+         "FACEUP_ATTACK"
+        ],
         "races": [
          "SPELLCASTER"
         ],
-        "positions": [
-         "FACEUP_ATTACK"
+        "states": [
+         "FACEUP"
         ]
        },
        "targetable": false
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "races": [
-         "SPELLCASTER"
-        ],
-        "positions": [
-         "FACEUP_ATTACK"
-        ]
-       },
-       "targetable": true
       }
      }
     }
@@ -223,7 +161,21 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "9f4e30fc6333fc1ddb2961700f41a03621827d20289891e76f65e78910b7e6ba"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/1/moves/0/effect/applies/0/cards/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  }
+ ]
 }

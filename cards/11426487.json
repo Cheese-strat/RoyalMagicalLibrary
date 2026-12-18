@@ -3,18 +3,12 @@
  "name": "White Steed of the Floral Knights",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "WIND",
-   "race": "BEAST",
-   "level": 6,
-   "atk": 2400,
-   "def": 1800
-  }
+  "frame": "EFFECT",
+  "attribute": "WIND",
+  "race": "BEAST",
+  "level": 6,
+  "atk": 2400,
+  "def": 1800
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,17 +24,6 @@
     {
      "atLeast": 1,
      "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
       "matching": {
        "count": 1,
        "from": {
@@ -49,20 +32,31 @@
         ]
        },
        "card": {
-        "states": [
-         "FACEUP"
-        ],
         "numbers": {
          "LEVEL": {
           "max": 2
          }
-        }
+        },
+        "states": [
+         "FACEUP"
+        ]
        },
        "targetable": false
       }
      }
     }
-   ]
+   ],
+   "positions": [
+    "FACEUP_DEFENSE"
+   ],
+   "kind": "UNCLASSIFIED",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": true,
+    "counter": 0
+   }
   },
   {
    "method": "TRIBUTE",
@@ -83,94 +77,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": true,
-   "mandatory": false,
-   "from": [
-    "HAND"
-   ],
-   "limit": {
-    "count": 1,
-    "per": "TURN",
-    "shared": "NAME",
-    "counter": 0,
-    "oath": true
-   },
-   "targets": false,
-   "flags": [
-    "UNCOPYABLE",
-    "SPSUM_PARAM"
-   ],
-   "offered": {},
-   "applies": [
-    {
-     "effect": "SPSUMMON_PROC",
-     "to": {
-      "places": {
-       "own": [
-        "MZONE"
-       ]
-      }
-     }
-    }
-   ],
-   "requires": [
-    {
-     "any": [
-      {
-       "not": {
-        "exists": {
-         "who": "THIS_CARD"
-        }
-       }
-      },
-      {
-       "all": [
-        {
-         "atLeast": 1,
-         "of": {
-          "freeZones": {
-           "own": [
-            "MZONE"
-           ]
-          },
-          "forExtraDeck": false
-         }
-        },
-        {
-         "atLeast": 1,
-         "of": {
-          "matching": {
-           "count": 1,
-           "from": {
-            "own": [
-             "MZONE"
-            ]
-           },
-           "card": {
-            "states": [
-             "FACEUP"
-            ],
-            "numbers": {
-             "LEVEL": {
-              "max": 2
-             }
-            }
-           },
-           "targetable": false
-          }
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -185,31 +91,17 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 182823792,
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "BANISH",
@@ -219,9 +111,6 @@
      "pick": "THIS_CARD",
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
@@ -232,7 +121,10 @@
      "optional": false,
      "moves": [
       {
-       "move": "NEGATE_ATTACK"
+       "move": "NEGATE_ATTACK",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -241,19 +133,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "NEGATE_ATTACK"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -265,14 +144,15 @@
         "min": 1,
         "max": 1
        },
+       "card": {},
        "from": {
         "own": [
          "ONFIELD"
         ]
        },
-       "card": {},
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -289,42 +169,25 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
-       "card": {},
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "REMOVE_AS_COST"
-       ]
-      }
-     }
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "1b6750dd7b9d17733ce372a23a25d22965db2b939f1f44169a4ab99ccd501e99"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "summons/1",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

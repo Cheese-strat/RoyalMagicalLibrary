@@ -3,25 +3,24 @@
  "name": "Unchained Twins - Aruha",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "FIRE",
-   "race": "FIEND",
-   "level": 3,
-   "atk": 1500,
-   "def": 1500
-  },
+  "frame": "EFFECT",
+  "attribute": "FIRE",
+  "race": "FIEND",
+  "level": 3,
+  "atk": 1500,
+  "def": 1500,
   "archetypes": [
    304
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    304
+   ]
+  }
  },
  "summons": [
   {
@@ -33,7 +32,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -46,138 +44,39 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 419784960,
-   "categories": [
-    "DESTROY",
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    },
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "DESTROY",
-       "cards": {
-        "ref": "TARGET"
-       },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "states": [
-         "LEAVES_FREE_MZONE"
-        ]
-       },
-       "reasons": [
-        "EFFECT"
-       ]
-      }
-     ]
-    },
-    {
-     "part": 2,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "DESTROY"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "SPECIAL_SUMMON",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "position": [
-        "FACEUP"
-       ]
-      }
-     ]
-    },
-    {
-     "part": 3,
-     "link": "AND",
      "level": "EFFECT",
      "optional": false,
      "moves": [
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
@@ -196,49 +95,62 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON"
-       ]
-      }
-     }
     },
     {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
+     "part": 2,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "DESTROY",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {},
        "from": {
         "own": [
          "ONFIELD"
         ]
        },
-       "card": {
-        "states": [
-         "LEAVES_FREE_MZONE"
-        ]
-       },
-       "targetable": true
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
       }
-     }
+     ]
+    },
+    {
+     "part": 3,
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "SPECIAL_SUMMON",
+       "cards": {
+        "who": "THIS_CARD"
+       },
+       "pick": "THIS_CARD",
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
     }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -250,58 +162,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 419784961,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "HAND",
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -313,18 +190,12 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "HAND",
-         "DECK"
-        ]
-       },
        "card": {
         "archetypes": [
          304
         ],
-        "able": [
-         "SPECIAL_SUMMON"
+        "types": [
+         "MONSTER"
         ],
         "none": [
          {
@@ -334,60 +205,20 @@
          }
         ]
        },
-       "position": [
-        "FACEUP"
+       "from": {
+        "own": [
+         "HAND",
+         "DECK"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
     }
    ],
    "requires": [
-    {
-     "any": [
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "reasons": [
-          "BATTLE"
-         ]
-        }
-       }
-      },
-      {
-       "all": [
-        {
-         "is": {
-          "cards": {
-           "who": "THIS_CARD"
-          },
-          "filter": {
-           "reasons": [
-            "EFFECT"
-           ]
-          }
-         }
-        },
-        {
-         "not": {
-          "is": {
-           "cards": {
-            "who": "CHAIN_LINK_CARD"
-           },
-           "filter": {
-            "names": [
-             26236560
-            ]
-           }
-          }
-         }
-        }
-       ]
-      }
-     ]
-    },
     {
      "is": {
       "cards": {
@@ -396,50 +227,28 @@
       "filter": {
        "wasIn": [
         "ONFIELD"
-       ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND",
-         "DECK"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         304
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "none": [
-         {
-          "names": [
-           26236560
+       ],
+       "anyOf": [
+        {
+         "reasons": [
+          "BATTLE"
+         ]
+        },
+        {
+         "reasons": [
+          "EFFECT"
+         ],
+         "reasonCard": {
+          "none": [
+           {
+            "names": [
+             26236560
+            ]
+           }
           ]
          }
-        ]
-       },
-       "targetable": false
+        }
+       ]
       }
      }
     }
@@ -447,7 +256,15 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "bd76ac18419d06a7412ee895c3d4b41180b7f8e174054199c5bac6e58d1e6d29"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

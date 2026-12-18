@@ -3,28 +3,32 @@
  "name": "Marincess Blue Slug",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "LINK"
+  "frame": "LINK",
+  "attribute": "WATER",
+  "race": "CYBERSE",
+  "link": 1,
+  "atk": 1500,
+  "linkMarkers": [
+   "BOTTOM"
   ],
-  "monster": {
-   "frame": "LINK",
-   "attribute": "WATER",
-   "race": "CYBERSE",
-   "link": 1,
-   "atk": 1500,
-   "linkMarkers": [
-    "BOTTOM"
-   ]
-  },
   "archetypes": [
    299
   ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentions": [
+    43735670
+   ],
+   "mentionsArchetypes": [
+    299
+   ],
+   "mentionsMonsterArchetypes": [
+    299
+   ]
+  }
  },
  "summons": [
   {
@@ -40,14 +44,14 @@
      },
      "role": "ANY",
      "card": {
-      "archetypes": [
-       299
-      ],
       "numbers": {
        "LEVEL": {
         "max": 4
        }
-      }
+      },
+      "archetypes": [
+       299
+      ]
      }
     }
    ]
@@ -55,35 +59,145 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
+   "kind": "TRIGGER",
+   "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "speed": 1,
+   "event": "SPSUMMON_SUCCESS",
+   "eventOf": "SELF",
+   "targets": true,
+   "flags": [
+    "CARD_TARGET",
+    "DAMAGE_STEP",
+    "DELAY"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "TO_HAND",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "archetypes": [
+         299
+        ],
+        "types": [
+         "MONSTER"
+        ],
+        "none": [
+         {
+          "names": [
+           43735670
+          ]
+         }
+        ]
+       },
+       "from": {
+        "own": [
+         "GRAVE"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND",
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CANNOT_SPECIAL_SUMMON",
+          "to": {
+           "players": "OWN"
+          },
+          "cards": {
+           "none": [
+            {
+             "attributes": [
+              "WATER"
+             ]
+            }
+           ]
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "summonedBy": [
+        "LINK"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "CONDITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "event": "SPSUMMON_SUCCESS",
    "from": [
-    "EXTRA"
+    "MZONE"
    ],
    "targets": false,
    "flags": [
     "CANNOT_DISABLE",
     "UNCOPYABLE"
    ],
-   "offered": {},
-   "description": 1166
-  },
-  {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "SPSUMMON_SUCCESS",
-   "eventOf": "SELF",
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -93,17 +207,19 @@
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
@@ -125,155 +241,11 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
-       ]
-      }
-     ]
-    }
-   ],
-   "requires": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "summonedBy": [
-        "LINK"
-       ]
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "TRIGGER",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "speed": 1,
-   "event": "SPSUMMON_SUCCESS",
-   "eventOf": "SELF",
-   "targets": true,
-   "flags": [
-    "CARD_TARGET",
-    "DELAY"
-   ],
-   "offered": {},
-   "description": 699770720,
-   "categories": [
-    "TOHAND"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "TO_HAND",
-       "cards": {
-        "ref": "TARGET"
-       },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "archetypes": [
-         299
-        ],
-        "able": [
-         "HAND"
-        ],
-        "none": [
-         {
-          "names": [
-           43735670
-          ]
-         }
-        ]
-       },
        "reasons": [
         "EFFECT"
        ]
       }
      ]
-    },
-    {
-     "part": 2,
-     "link": "AND",
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "PLAYER_EFFECT",
-       "player": "OWN",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "offered": {},
-        "applies": [
-         {
-          "effect": "CANNOT_SPECIAL_SUMMON",
-          "to": {
-           "players": "OWN"
-          },
-          "cards": {
-           "none": [
-            {
-             "attributes": [
-              "WATER"
-             ]
-            }
-           ]
-          }
-         }
-        ]
-       },
-       "until": [
-        "END_PHASE"
-       ]
-      }
-     ]
     }
    ],
    "requires": [
@@ -286,40 +258,6 @@
        "summonedBy": [
         "LINK"
        ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "archetypes": [
-         299
-        ],
-        "able": [
-         "HAND"
-        ],
-        "none": [
-         {
-          "names": [
-           43735670
-          ]
-         }
-        ]
-       },
-       "targetable": true
       }
      }
     }
@@ -327,7 +265,22 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "3ea83b47b9914588e494f528edae9a7ddbc754348425711034acb2d68e5e0925"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

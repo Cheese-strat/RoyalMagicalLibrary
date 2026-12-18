@@ -3,18 +3,20 @@
  "name": "Gamma Summon",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP"
-  ],
-  "spellTrap": "NORMAL"
+  "subType": "NORMAL"
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    244,
+    481
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -25,28 +27,14 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
-   "offered": {},
-   "description": 1381119552,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "EXTRA"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "BANISH",
@@ -58,22 +46,14 @@
       "min": 1,
       "max": 1
      },
-     "from": {
-      "own": [
-       "GRAVE"
-      ]
-     },
      "card": {
-      "types": [
-       "MONSTER"
-      ],
-      "able": [
-       "REMOVE_AS_COST"
-      ],
       "anyOf": [
        {
         "archetypes": [
          481
+        ],
+        "types": [
+         "MONSTER"
         ]
        },
        {
@@ -83,11 +63,13 @@
        }
       ]
      },
+     "from": {
+      "own": [
+       "GRAVE"
+      ]
+     },
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
@@ -96,13 +78,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "CHOSEN2"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -114,77 +89,30 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "archetypes": [
+         244
+        ]
+       },
        "from": {
         "own": [
          "EXTRA"
         ]
        },
-       "card": {
-        "types": [
-         "FUSION"
-        ],
-        "archetypes": [
-         244
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IGNORING_CONDITIONS"
-        ],
-        "states": [
-         "LEAVES_FREE_EXTRA_DECK_ZONE"
-        ]
-       },
-       "position": [
-        "FACEUP"
-       ],
        "ignoring": [
         "SUMMON_CONDITIONS"
-       ]
-      }
-     ]
-    },
-    {
-     "part": 2,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "CHOSEN2"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "REMEMBER",
-       "cards": {
-        "ref": "CHOSEN2"
-       },
-       "memory": {
-        "flag": "THIS_CARD"
-       },
-       "numbers": [
-        {
-         "fieldId": {
-          "who": "THIS_CARD"
-         }
-        }
        ],
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       },
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "AUTO",
         "fromProcedure": false,
         "inSummons": false,
@@ -199,20 +127,10 @@
          "oath": false
         },
         "targets": false,
-        "flags": [
-         "IGNORE_IMMUNE"
-        ],
-        "label": [
-         {
-          "fieldId": {
-           "who": "THIS_CARD"
-          }
-         }
-        ],
-        "labelObject": {
-         "ref": "CHOSEN2"
+        "offered": {
+         "own": [],
+         "opponent": []
         },
-        "offered": {},
         "does": [
          {
           "part": 1,
@@ -222,156 +140,30 @@
            {
             "move": "BANISH",
             "cards": {
-             "memory": {
-              "effect": "THIS",
-              "slot": "OBJECT"
-             }
+             "ref": "CHOSEN2"
             },
             "reasons": [
              "EFFECT"
-            ],
-            "position": [
-             "FACEUP"
             ]
            }
           ]
          }
-        ],
-        "requires": [
-         {
-          "not": {
-           "compare": {
-            "value": {
-             "memory": {
-              "flag": "THIS_CARD"
-             },
-             "on": {
-              "memory": {
-               "effect": "THIS",
-               "slot": "OBJECT"
-              }
-             }
-            },
-            "is": "NOT_EQUAL",
-            "to": {
-             "memory": {
-              "effect": "THIS",
-              "slot": "NUMBER"
-             }
-            }
-           }
-          }
-         }
-        ],
-        "whenChecked": [
-         {
-          "move": "END_EFFECT",
-          "ended": "THIS",
-          "requires": [
-           {
-            "compare": {
-             "value": {
-              "memory": {
-               "flag": "THIS_CARD"
-              },
-              "on": {
-               "memory": {
-                "effect": "THIS",
-                "slot": "OBJECT"
-               }
-              }
-             },
-             "is": "NOT_EQUAL",
-             "to": {
-              "memory": {
-               "effect": "THIS",
-               "slot": "NUMBER"
-              }
-             }
-            }
-           }
-          ]
-         }
         ]
-       }
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "EXTRA"
-        ]
-       },
-       "card": {
-        "types": [
-         "FUSION"
-        ],
-        "archetypes": [
-         244
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IGNORING_CONDITIONS"
-        ],
-        "states": [
-         "LEAVES_FREE_EXTRA_DECK_ZONE"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "able": [
-         "REMOVE_AS_COST"
-        ],
-        "anyOf": [
-         {
-          "archetypes": [
-           481
-          ]
-         },
-         {
-          "types": [
-           "FUSION"
-          ]
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "speed": 1,
+   "speed": 2,
    "event": "REMOVE",
    "eventOf": "ANY",
    "from": [
@@ -381,32 +173,18 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1381119553,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "BANISH",
@@ -416,9 +194,6 @@
      "pick": "THIS_CARD",
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
@@ -427,13 +202,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -445,24 +213,24 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "archetypes": [
+         244
+        ],
+        "types": [
+         "MONSTER"
+        ],
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "own": [
          "REMOVED"
         ]
        },
-       "card": {
-        "archetypes": [
-         244
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "FACEUP_OR_HIDDEN_ZONE"
-        ]
-       },
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -477,84 +245,39 @@
         "MONSTER"
        ],
        "states": [
-        "FACEUP_OR_HIDDEN_ZONE"
-       ],
-       "anyOf": [
-        {
-         "none": [
-          {
-           "wasIn": [
-            "ONFIELD"
-           ]
-          }
-         ]
-        },
-        {
-         "wasIn": [
-          "MZONE"
-         ]
-        }
+        "FACEUP"
        ]
       }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
      }
     },
     {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "REMOVED"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         244
-        ],
-        "able": [
-         "SPECIAL_SUMMON"
-        ],
-        "states": [
-         "FACEUP_OR_HIDDEN_ZONE"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "REMOVE_AS_COST"
-       ]
-      }
+     "not": {
+      "phase": [
+       "DAMAGE",
+       "DAMAGE_CAL"
+      ]
      }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "1f05cad00040d837f33e27b547266bf203e54322da4250be0a0e33039e39de65"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/does/0/moves/0/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/speed",
+   "rulings": [
+    "a-traps-trigger-effects-are-spell-speed-2"
+   ],
+   "without": 1
+  }
+ ]
 }

@@ -1,0 +1,306 @@
+{
+ "code": 84271823,
+ "name": "Puzzlomino, the Drop-n-Deleter",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "LINK",
+  "attribute": "LIGHT",
+  "race": "SPELLCASTER",
+  "link": 2,
+  "atk": 1300,
+  "linkMarkers": [
+   "BOTTOM",
+   "RIGHT"
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "LINK",
+   "from": [
+    "EXTRA"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 2,
+      "max": 2
+     },
+     "role": "ANY",
+     "card": {}
+    }
+   ],
+   "materialsRequire": [
+    {
+     "compare": {
+      "value": {
+       "countOf": {
+        "different": {
+         "cards": {
+          "who": "SUMMON_MATERIALS",
+          "of": {
+           "who": "THIS_CARD"
+          }
+         },
+         "by": "LEVEL"
+        }
+       }
+      },
+      "is": "EQUAL",
+      "to": {
+       "countOf": {
+        "cards": {
+         "who": "SUMMON_MATERIALS",
+         "of": {
+          "who": "THIS_CARD"
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "SPSUMMON_SUCCESS",
+   "eventOf": "ANY",
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "flags": [
+    "DELAY"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "onActivation": [
+    {
+     "move": "DECLARE",
+     "declare": [
+      "LEVEL"
+     ],
+     "amount": {
+      "chosen": {
+       "min": 1,
+       "max": 8
+      }
+     },
+     "reasons": [
+      "EFFECT"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "GIVE_EFFECT",
+       "cards": {
+        "who": "EVENT_CARDS"
+       },
+       "pick": "EVENT_CARDS",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "CONTINUOUS",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "applies": [
+         {
+          "effect": "CHANGE_LEVEL",
+          "to": "THIS_CARD",
+          "value": {
+           "fixed": {
+            "declared": "LEVEL"
+           }
+          }
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "eventCards": {
+      "count": 1,
+      "card": {
+       "states": [
+        "LINKED_TO_THIS"
+       ],
+       "positions": [
+        "FACEUP"
+       ]
+      }
+     }
+    },
+    {
+     "not": {
+      "phase": [
+       "DAMAGE",
+       "DAMAGE_CAL"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "kind": "IGNITION",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 1
+   },
+   "targets": true,
+   "flags": [
+    "CARD_TARGET"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "DESTROY",
+       "cards": {
+        "ref": "TARGET"
+       },
+       "pick": "TARGETED",
+       "count": {
+        "min": 2,
+        "max": 2
+       },
+       "card": {
+        "numbers": {
+         "LEVEL": {
+          "min": 1
+         }
+        },
+        "states": [
+         "FACEUP"
+        ]
+       },
+       "from": {
+        "own": [
+         "MZONE"
+        ],
+        "opponent": [
+         "MZONE"
+        ]
+       },
+       "pickRequires": [
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "controller": "OWN"
+           }
+          }
+         }
+        },
+        {
+         "atLeast": 1,
+         "of": {
+          "among": {
+           "cards": {
+            "ref": "TARGET"
+           },
+           "card": {
+            "controller": "OPPONENT"
+           }
+          }
+         }
+        },
+        {
+         "compare": {
+          "value": {
+           "countOf": {
+            "different": {
+             "cards": {
+              "ref": "TARGET"
+             },
+             "by": "LEVEL"
+            }
+           }
+          },
+          "is": "EQUAL",
+          "to": 1
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT",
+        "DESTROY"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
+}

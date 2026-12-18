@@ -3,25 +3,24 @@
  "name": "Altergeist Peritrator",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "FIRE",
-   "race": "SPELLCASTER",
-   "level": 1,
-   "atk": 500,
-   "def": 300
-  },
+  "frame": "EFFECT",
+  "attribute": "FIRE",
+  "race": "SPELLCASTER",
+  "level": 1,
+  "atk": 500,
+  "def": 300,
   "archetypes": [
    259
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    259
+   ]
+  }
  },
  "summons": [
   {
@@ -33,13 +32,18 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "DIRECT_ATTACK",
@@ -48,7 +52,6 @@
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -60,25 +63,18 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "PLAYER_TARGET"
    ],
-   "offered": {},
-   "description": 866024224,
-   "categories": [
-    "DRAW"
-   ],
-   "declares": [
-    {
-     "category": "DRAW",
-     "amount": 1,
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
@@ -103,18 +99,9 @@
       "is": "OPPONENT"
      }
     }
-   ],
-   "legal": [
-    {
-     "canDraw": {
-      "player": "OWN",
-      "count": 1
-     }
-    }
    ]
   },
   {
-   "index": 3,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -126,48 +113,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 866024225,
-   "categories": [
-    "TOGRAVE"
-   ],
-   "declares": [
-    {
-     "category": "TOGRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK",
-      "HAND",
-      "ONFIELD"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_GRAVE",
@@ -179,22 +141,22 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK",
-         "HAND",
-         "ONFIELD"
-        ]
-       },
        "card": {
         "archetypes": [
          259
         ],
-        "able": [
-         "GRAVE"
-        ],
-        "states": [
-         "FACEUP_OR_HIDDEN_ZONE"
+        "anyOf": [
+         {
+          "places": [
+           "HAND",
+           "DECK"
+          ]
+         },
+         {
+          "states": [
+           "FACEUP"
+          ]
+         }
         ],
         "none": [
          {
@@ -202,6 +164,13 @@
            54126514
           ]
          }
+        ]
+       },
+       "from": {
+        "own": [
+         "HAND",
+         "DECK",
+         "ONFIELD"
         ]
        },
        "reasons": [
@@ -224,47 +193,31 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK",
-         "HAND",
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "archetypes": [
-         259
-        ],
-        "able": [
-         "GRAVE"
-        ],
-        "states": [
-         "FACEUP_OR_HIDDEN_ZONE"
-        ],
-        "none": [
-         {
-          "names": [
-           54126514
-          ]
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "c05a2d48350b841c066f311105e6a4e91f528f81091bf7ed56daffb66cfd485c"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/2/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/1/flags/PLAYER_TARGET",
+   "rulings": [
+    "which-effects-target-a-player"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

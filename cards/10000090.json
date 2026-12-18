@@ -3,36 +3,35 @@
  "name": "The Winged Dragon of Ra - Immortal Phoenix",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "SPSUMMON"
+  "frame": "EFFECT",
+  "abilities": [
+   "SPECIAL_SUMMON_ONLY"
   ],
-  "monster": {
-   "frame": "EFFECT",
-   "abilities": [
-    "SPECIAL_SUMMON_ONLY"
-   ],
-   "attribute": "DIVINE",
-   "race": "DIVINE",
-   "level": 10,
-   "atk": 4000,
-   "def": 4000
-  }
+  "attribute": "DIVINE",
+  "race": "DIVINE",
+  "level": 10,
+  "atk": 4000,
+  "def": 4000,
+  "archetypes": [
+   496
+  ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
   "cannotNormalSummon": true,
   "listed": {
    "mentions": [
-    10000010
+    10000010,
+    10000080
+   ],
+   "mentionsMonsterArchetypes": [
+    496
    ]
   }
  },
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
+   "kind": "CONDITION",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
@@ -41,16 +40,25 @@
     "CANNOT_DISABLE",
     "UNCOPYABLE"
    ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "SPSUMMON_CONDITION",
-     "to": "THIS_CARD"
+     "to": "THIS_CARD",
+     "requires": [
+      {
+       "effect": {
+        "otherCards": false
+       }
+      }
+     ]
     }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -62,50 +70,27 @@
     "GRAVE"
    ],
    "targets": false,
-   "offered": {},
-   "description": 160001440,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "onActivation": [
     {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
+     "move": "CHAIN_LIMIT",
+     "canRespond": "NONE",
+     "until": [
+      "THIS_CHAIN_LINK"
+     ],
+     "reasons": [
+      "EFFECT"
+     ]
     }
    ],
    "does": [
     {
-     "part": 0,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "CHAIN_LIMIT",
-       "until": [
-        "THIS_CHAIN_LINK"
-       ],
-       "canRespond": "NONE"
-      }
-     ]
-    },
-    {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -113,58 +98,14 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
-       "position": [
-        "FACEUP"
-       ],
-       "ignoring": [
-        "SUMMON_CONDITIONS",
-        "REVIVE_LIMIT"
+       "reasons": [
+        "EFFECT"
        ]
-      }
-     ]
-    },
-    {
-     "part": 2,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "PROPERLY_SUMMONED",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD"
       }
      ]
     }
    ],
    "requires": [
-    {
-     "not": {
-      "contains": {
-       "group": {
-        "who": "EVENT_CARDS"
-       },
-       "card": {
-        "who": "THIS_CARD"
-       }
-      }
-     }
-    },
     {
      "eventCards": {
       "count": 1,
@@ -182,7 +123,6 @@
    ]
   },
   {
-   "index": 3,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -191,15 +131,14 @@
     "MZONE"
    ],
    "targets": false,
-   "flags": [
-    "SINGLE_RANGE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "IMMUNE_EFFECT",
      "to": "THIS_CARD",
-     "value": {},
      "requires": [
       {
        "effect": {
@@ -211,7 +150,6 @@
    ]
   },
   {
-   "index": 4,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -221,29 +159,18 @@
     "MZONE"
    ],
    "targets": false,
-   "offered": {},
-   "description": 160001441,
-   "categories": [
-    "TOGRAVE"
-   ],
-   "declares": [
-    {
-     "category": "TOGRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "MZONE"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "PAY_LP",
      "amount": 1000,
-     "player": "OWN"
+     "player": "OWN",
+     "reasons": [
+      "COST"
+     ]
     }
    ],
    "does": [
@@ -251,16 +178,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_GRAVE",
@@ -272,17 +189,13 @@
         "min": 1,
         "max": 1
        },
+       "card": {},
        "from": {
         "own": [
          "MZONE"
         ],
         "opponent": [
          "MZONE"
-        ]
-       },
-       "card": {
-        "able": [
-         "GRAVE"
         ]
        },
        "reasons": [
@@ -291,42 +204,9 @@
       }
      ]
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "able": [
-         "GRAVE"
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "canPayLP": {
-      "player": "OWN",
-      "amount": 1000
-     }
-    }
    ]
   },
   {
-   "index": 5,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -345,50 +225,15 @@
     "oath": false
    },
    "targets": false,
-   "offered": {},
-   "description": 160001442,
-   "categories": [
-    "TOGRAVE",
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "TOGRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    },
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "HAND",
-      "DECK",
-      "GRAVE"
-     ],
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_GRAVE",
@@ -407,50 +252,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "TO_GRAVE"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "places": [
-          "GRAVE"
-         ]
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "freeZones": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "forExtraDeck": false
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -462,6 +263,11 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "names": [
+         10000080
+        ]
+       },
        "from": {
         "own": [
          "HAND",
@@ -469,22 +275,11 @@
          "GRAVE"
         ]
        },
-       "card": {
-        "names": [
-         10000080
-        ],
-        "able": [
-         "SPECIAL_SUMMON_IGNORING_CONDITIONS"
-        ],
-        "states": [
-         "NOT_NECRO_VALLEY"
-        ]
-       },
-       "position": [
-        "FACEUP"
-       ],
        "ignoring": [
         "SUMMON_CONDITIONS"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -493,7 +288,7 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "0d6c399e250b130e4b404a2055f120484a22b71056c6f036423f5ee5f99a0a72"
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
  }
 }

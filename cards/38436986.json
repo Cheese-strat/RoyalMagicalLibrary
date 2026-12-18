@@ -3,10 +3,7 @@
  "name": "Tearlaments Metanoise",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP"
-  ],
-  "spellTrap": "NORMAL",
+  "subType": "NORMAL",
   "archetypes": [
    385
   ]
@@ -17,12 +14,17 @@
   "listed": {
    "mentions": [
     56099748
+   ],
+   "mentionsArchetypes": [
+    385
+   ],
+   "mentionsMonsterArchetypes": [
+    408
    ]
   }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -33,74 +35,22 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "END_PHASE",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "categories": [
-    "TOGRAVE",
-    "POSITION",
-    "MSET"
-   ],
-   "declares": [
-    {
-     "category": "POSITION",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    },
-    {
-     "category": "TOGRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "places": [
-      "DECK"
-     ],
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "CHANGE_POSITION",
@@ -112,19 +62,22 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "opponent": [
          "MZONE"
         ]
        },
-       "card": {
-        "able": [
-         "TURN_SET"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       }
+       "position": [
+        "FACEDOWN_DEFENSE"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -133,39 +86,6 @@
      "link": "THEN",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "CHANGE_POSITION"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_GRAVE",
@@ -177,20 +97,17 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
        "card": {
-        "types": [
-         "MONSTER"
-        ],
         "archetypes": [
          385
         ],
-        "able": [
-         "GRAVE"
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "DECK"
         ]
        },
        "reasons": [
@@ -212,16 +129,13 @@
         ]
        },
        "card": {
-        "states": [
-         "FACEUP"
-        ],
         "anyOf": [
          {
           "archetypes": [
            385
           ],
-          "places": [
-           "MZONE"
+          "types": [
+           "MONSTER"
           ]
          },
          {
@@ -229,55 +143,9 @@
            56099748
           ]
          }
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "able": [
-         "TURN_SET"
         ],
         "states": [
          "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "archetypes": [
-         385
-        ],
-        "able": [
-         "GRAVE"
         ]
        },
        "targetable": false
@@ -287,55 +155,35 @@
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "speed": 1,
+   "speed": 2,
    "event": "TO_GRAVE",
    "eventOf": "SELF",
    "limit": {
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET",
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "categories": [
-    "TOHAND"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -347,20 +195,17 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
        "card": {
-        "types": [
-         "MONSTER"
-        ],
         "archetypes": [
          385
         ],
-        "able": [
-         "HAND"
+        "types": [
+         "MONSTER"
+        ]
+       },
+       "from": {
+        "own": [
+         "GRAVE"
         ]
        },
        "reasons": [
@@ -383,38 +228,32 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "MONSTER"
-        ],
-        "archetypes": [
-         385
-        ],
-        "able": [
-         "HAND"
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "c47093de07825bd821d149580b2b42eca490820f1b46e3a88f787405f85b1e78"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/speed",
+   "rulings": [
+    "a-traps-trigger-effects-are-spell-speed-2"
+   ],
+   "without": 1
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

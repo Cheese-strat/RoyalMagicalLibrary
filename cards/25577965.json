@@ -3,22 +3,15 @@
  "name": "Flametongue the Burning Blade",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "LINK"
-  ],
-  "monster": {
-   "frame": "LINK",
-   "attribute": "FIRE",
-   "race": "WARRIOR",
-   "link": 2,
-   "atk": 1400,
-   "linkMarkers": [
-    "BOTTOM_LEFT",
-    "BOTTOM_RIGHT"
-   ]
-  }
+  "frame": "LINK",
+  "attribute": "FIRE",
+  "race": "WARRIOR",
+  "link": 2,
+  "atk": 1400,
+  "linkMarkers": [
+   "BOTTOM_LEFT",
+   "BOTTOM_RIGHT"
+  ]
  },
  "rules": {
   "mustBeProperlySummoned": true,
@@ -48,24 +41,6 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "from": [
-    "EXTRA"
-   ],
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {},
-   "description": 1166
-  },
-  {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -74,15 +49,17 @@
     "MZONE"
    ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "INDESTRUCTABLE_EFFECT",
      "to": {
       "places": {
        "own": [
-        "MZONE",
-        "SZONE"
+        "ONFIELD"
        ]
       }
      },
@@ -90,14 +67,16 @@
       "types": [
        "SPELL",
        "TRAP"
+      ],
+      "states": [
+       "FACEUP"
       ]
      },
-     "value": {},
+     "value": 1,
      "requires": [
       {
-       "player": {
-        "which": "REASON",
-        "is": "OPPONENT"
+       "effect": {
+        "player": "OPPONENT"
        }
       }
      ]
@@ -105,7 +84,6 @@
    ]
   },
   {
-   "index": 3,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -118,43 +96,22 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 409247440,
-   "categories": [
-    "TOHAND"
-   ],
-   "declares": [
-    {
-     "category": "TOHAND",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_HAND",
@@ -166,99 +123,56 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "REMOVED"
-        ]
-       },
        "card": {
         "attributes": [
          "FIRE"
         ],
-        "able": [
-         "HAND"
+        "types": [
+         "MONSTER"
         ],
         "states": [
          "FACEUP"
         ]
        },
+       "from": {
+        "own": [
+         "REMOVED"
+        ]
+       },
        "reasons": [
         "EFFECT"
        ]
-      }
-     ]
-    },
-    {
-     "part": 2,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
       },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "TO_HAND"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "places": [
-          "HAND"
-         ]
-        }
-       }
-      }
-     ],
-     "moves": [
       {
        "move": "PLAYER_EFFECT",
        "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET"
-        ],
-        "label": [
-         {
-          "code": {
-           "ref": "TARGET"
-          }
-         }
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_ACTIVATE",
           "to": {
            "players": "OWN"
           },
-          "value": {},
           "requires": [
            {
-            "is": {
-             "cards": {
-              "who": "CHAIN_LINK_CARD"
-             },
-             "filter": {
+            "effect": {
+             "card": {
               "names": [
                {
-                "memory": {
-                 "effect": "THIS",
-                 "slot": "NUMBER"
+                "code": {
+                 "ref": "TARGET"
                 }
                }
               ]
@@ -269,44 +183,32 @@
          }
         ]
        },
-       "until": [
-        "END_PHASE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "REMOVED"
-        ]
-       },
-       "card": {
-        "attributes": [
-         "FIRE"
-        ],
-        "able": [
-         "HAND"
-        ],
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "3fab2e52d7b64fc7098bd0c666f620a007475a854bad3a825f3e83b08c976212"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/does/0/moves/0/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
 }

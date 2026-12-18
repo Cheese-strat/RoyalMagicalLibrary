@@ -3,23 +3,21 @@
  "name": "Horned Saurus",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "FUSION"
-  ],
-  "monster": {
-   "frame": "FUSION",
-   "attribute": "DARK",
-   "race": "DINOSAUR",
-   "level": 6,
-   "atk": 2000,
-   "def": 1800
-  }
+  "frame": "FUSION",
+  "attribute": "DARK",
+  "race": "DINOSAUR",
+  "level": 6,
+  "atk": 2000,
+  "def": 1800
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "materials": [
+    50834074
+   ]
+  }
  },
  "summons": [
   {
@@ -48,32 +46,54 @@
      "role": "ANY",
      "card": {
       "races": [
-       "DRAGON",
-       "DINOSAUR"
+       "DINOSAUR",
+       "DRAGON"
       ]
      }
     }
    ],
-   "substitutes": true,
-   "withoutMaterials": true
+   "withoutMaterials": true,
+   "substitutes": true
   }
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "CONTINUOUS",
-   "fromProcedure": true,
+   "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
+   "from": [
+    "MZONE"
    ],
-   "offered": {}
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "DIRECT_ATTACK",
+     "to": "THIS_CARD"
+    }
+   ],
+   "requires": [
+    {
+     "contains": {
+      "group": {
+       "happened": {
+        "events": [
+         "SPSUMMON_SUCCESS"
+        ]
+       }
+      },
+      "card": {
+       "who": "THIS_CARD"
+      }
+     }
+    }
+   ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -85,56 +105,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1379826768,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      },
-      {
-       "exists": {
-        "who": "CARD_IN_ZONE"
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "TO_GRAVE",
-       "cards": {
-        "who": "CARD_IN_ZONE"
-       },
-       "reasons": [
-        "RULE"
-       ]
-      }
-     ]
-    },
-    {
-     "part": 2,
-     "link": "ALSO_AFTER_THAT",
-     "level": "EFFECT",
-     "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "PLACE",
@@ -146,28 +133,29 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "types": [
+         "FIELD"
+        ],
+        "allTypes": [
+         "SPELL"
+        ]
+       },
        "from": {
         "own": [
          "DECK",
          "GRAVE"
         ]
        },
-       "card": {
-        "types": [
-         "FIELD"
-        ],
-        "states": [
-         "ONLY_ONE_ALLOWS",
-         "NOT_NECRO_VALLEY"
-        ],
-        "none": [
-         {
-          "states": [
-           "FORBIDDEN"
-          ]
-         }
-        ]
-       }
+       "position": [
+        "FACEUP"
+       ],
+       "zones": [
+        "FZONE"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -185,71 +173,9 @@
       }
      }
     }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK",
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "FIELD"
-        ],
-        "states": [
-         "ONLY_ONE_ALLOWS"
-        ],
-        "none": [
-         {
-          "states": [
-           "FORBIDDEN"
-          ]
-         }
-        ]
-       },
-       "targetable": false
-      }
-     }
-    }
    ]
   },
   {
-   "index": 3,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "targets": false,
-   "offered": {},
-   "applies": [
-    {
-     "effect": "DIRECT_ATTACK",
-     "to": "THIS_CARD"
-    }
-   ],
-   "requires": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "statuses": [
-        "SPSUMMON_TURN"
-       ]
-      }
-     }
-    }
-   ]
-  },
-  {
-   "index": 4,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -262,37 +188,19 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
-   "offered": {},
-   "description": 1379826769,
-   "categories": [
-    "SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "exists": {
-        "ref": "CHOSEN1"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "NORMAL_SUMMON",
@@ -304,55 +212,61 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "HAND",
-         "MZONE"
-        ]
-       },
        "card": {
         "races": [
-         "DRAGON",
-         "DINOSAUR"
+         "DINOSAUR",
+         "DRAGON"
         ],
-        "able": [
-         "NORMAL_SUMMON"
+        "types": [
+         "MONSTER"
         ]
-       }
+       },
+       "from": {
+        "own": [
+         "HAND"
+        ]
+       },
+       "position": [
+        "FACEUP"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND",
-         "MZONE"
-        ]
-       },
-       "card": {
-        "races": [
-         "DRAGON",
-         "DINOSAUR"
-        ],
-        "able": [
-         "NORMAL_SUMMON"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "40a5e75ce8eb9f9f3ecc19d5c2a320044314cfbce8d5600f22dbe8314f1f83f3"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0/withoutMaterials",
+   "rulings": [
+    "a-fusion-summon-can-use-no-materials"
+   ]
+  },
+  {
+   "path": "summons/0/substitutes",
+   "rulings": [
+    "named-fusion-materials-allow-substitutes"
+   ]
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
 }

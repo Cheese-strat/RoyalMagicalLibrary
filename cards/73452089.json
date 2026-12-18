@@ -3,26 +3,21 @@
  "name": "Dark Cavalry",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
-   "FUSION"
-  ],
-  "monster": {
-   "frame": "FUSION",
-   "attribute": "DARK",
-   "race": "SPELLCASTER",
-   "level": 8,
-   "atk": 2800,
-   "def": 2300
-  },
-  "archetypes": [
-   110
-  ]
+  "frame": "FUSION",
+  "attribute": "DARK",
+  "race": "SPELLCASTER",
+  "level": 8,
+  "atk": 2800,
+  "def": 2300
  },
  "rules": {
   "mustBeProperlySummoned": true,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "materials": [
+    46986414
+   ]
+  }
  },
  "summons": [
   {
@@ -56,26 +51,12 @@
      }
     }
    ],
-   "substitutes": true,
-   "withoutMaterials": true
+   "withoutMaterials": true,
+   "substitutes": true
   }
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "CONTINUOUS",
-   "fromProcedure": true,
-   "inSummons": false,
-   "mandatory": false,
-   "targets": false,
-   "flags": [
-    "CANNOT_DISABLE",
-    "UNCOPYABLE"
-   ],
-   "offered": {}
-  },
-  {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -84,56 +65,56 @@
     "MZONE"
    ],
    "targets": false,
-   "flags": [
-    "SINGLE_RANGE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "UPDATE_ATTACK",
      "to": "THIS_CARD",
      "value": {
-      "value": {
-       "multiply": [
-        {
-         "countOf": {
-          "matching": {
-           "count": 1,
-           "from": {
-            "own": [
-             "ONFIELD",
-             "GRAVE"
-            ],
-            "opponent": [
-             "ONFIELD",
-             "GRAVE"
-            ]
-           },
-           "card": {
-            "types": [
-             "SPELL",
-             "TRAP"
-            ]
-           },
-           "targetable": false
-          }
-         }
-        },
-        100
-       ]
+      "computed": {
+       "times": 100,
+       "per": {
+        "matching": {
+         "from": {
+          "own": [
+           "ONFIELD",
+           "GRAVE"
+          ],
+          "opponent": [
+           "ONFIELD",
+           "GRAVE"
+          ]
+         },
+         "card": {
+          "types": [
+           "SPELL",
+           "TRAP"
+          ]
+         },
+         "ofAffectedController": false
+        }
+       }
       }
      }
     }
    ]
   },
   {
-   "index": 3,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "PIERCE",
@@ -142,7 +123,6 @@
    ]
   },
   {
-   "index": 4,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -157,55 +137,10 @@
     "DAMAGE_STEP",
     "DAMAGE_CAL"
    ],
-   "offered": {},
-   "description": 1175233424,
-   "categories": [
-    "DESTROY",
-    "NEGATE"
-   ],
-   "declares": [
-    {
-     "category": "NEGATE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false
-    },
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "EVENT_CARDS"
-     },
-     "possible": false,
-     "requires": [
-      {
-       "is": {
-        "cards": {
-         "who": "CHAIN_LINK_CARD"
-        },
-        "filter": {
-         "able": [
-          "DESTROY"
-         ]
-        }
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ]
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "DISCARD",
@@ -217,14 +152,10 @@
       "min": 1,
       "max": 1
      },
+     "card": {},
      "from": {
       "own": [
        "HAND"
-      ]
-     },
-     "card": {
-      "able": [
-       "DISCARD"
       ]
      },
      "reasons": [
@@ -244,7 +175,10 @@
        "cards": {
         "who": "CHAIN_LINK"
        },
-       "pick": "CHAIN_LINK"
+       "pick": "CHAIN_LINK",
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -253,28 +187,16 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "NEGATE_ACTIVATION"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "CHAIN_LINK_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
        "cards": {
-        "who": "EVENT_CARDS"
+        "who": "CHAIN_LINK_CARD"
        },
-       "pick": "EVENT_CARDS",
+       "pick": "CHAIN_LINK",
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -282,29 +204,10 @@
    ],
    "requires": [
     {
-     "not": {
-      "is": {
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "filter": {
-        "statuses": [
-         "BATTLE_DESTROYED"
-        ]
-       }
-      }
-     }
-    },
-    {
      "chainLink": {
       "flags": [
        "CARD_TARGET"
       ]
-     }
-    },
-    {
-     "exists": {
-      "who": "CHAIN_LINK_TARGETS"
      }
     },
     {
@@ -321,38 +224,33 @@
        }
       }
      }
-    },
-    {
-     "chainLink": {
-      "negatable": "ACTIVATION"
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "HAND"
-        ]
-       },
-       "card": {
-        "able": [
-         "DISCARD"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "0e66cb4b63bf200818f3f30d857992afecdebae0f96d787f839c0f1e6e7e06d9"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "summons/0/withoutMaterials",
+   "rulings": [
+    "a-fusion-summon-can-use-no-materials"
+   ]
+  },
+  {
+   "path": "summons/0/substitutes",
+   "rulings": [
+    "named-fusion-materials-allow-substitutes"
+   ]
+  }
+ ]
 }

@@ -3,22 +3,22 @@
  "name": "Mathmech Induction",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP",
-   "CONTINUOUS"
-  ],
-  "spellTrap": "CONTINUOUS",
+  "subType": "CONTINUOUS",
   "archetypes": [
    306
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    306
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -26,38 +26,12 @@
    "speed": 2,
    "event": "FREE_CHAIN",
    "targets": false,
-   "flags": [
-    "DAMAGE_STEP"
-   ],
    "offered": {
-    "own": [
-     "DAMAGE_STEP"
-    ],
-    "opponent": [
-     "DAMAGE_STEP"
-    ]
-   },
-   "requires": [
-    {
-     "any": [
-      {
-       "not": {
-        "phase": [
-         "DAMAGE"
-        ]
-       }
-      },
-      {
-       "not": {
-        "damageCalculated": true
-       }
-      }
-     ]
-    }
-   ]
+    "own": [],
+    "opponent": []
+   }
   },
   {
-   "index": 2,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -66,7 +40,10 @@
     "SZONE"
    ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "UPDATE_ATTACK",
@@ -80,6 +57,9 @@
      "cards": {
       "races": [
        "CYBERSE"
+      ],
+      "states": [
+       "FACEUP"
       ]
      },
      "value": 500
@@ -87,7 +67,6 @@
    ]
   },
   {
-   "index": 3,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -101,30 +80,17 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "DESTROY"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "TO_GRAVE",
@@ -142,13 +108,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -160,14 +119,15 @@
         "min": 1,
         "max": 1
        },
+       "card": {},
        "from": {
         "opponent": [
          "ONFIELD"
         ]
        },
-       "card": {},
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -185,9 +145,6 @@
         ]
        },
        "card": {
-        "types": [
-         "MONSTER"
-        ],
         "archetypes": [
          306
         ],
@@ -198,55 +155,32 @@
        "targetable": false
       }
      }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "statuses": [
-        "EFFECT_ENABLED"
-       ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "opponent": [
-         "ONFIELD"
-        ]
-       },
-       "card": {},
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "GRAVE_AS_COST"
-       ]
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "0a872db2acd7b1fbbb253dbade7ccb31762ceb6a8f0609018d807b14edbac22c"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/applies/0/cards/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/2/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/0",
+   "rulings": [
+    "continuous-and-field-cards-are-activated-first"
+   ]
+  }
+ ]
 }

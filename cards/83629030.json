@@ -3,25 +3,18 @@
  "name": "Toon Cyber Dragon",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT",
+  "frame": "EFFECT",
+  "abilities": [
    "TOON"
   ],
-  "monster": {
-   "frame": "EFFECT",
-   "abilities": [
-    "TOON"
-   ],
-   "attribute": "LIGHT",
-   "race": "MACHINE",
-   "level": 5,
-   "atk": 2100,
-   "def": 1600
-  },
+  "attribute": "LIGHT",
+  "race": "MACHINE",
+  "level": 5,
+  "atk": 2100,
+  "def": 1600,
   "archetypes": [
-   4243,
-   98
+   98,
+   4243
   ]
  },
  "rules": {
@@ -41,23 +34,6 @@
    ],
    "requires": [
     {
-     "not": {
-      "atLeast": 1,
-      "of": {
-       "matching": {
-        "count": 1,
-        "from": {
-         "own": [
-          "MZONE"
-         ]
-        },
-        "card": {},
-        "targetable": false
-       }
-      }
-     }
-    },
-    {
      "atLeast": 1,
      "of": {
       "matching": {
@@ -73,17 +49,24 @@
      }
     },
     {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
+     "not": {
+      "atLeast": 1,
+      "of": {
+       "matching": {
+        "count": 1,
+        "from": {
+         "own": [
+          "MZONE"
+         ]
+        },
+        "card": {},
+        "targetable": false
+       }
+      }
      }
     }
-   ]
+   ],
+   "kind": "UNCLASSIFIED"
   },
   {
    "method": "TRIBUTE",
@@ -104,232 +87,56 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
-   "inSummons": true,
+   "inSummons": false,
    "mandatory": false,
    "from": [
-    "HAND"
+    "MZONE"
    ],
    "targets": false,
-   "flags": [
-    "UNCOPYABLE"
-   ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
-     "effect": "SPSUMMON_PROC",
-     "to": "DUEL"
+     "effect": "CANNOT_ATTACK",
+     "to": "THIS_CARD"
     }
    ],
    "requires": [
     {
-     "any": [
-      {
-       "not": {
-        "exists": {
-         "who": "THIS_CARD"
-        }
+     "contains": {
+      "group": {
+       "happened": {
+        "events": [
+         "SUMMON_SUCCESS",
+         "FLIP_SUMMON_SUCCESS",
+         "SPSUMMON_SUCCESS"
+        ]
        }
       },
-      {
-       "all": [
-        {
-         "not": {
-          "atLeast": 1,
-          "of": {
-           "matching": {
-            "count": 1,
-            "from": {
-             "own": [
-              "MZONE"
-             ]
-            },
-            "card": {},
-            "targetable": false
-           }
-          }
-         }
-        },
-        {
-         "atLeast": 1,
-         "of": {
-          "matching": {
-           "count": 1,
-           "from": {
-            "opponent": [
-             "MZONE"
-            ]
-           },
-           "card": {},
-           "targetable": false
-          }
-         }
-        },
-        {
-         "atLeast": 1,
-         "of": {
-          "freeZones": {
-           "own": [
-            "MZONE"
-           ]
-          },
-          "forExtraDeck": false
-         }
-        }
-       ]
+      "card": {
+       "who": "THIS_CARD"
       }
-     ]
+     }
     }
    ]
   },
   {
-   "index": 2,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "SUMMON_SUCCESS",
-   "eventOf": "SELF",
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "CANNOT_ATTACK",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "FLIP_SUMMON_SUCCESS",
-   "eventOf": "SELF",
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "CANNOT_ATTACK",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 4,
-   "kind": "AUTO",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
-   "event": "SPSUMMON_SUCCESS",
-   "eventOf": "SELF",
-   "targets": false,
-   "offered": {},
-   "does": [
-    {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "CANNOT_ATTACK",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "index": 5,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "DIRECT_ATTACK",
@@ -371,8 +178,9 @@
          ]
         },
         "card": {
-         "types": [
-          "TOON"
+         "allTypes": [
+          "TOON",
+          "MONSTER"
          ],
          "states": [
           "FACEUP"
@@ -387,7 +195,27 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "149ef33c0932ffecd102208746914aee4675b5b16d916467b9082f8f906720d1"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/requires/0/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/requires/1/not/of/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "summons/1",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

@@ -3,10 +3,7 @@
  "name": "New World Formation",
  "printed": {
   "kind": "TRAP",
-  "types": [
-   "TRAP"
-  ],
-  "spellTrap": "NORMAL"
+  "subType": "NORMAL"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -14,12 +11,14 @@
   "listed": {
    "mentions": [
     56099748
+   ],
+   "mentionsMonsterArchetypes": [
+    408
    ]
   }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -30,50 +29,22 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "END_PHASE",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "description": 928319744,
-   "categories": [
-    "SSET"
-   ],
-   "declares": [
-    {
-     "category": "LEAVE_GRAVE",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SET",
@@ -85,11 +56,6 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
        "card": {
         "types": [
          "SPELL",
@@ -97,74 +63,16 @@
         ],
         "mentions": [
          56099748
-        ],
-        "able": [
-         "SET"
-        ],
-        "anyOf": [
-         {
-          "types": [
-           "FIELD"
-          ]
-         },
-         {
-          "compare": [
-           {
-            "value": {
-             "when": [
-              {
-               "effectIs": [
-                "ACTIVATE"
-               ]
-              },
-              {
-               "not": {
-                "is": {
-                 "cards": {
-                  "who": "THIS_CARD"
-                 },
-                 "filter": {
-                  "places": [
-                   "SZONE"
-                  ]
-                 }
-                }
-               }
-              }
-             ],
-             "then": {
-              "subtract": [
-               {
-                "countOf": {
-                 "freeZones": {
-                  "own": [
-                   "SZONE"
-                  ]
-                 },
-                 "forExtraDeck": false
-                }
-               },
-               1
-              ]
-             },
-             "otherwise": {
-              "countOf": {
-               "freeZones": {
-                "own": [
-                 "SZONE"
-                ]
-               },
-               "forExtraDeck": false
-              }
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         }
         ]
-       }
+       },
+       "from": {
+        "own": [
+         "GRAVE"
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -175,25 +83,30 @@
      "optional": false,
      "requires": [
       {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
        "atLeast": 1,
        "of": {
-        "moved": "SET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "types": [
-          "QUICKPLAY"
-         ]
+        "among": {
+         "cards": {
+          "moved": "SET",
+          "by": "OWN"
+         },
+         "card": {
+          "anyOf": [
+           {
+            "types": [
+             "TRAP"
+            ]
+           },
+           {
+            "types": [
+             "QUICKPLAY"
+            ],
+            "allTypes": [
+             "SPELL"
+            ]
+           }
+          ]
+         }
         }
        }
       }
@@ -204,355 +117,40 @@
        "cards": {
         "ref": "TARGET"
        },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
-        "mentions": [
-         56099748
-        ],
-        "able": [
-         "SET"
-        ],
-        "anyOf": [
-         {
-          "types": [
-           "FIELD"
-          ]
-         },
-         {
-          "compare": [
-           {
-            "value": {
-             "when": [
-              {
-               "effectIs": [
-                "ACTIVATE"
-               ]
-              },
-              {
-               "not": {
-                "is": {
-                 "cards": {
-                  "who": "THIS_CARD"
-                 },
-                 "filter": {
-                  "places": [
-                   "SZONE"
-                  ]
-                 }
-                }
-               }
-              }
-             ],
-             "then": {
-              "subtract": [
-               {
-                "countOf": {
-                 "freeZones": {
-                  "own": [
-                   "SZONE"
-                  ]
-                 },
-                 "forExtraDeck": false
-                }
-               },
-               1
-              ]
-             },
-             "otherwise": {
-              "countOf": {
-               "freeZones": {
-                "own": [
-                 "SZONE"
-                ]
-               },
-               "forExtraDeck": false
-              }
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         }
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "SET_AVAILABLE"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
+         {
+          "effect": "TRAP_ACT_IN_SET_TURN",
+          "to": "THIS_CARD"
+         },
          {
           "effect": "QP_ACT_IN_SET_TURN",
           "to": "THIS_CARD"
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    },
-    {
-     "part": 3,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "types": [
-          "TRAP"
-         ]
-        }
-       }
-      }
-     ],
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "ref": "TARGET"
-       },
-       "pick": "TARGETED",
-       "count": {
-        "min": 1,
-        "max": 1
-       },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
-        "mentions": [
-         56099748
-        ],
-        "able": [
-         "SET"
-        ],
-        "anyOf": [
-         {
-          "types": [
-           "FIELD"
-          ]
-         },
-         {
-          "compare": [
-           {
-            "value": {
-             "when": [
-              {
-               "effectIs": [
-                "ACTIVATE"
-               ]
-              },
-              {
-               "not": {
-                "is": {
-                 "cards": {
-                  "who": "THIS_CARD"
-                 },
-                 "filter": {
-                  "places": [
-                   "SZONE"
-                  ]
-                 }
-                }
-               }
-              }
-             ],
-             "then": {
-              "subtract": [
-               {
-                "countOf": {
-                 "freeZones": {
-                  "own": [
-                   "SZONE"
-                  ]
-                 },
-                 "forExtraDeck": false
-                }
-               },
-               1
-              ]
-             },
-             "otherwise": {
-              "countOf": {
-               "freeZones": {
-                "own": [
-                 "SZONE"
-                ]
-               },
-               "forExtraDeck": false
-              }
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         }
-        ]
-       },
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "flags": [
-         "SET_AVAILABLE"
-        ],
-        "offered": {},
-        "applies": [
-         {
-          "effect": "TRAP_ACT_IN_SET_TURN",
-          "to": "THIS_CARD"
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
-       ]
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
-        "mentions": [
-         56099748
-        ],
-        "able": [
-         "SET"
-        ],
-        "anyOf": [
-         {
-          "types": [
-           "FIELD"
-          ]
-         },
-         {
-          "compare": [
-           {
-            "value": {
-             "when": [
-              {
-               "effectIs": [
-                "ACTIVATE"
-               ]
-              },
-              {
-               "not": {
-                "is": {
-                 "cards": {
-                  "who": "THIS_CARD"
-                 },
-                 "filter": {
-                  "places": [
-                   "SZONE"
-                  ]
-                 }
-                }
-               }
-              }
-             ],
-             "then": {
-              "subtract": [
-               {
-                "countOf": {
-                 "freeZones": {
-                  "own": [
-                   "SZONE"
-                  ]
-                 },
-                 "forExtraDeck": false
-                }
-               },
-               1
-              ]
-             },
-             "otherwise": {
-              "countOf": {
-               "freeZones": {
-                "own": [
-                 "SZONE"
-                ]
-               },
-               "forExtraDeck": false
-              }
-             }
-            },
-            "is": "MORE",
-            "to": 0
-           }
-          ]
-         }
-        ]
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   },
   {
-   "index": 2,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -566,31 +164,17 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 928319745,
-   "categories": [
-    "TODECK"
-   ],
-   "declares": [
-    {
-     "category": "TODECK",
-     "count": {
-      "min": 3,
-      "max": 3
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "cost": [
     {
      "move": "BANISH",
@@ -600,9 +184,6 @@
      "pick": "THIS_CARD",
      "reasons": [
       "COST"
-     ],
-     "position": [
-      "FACEUP"
      ]
     }
    ],
@@ -611,16 +192,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "TARGET"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "TO_DECK",
@@ -632,11 +203,6 @@
         "min": 3,
         "max": 3
        },
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
        "card": {
         "types": [
          "SPELL",
@@ -644,9 +210,6 @@
         ],
         "mentions": [
          56099748
-        ],
-        "able": [
-         "DECK"
         ],
         "none": [
          {
@@ -656,69 +219,25 @@
          }
         ]
        },
-       "reasons": [
-        "EFFECT"
-       ],
+       "from": {
+        "own": [
+         "GRAVE"
+        ]
+       },
        "deckPlace": [
         "DECKSHUFFLE"
+       ],
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 3,
-     "of": {
-      "matching": {
-       "count": 3,
-       "from": {
-        "own": [
-         "GRAVE"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
-        "mentions": [
-         56099748
-        ],
-        "able": [
-         "DECK"
-        ],
-        "none": [
-         {
-          "names": [
-           58019984
-          ]
-         }
-        ]
-       },
-       "targetable": true
-      }
-     }
-    }
-   ],
-   "costChecks": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "REMOVE_AS_COST"
-       ]
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "91681f7eee96621ed3d665aaf21bb54b537730f81bec11788c313082644eae85"
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
  }
 }

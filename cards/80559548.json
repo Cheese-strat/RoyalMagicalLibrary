@@ -3,18 +3,12 @@
  "name": "Speedroid Razorang",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "WIND",
-   "race": "MACHINE",
-   "level": 4,
-   "atk": 2000,
-   "def": 0
-  },
+  "frame": "EFFECT",
+  "attribute": "WIND",
+  "race": "MACHINE",
+  "level": 4,
+  "atk": 2000,
+  "def": 0,
   "archetypes": [
    8214
   ]
@@ -33,53 +27,42 @@
  ],
  "effects": [
   {
-   "index": 1,
-   "kind": "AUTO",
+   "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "event": "SUMMON_SUCCESS",
-   "eventOf": "SELF",
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
-   "does": [
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
     {
-     "part": 1,
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
-       },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "CANNOT_ATTACK",
-          "to": "THIS_CARD"
-         }
+     "effect": "CANNOT_ATTACK",
+     "to": "THIS_CARD"
+    }
+   ],
+   "requires": [
+    {
+     "contains": {
+      "group": {
+       "happened": {
+        "events": [
+         "SUMMON_SUCCESS"
         ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ]
+       }
+      },
+      "card": {
+       "who": "THIS_CARD"
       }
-     ]
+     }
     }
    ]
   },
   {
-   "index": 2,
    "kind": "IGNITION",
    "fromProcedure": false,
    "inSummons": false,
@@ -99,43 +82,37 @@
    "flags": [
     "CARD_TARGET"
    ],
-   "offered": {},
-   "description": 1288952768,
-   "categories": [
-    "ATKCHANGE"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "who": "THIS_CARD"
-        },
-        "filter": {
-         "positions": [
-          "FACEUP_ATTACK"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "CHANGE_POSITION",
        "cards": {
         "who": "THIS_CARD"
        },
-       "pick": "THIS_CARD"
-      },
+       "pick": "THIS_CARD",
+       "position": [
+        "FACEUP_DEFENSE"
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "link": "AND_IF_YOU_DO",
+     "level": "SUBSEQUENT",
+     "optional": false,
+     "moves": [
       {
        "move": "GIVE_EFFECT",
        "cards": {
@@ -146,6 +123,11 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "states": [
+         "FACEUP"
+        ]
+       },
        "from": {
         "own": [
          "MZONE"
@@ -154,19 +136,20 @@
          "MZONE"
         ]
        },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "END_PHASE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -175,63 +158,25 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "END_PHASE"
-       ],
-       "requires": [
-        {
-         "stillOnChain": {
-          "ref": "TARGET"
-         }
-        }
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    }
-   ],
-   "requires": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "positions": [
-        "FACEUP_ATTACK"
-       ]
-      }
-     }
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "MZONE"
-        ],
-        "opponent": [
-         "MZONE"
-        ]
-       },
-       "card": {
-        "states": [
-         "FACEUP"
-        ]
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "b78eae8e7ce22b4d6492e4fba66aa96362a304b55fff46f6a9dbcd70d13bb883"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

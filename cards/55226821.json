@@ -3,11 +3,7 @@
  "name": "Lightning Blade",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "EQUIP"
-  ],
-  "spellTrap": "EQUIP"
+  "subType": "EQUIP"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -27,52 +22,15 @@
     "CARD_TARGET",
     "CONTINUOUS_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "EQUIP"
-   ],
-   "declares": [
-    {
-     "category": "EQUIP",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "EQUIP",
@@ -82,7 +40,10 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -116,32 +77,22 @@
    ]
   },
   {
-   "index": 2,
-   "kind": "CONTINUOUS",
+   "kind": "CONDITION",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
-   "targets": false,
-   "offered": {},
-   "applies": [
-    {
-     "effect": "UPDATE_ATTACK",
-     "to": "EQUIPPED_MONSTER",
-     "value": 800
-    }
-   ]
-  },
-  {
-   "index": 3,
-   "kind": "CONTINUOUS",
-   "fromProcedure": false,
-   "inSummons": false,
-   "mandatory": false,
+   "from": [
+    "SZONE"
+   ],
    "targets": false,
    "flags": [
-    "CANNOT_DISABLE"
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
    ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "EQUIP_LIMIT",
@@ -155,7 +106,24 @@
    ]
   },
   {
-   "index": 4,
+   "kind": "CONTINUOUS",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "UPDATE_ATTACK",
+     "to": "EQUIPPED_MONSTER",
+     "value": 800
+    }
+   ]
+  },
+  {
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
@@ -164,7 +132,10 @@
     "SZONE"
    ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "UPDATE_ATTACK",
@@ -181,6 +152,9 @@
      "cards": {
       "attributes": [
        "WATER"
+      ],
+      "states": [
+       "FACEUP"
       ]
      },
      "value": -500
@@ -189,7 +163,21 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "2c696bc413337b03ae34219a30539410ba9fe5b6e9a3901473ffc7adb876bd65"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  },
+  {
+   "path": "effects/3/applies/0/cards/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  }
+ ]
 }

@@ -3,11 +3,7 @@
  "name": "7 Completed",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "EQUIP"
-  ],
-  "spellTrap": "EQUIP"
+  "subType": "EQUIP"
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -15,7 +11,6 @@
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -27,33 +22,24 @@
     "CARD_TARGET",
     "CONTINUOUS_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "EQUIP"
-   ],
-   "declares": [
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "onActivation": [
     {
-     "category": "EQUIP",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
-   "modes": [
-    {
-     "mode": 0,
-     "description": 1379173216,
-     "chosenOn": "ACTIVATION"
-    },
-    {
-     "mode": 1,
-     "description": 1379173217,
-     "chosenOn": "ACTIVATION"
+     "move": "DECLARE",
+     "declare": [
+      {
+       "oneOf": [
+        "ATTACK",
+        "DEFENSE"
+       ]
+      }
+     ],
+     "reasons": [
+      "EFFECT"
+     ]
     }
    ],
    "does": [
@@ -61,30 +47,6 @@
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "EQUIP",
@@ -94,32 +56,9 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
-      },
-      {
-       "move": "GIVE_EFFECT",
-       "cards": {
-        "who": "THIS_CARD"
        },
-       "pick": "THIS_CARD",
-       "effect": {
-        "index": 0,
-        "kind": "CONTINUOUS",
-        "fromProcedure": false,
-        "inSummons": false,
-        "mandatory": false,
-        "targets": false,
-        "offered": {},
-        "applies": [
-         {
-          "effect": "UPDATE_DEFENSE",
-          "to": "EQUIPPED_MONSTER",
-          "value": 700
-         }
-        ]
-       },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -154,16 +93,22 @@
    ]
   },
   {
-   "index": 2,
-   "kind": "CONTINUOUS",
+   "kind": "CONDITION",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "SZONE"
+   ],
    "targets": false,
    "flags": [
-    "CANNOT_DISABLE"
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
    ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "EQUIP_LIMIT",
@@ -175,10 +120,69 @@
      }
     }
    ]
+  },
+  {
+   "kind": "CONTINUOUS",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "UPDATE_ATTACK",
+     "to": "EQUIPPED_MONSTER",
+     "value": 700,
+     "requires": [
+      {
+       "declared": "ATTACK"
+      }
+     ]
+    },
+    {
+     "effect": "UPDATE_DEFENSE",
+     "to": "EQUIPPED_MONSTER",
+     "value": 700,
+     "requires": [
+      {
+       "declared": "DEFENSE"
+      }
+     ]
+    }
+   ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "bdb77e7449dfd6fdd28381e6d7d367f7a992d937d33f5613c84049567a24ce39"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ],
+   "without": {
+    "onActivation": [
+     {
+      "move": "DECLARE",
+      "declare": [
+       {
+        "oneOf": [
+         "ATTACK",
+         "DEFENSE"
+        ]
+       }
+      ],
+      "reasons": [
+       "EFFECT"
+      ]
+     }
+    ]
+   }
+  }
+ ]
 }

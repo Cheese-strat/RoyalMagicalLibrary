@@ -3,19 +3,22 @@
  "name": "Reaper Scythe - Dreadscythe",
  "printed": {
   "kind": "SPELL",
-  "types": [
-   "SPELL",
-   "EQUIP"
-  ],
-  "spellTrap": "EQUIP"
+  "subType": "EQUIP"
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentions": [
+    18175965
+   ],
+   "mentionsMonsterArchetypes": [
+    82
+   ]
+  }
  },
  "effects": [
   {
-   "index": 1,
    "kind": "ACTIVATE",
    "fromProcedure": false,
    "inSummons": false,
@@ -27,52 +30,15 @@
     "CARD_TARGET",
     "CONTINUOUS_TARGET"
    ],
-   "offered": {},
-   "categories": [
-    "EQUIP"
-   ],
-   "declares": [
-    {
-     "category": "EQUIP",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "is": {
-        "cards": {
-         "ref": "TARGET"
-        },
-        "filter": {
-         "states": [
-          "FACEUP"
-         ]
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "EQUIP",
@@ -82,7 +48,10 @@
        "pick": "THIS_CARD",
        "to": {
         "ref": "TARGET"
-       }
+       },
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     }
@@ -116,16 +85,22 @@
    ]
   },
   {
-   "index": 2,
-   "kind": "CONTINUOUS",
+   "kind": "CONDITION",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "SZONE"
+   ],
    "targets": false,
    "flags": [
-    "CANNOT_DISABLE"
+    "CANNOT_DISABLE",
+    "UNCOPYABLE"
    ],
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "EQUIP_LIMIT",
@@ -139,43 +114,40 @@
    ]
   },
   {
-   "index": 3,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "UPDATE_ATTACK",
      "to": "EQUIPPED_MONSTER",
      "value": {
-      "value": {
-       "multiply": [
-        {
-         "countOf": {
-          "matching": {
-           "count": 1,
-           "from": {
-            "own": [
-             "GRAVE"
-            ],
-            "opponent": [
-             "GRAVE"
-            ]
-           },
-           "card": {
-            "types": [
-             "MONSTER"
-            ]
-           },
-           "targetable": false
-          }
-         }
-        },
-        500
-       ]
+      "computed": {
+       "times": 500,
+       "per": {
+        "matching": {
+         "from": {
+          "own": [
+           "GRAVE"
+          ],
+          "opponent": [
+           "GRAVE"
+          ]
+         },
+         "card": {
+          "types": [
+           "MONSTER"
+          ]
+         },
+         "ofAffectedController": false
+        }
+       }
       }
      }
     }
@@ -183,7 +155,15 @@
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "fc2e655698a0f3e0029856b7ef51c12b3a778a96db511d84f916909553d796e2"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0",
+   "rulings": [
+    "equip-spells-are-activated-on-a-monster"
+   ]
+  }
+ ]
 }

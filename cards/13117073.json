@@ -1,0 +1,269 @@
+{
+ "code": 13117073,
+ "name": "Barricadeborg Blocker",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "LINK",
+  "attribute": "DARK",
+  "race": "MACHINE",
+  "link": 2,
+  "atk": 1000,
+  "linkMarkers": [
+   "BOTTOM",
+   "LEFT"
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "LINK",
+   "from": [
+    "EXTRA"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 2,
+      "max": 2
+     },
+     "role": "ANY",
+     "card": {}
+    }
+   ],
+   "materialsRequire": [
+    {
+     "compare": {
+      "value": {
+       "countOf": {
+        "different": {
+         "cards": {
+          "who": "SUMMON_MATERIALS",
+          "of": {
+           "who": "THIS_CARD"
+          }
+         },
+         "by": "NAME"
+        }
+       }
+      },
+      "is": "EQUAL",
+      "to": {
+       "countOf": {
+        "cards": {
+         "who": "SUMMON_MATERIALS",
+         "of": {
+          "who": "THIS_CARD"
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "TRIGGER",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 1,
+   "event": "SPSUMMON_SUCCESS",
+   "eventOf": "SELF",
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "flags": [
+    "DAMAGE_STEP",
+    "DELAY"
+   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "cost": [
+    {
+     "move": "DISCARD",
+     "cards": {
+      "ref": "CHOSEN1"
+     },
+     "pick": "CHOSEN",
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "card": {},
+     "from": {
+      "own": [
+       "HAND"
+      ]
+     },
+     "reasons": [
+      "COST",
+      "DISCARD"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "moves": [
+      {
+       "move": "PLAYER_EFFECT",
+       "player": "OWN",
+       "until": [
+        "END_PHASE"
+       ],
+       "effect": {
+        "kind": "AUTO",
+        "fromProcedure": false,
+        "inSummons": false,
+        "mandatory": false,
+        "event": "PHASE_END",
+        "eventOf": "ANY",
+        "limit": {
+         "count": 1,
+         "per": "TURN",
+         "shared": "COPY",
+         "counter": 0,
+         "oath": false
+        },
+        "targets": false,
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
+        "does": [
+         {
+          "part": 1,
+          "level": "EFFECT",
+          "optional": false,
+          "moves": [
+           {
+            "move": "TO_HAND",
+            "cards": {
+             "ref": "CHOSEN2"
+            },
+            "pick": "CHOSEN",
+            "count": {
+             "min": 1,
+             "max": 1
+            },
+            "card": {
+             "types": [
+              "CONTINUOUS",
+              "FIELD"
+             ],
+             "allTypes": [
+              "SPELL"
+             ]
+            },
+            "from": {
+             "own": [
+              "GRAVE"
+             ]
+            },
+            "reasons": [
+             "EFFECT"
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "is": {
+      "cards": {
+       "who": "THIS_CARD"
+      },
+      "filter": {
+       "summonedBy": [
+        "LINK"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "CONTINUOUS",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "INDESTRUCTABLE_EFFECT",
+     "to": {
+      "places": {
+       "own": [
+        "ONFIELD"
+       ]
+      }
+     },
+     "cards": {
+      "types": [
+       "SPELL"
+      ],
+      "states": [
+       "FACEUP"
+      ]
+     },
+     "value": 1,
+     "requires": [
+      {
+       "effect": {
+        "player": "OPPONENT"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  },
+  {
+   "path": "effects/0/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  }
+ ]
+}

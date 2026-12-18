@@ -1,0 +1,303 @@
+{
+ "code": 90303227,
+ "name": "K9-X \"Werewolf\"",
+ "printed": {
+  "kind": "MONSTER",
+  "frame": "XYZ",
+  "attribute": "LIGHT",
+  "race": "BEASTWARRIOR",
+  "rank": 9,
+  "atk": 3300,
+  "def": 2500,
+  "archetypes": [
+   459
+  ]
+ },
+ "rules": {
+  "mustBeProperlySummoned": true,
+  "cannotNormalSummon": false
+ },
+ "summons": [
+  {
+   "method": "XYZ",
+   "from": [
+    "EXTRA"
+   ],
+   "materials": [
+    {
+     "count": {
+      "min": 2,
+      "max": 2
+     },
+     "role": "ANY",
+     "card": {
+      "numbers": {
+       "LEVEL": {
+        "is": [
+         9
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "effects": [
+  {
+   "kind": "CONTINUOUS",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "applies": [
+    {
+     "effect": "EXTRA_ATTACK",
+     "value": {
+      "value": {
+       "subtract": [
+        {
+         "number": "MATERIALS",
+         "of": {
+          "who": "THIS_CARD"
+         }
+        },
+        1
+       ]
+      }
+     },
+     "to": "THIS_CARD"
+    }
+   ],
+   "requires": [
+    {
+     "atLeast": 1,
+     "of": {
+      "cards": {
+       "who": "MATERIALS_OF",
+       "of": {
+        "who": "THIS_CARD"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "kind": "QUICK",
+   "fromProcedure": false,
+   "inSummons": false,
+   "mandatory": false,
+   "speed": 2,
+   "event": "CHAINING",
+   "from": [
+    "MZONE"
+   ],
+   "limit": {
+    "count": 1,
+    "per": "TURN",
+    "shared": "NAME",
+    "oath": false,
+    "counter": 0
+   },
+   "targets": false,
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
+   "modes": [
+    {
+     "mode": 1,
+     "chosenOn": "ACTIVATION",
+     "legal": [
+      {
+       "turn": "OWN"
+      }
+     ]
+    },
+    {
+     "mode": 2,
+     "chosenOn": "ACTIVATION",
+     "legal": [
+      {
+       "turn": "OPPONENT"
+      }
+     ]
+    }
+   ],
+   "cost": [
+    {
+     "move": "DETACH",
+     "cards": {
+      "ref": "CHOSEN1"
+     },
+     "pick": "CHOSEN",
+     "count": {
+      "min": 1,
+      "max": 1
+     },
+     "card": {
+      "among": [
+       {
+        "who": "MATERIALS_OF",
+        "of": {
+         "who": "THIS_CARD"
+        }
+       }
+      ]
+     },
+     "from": {
+      "own": [
+       "OVERLAY"
+      ]
+     },
+     "reasons": [
+      "COST"
+     ]
+    }
+   ],
+   "does": [
+    {
+     "part": 1,
+     "level": "EFFECT",
+     "optional": false,
+     "mode": 1,
+     "moves": [
+      {
+       "move": "BANISH",
+       "cards": {
+        "ref": "CHOSEN2"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 2
+       },
+       "card": {},
+       "from": {
+        "opponent": [
+         "ONFIELD",
+         "GRAVE"
+        ]
+       },
+       "pickRequires": [
+        {
+         "compare": {
+          "value": {
+           "countOf": {
+            "different": {
+             "cards": {
+              "ref": "CHOSEN2"
+             },
+             "by": "PLACE"
+            }
+           }
+          },
+          "is": "EQUAL",
+          "to": {
+           "countOf": {
+            "cards": {
+             "ref": "CHOSEN2"
+            }
+           }
+          }
+         }
+        }
+       ],
+       "reasons": [
+        "EFFECT"
+       ]
+      }
+     ]
+    },
+    {
+     "part": 2,
+     "level": "EFFECT",
+     "optional": false,
+     "mode": 2,
+     "moves": [
+      {
+       "move": "REVEAL",
+       "cards": {
+        "ref": "ALL1"
+       },
+       "pick": "ALL",
+       "count": "ALL",
+       "card": {},
+       "from": {
+        "opponent": [
+         "HAND"
+        ]
+       },
+       "player": "OWN",
+       "reasons": [
+        "EFFECT"
+       ]
+      },
+      {
+       "move": "BANISH",
+       "cards": {
+        "ref": "CHOSEN3"
+       },
+       "pick": "CHOSEN",
+       "count": {
+        "min": 1,
+        "max": 1
+       },
+       "card": {
+        "among": [
+         {
+          "ref": "ALL1"
+         }
+        ]
+       },
+       "from": {
+        "opponent": [
+         "HAND"
+        ]
+       },
+       "position": [
+        "FACEUP"
+       ],
+       "until": [
+        "END_PHASE"
+       ],
+       "reasons": [
+        "EFFECT",
+        "TEMPORARY"
+       ]
+      }
+     ]
+    }
+   ],
+   "requires": [
+    {
+     "player": {
+      "which": "REASON",
+      "is": "OPPONENT"
+     }
+    }
+   ]
+  }
+ ],
+ "source": {
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "rules/mustBeProperlySummoned",
+   "rulings": [
+    "extra-deck-monsters-are-summoned-properly-first"
+   ],
+   "without": false
+  }
+ ]
+}

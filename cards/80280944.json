@@ -3,18 +3,12 @@
  "name": "Giant Rex",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "EARTH",
-   "race": "DINOSAUR",
-   "level": 4,
-   "atk": 2000,
-   "def": 1200
-  }
+  "frame": "EFFECT",
+  "attribute": "EARTH",
+  "race": "DINOSAUR",
+  "level": 4,
+  "atk": 2000,
+  "def": 1200
  },
  "rules": {
   "mustBeProperlySummoned": false,
@@ -30,22 +24,27 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "CONTINUOUS",
    "fromProcedure": false,
    "inSummons": false,
    "mandatory": false,
+   "from": [
+    "MZONE"
+   ],
    "targets": false,
-   "offered": {},
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "applies": [
     {
      "effect": "CANNOT_DIRECT_ATTACK",
-     "to": "THIS_CARD"
+     "to": "THIS_CARD",
+     "value": 1
     }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -57,43 +56,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "description": 1284495104,
-   "categories": [
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -101,10 +80,9 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
-       "position": [
-        "FACEUP"
-       ],
-       "together": true
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
     },
@@ -113,41 +91,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "matching": {
-         "count": 1,
-         "from": {
-          "own": [
-           "REMOVED"
-          ]
-         },
-         "card": {
-          "races": [
-           "DINOSAUR"
-          ],
-          "states": [
-           "FACEUP"
-          ]
-         },
-         "targetable": false
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "GIVE_EFFECT",
@@ -155,14 +98,20 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS",
+        "RESET_DISABLE"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "UPDATE_ATTACK",
@@ -170,6 +119,7 @@
           "value": {
            "fixed": {
             "multiply": [
+             200,
              {
               "countOf": {
                "matching": {
@@ -183,6 +133,9 @@
                  "races": [
                   "DINOSAUR"
                  ],
+                 "types": [
+                  "MONSTER"
+                 ],
                  "states": [
                   "FACEUP"
                  ]
@@ -190,62 +143,50 @@
                 "targetable": false
                }
               }
-             },
-             200
+             }
             ]
            }
           }
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS",
-        "RESET_DISABLE"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
-    },
-    {
-     "part": 3,
-     "link": "AND",
-     "level": "EFFECT",
-     "optional": false,
-     "moves": [
-      {
-       "move": "SUMMONS_COMPLETE"
-      }
-     ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "freeZones": {
-       "own": [
-        "MZONE"
-       ]
-      },
-      "forExtraDeck": false
-     }
-    },
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON"
-       ]
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "96d75c1e27e2f930669f76c261c82da5dff253d64504b65b37f81e2924ac9aa9"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/1/does/1/moves/0/effect/applies/0/value/fixed/multiply/1/countOf/matching/card/states/FACEUP",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ]
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "effects/1/does/1/moves/0/until/RESET_DISABLE",
+   "rulings": [
+    "what-an-effect-gives-its-own-card-ends-when-negated"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }

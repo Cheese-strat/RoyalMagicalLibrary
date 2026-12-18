@@ -3,25 +3,24 @@
  "name": "Unchained Soul of Sharvara",
  "printed": {
   "kind": "MONSTER",
-  "types": [
-   "MONSTER",
-   "EFFECT"
-  ],
-  "monster": {
-   "frame": "EFFECT",
-   "attribute": "FIRE",
-   "race": "FIEND",
-   "level": 6,
-   "atk": 2000,
-   "def": 1500
-  },
+  "frame": "EFFECT",
+  "attribute": "FIRE",
+  "race": "FIEND",
+  "level": 6,
+  "atk": 2000,
+  "def": 1500,
   "archetypes": [
    4400
   ]
  },
  "rules": {
   "mustBeProperlySummoned": false,
-  "cannotNormalSummon": false
+  "cannotNormalSummon": false,
+  "listed": {
+   "mentionsArchetypes": [
+    304
+   ]
+  }
  },
  "summons": [
   {
@@ -43,7 +42,6 @@
  ],
  "effects": [
   {
-   "index": 1,
    "kind": "QUICK",
    "fromProcedure": false,
    "inSummons": false,
@@ -57,61 +55,22 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 0,
-    "oath": false
+    "oath": false,
+    "counter": 0
    },
    "targets": true,
    "flags": [
     "CARD_TARGET"
    ],
    "offered": {
-    "opponent": [
-     "MAIN_END",
-     "SUMMON",
-     "SPSUMMON",
-     "FLIPSUMMON"
-    ]
+    "own": [],
+    "opponent": []
    },
-   "categories": [
-    "DESTROY",
-    "SPECIAL_SUMMON"
-   ],
-   "declares": [
-    {
-     "category": "DESTROY",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "ref": "TARGET"
-     },
-     "possible": false
-    },
-    {
-     "category": "SPECIAL_SUMMON",
-     "count": {
-      "min": 1,
-      "max": 1
-     },
-     "cards": {
-      "who": "THIS_CARD"
-     },
-     "possible": false
-    }
-   ],
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "DESTROY",
@@ -123,22 +82,14 @@
         "min": 1,
         "max": 1
        },
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
        "card": {
-        "states": [
-         "LEAVES_FREE_MZONE"
-        ],
         "anyOf": [
          {
           "races": [
            "FIEND"
           ],
-          "places": [
-           "MZONE"
+          "types": [
+           "MONSTER"
           ],
           "states": [
            "FACEUP"
@@ -151,8 +102,14 @@
          }
         ]
        },
+       "from": {
+        "own": [
+         "ONFIELD"
+        ]
+       },
        "reasons": [
-        "EFFECT"
+        "EFFECT",
+        "DESTROY"
        ]
       }
      ]
@@ -162,24 +119,6 @@
      "link": "AND_IF_YOU_DO",
      "level": "SUBSEQUENT",
      "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "DESTROY"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SPECIAL_SUMMON",
@@ -187,64 +126,35 @@
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
-       "position": [
-        "FACEUP"
+       "reasons": [
+        "EFFECT"
        ]
-      }
-     ]
-    },
-    {
-     "part": 3,
-     "link": "AND_IF_YOU_DO",
-     "level": "SUBSEQUENT",
-     "optional": false,
-     "requires": [
-      {
-       "stillOnChain": {
-        "ref": "TARGET"
-       }
       },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "DESTROY"
-       }
-      },
-      {
-       "stillOnChain": {
-        "who": "THIS_CARD"
-       }
-      },
-      {
-       "atLeast": 1,
-       "of": {
-        "moved": "SPECIAL_SUMMON"
-       }
-      }
-     ],
-     "moves": [
       {
        "move": "GIVE_EFFECT",
        "cards": {
         "who": "THIS_CARD"
        },
        "pick": "THIS_CARD",
+       "until": [
+        "LEAVES_FIELD_OR_FLIPS"
+       ],
        "effect": {
-        "index": 0,
         "kind": "CONTINUOUS",
         "fromProcedure": false,
         "inSummons": false,
         "mandatory": false,
         "targets": false,
-        "flags": [
-         "PLAYER_TARGET",
-         "CANNOT_DISABLE"
-        ],
-        "offered": {},
+        "offered": {
+         "own": [],
+         "opponent": []
+        },
         "applies": [
          {
           "effect": "CANNOT_SPECIAL_SUMMON",
-          "to": "DUEL",
+          "to": {
+           "players": "OWN"
+          },
           "cards": {
            "none": [
             {
@@ -257,8 +167,8 @@
          }
         ]
        },
-       "until": [
-        "LEAVES_FIELD_OR_FLIPS"
+       "reasons": [
+        "EFFECT"
        ]
       }
      ]
@@ -266,74 +176,14 @@
    ],
    "requires": [
     {
-     "any": [
-      {
-       "phase": [
-        "MAIN1"
-       ]
-      },
-      {
-       "phase": [
-        "MAIN2"
-       ]
-      }
+     "phase": [
+      "MAIN1",
+      "MAIN2"
      ]
-    }
-   ],
-   "legal": [
-    {
-     "is": {
-      "cards": {
-       "who": "THIS_CARD"
-      },
-      "filter": {
-       "able": [
-        "SPECIAL_SUMMON"
-       ]
-      }
-     }
-    },
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "ONFIELD"
-        ]
-       },
-       "card": {
-        "states": [
-         "LEAVES_FREE_MZONE"
-        ],
-        "anyOf": [
-         {
-          "races": [
-           "FIEND"
-          ],
-          "places": [
-           "MZONE"
-          ],
-          "states": [
-           "FACEUP"
-          ]
-         },
-         {
-          "states": [
-           "FACEDOWN"
-          ]
-         }
-        ]
-       },
-       "targetable": true
-      }
-     }
     }
    ]
   },
   {
-   "index": 2,
    "kind": "TRIGGER",
    "fromProcedure": false,
    "inSummons": false,
@@ -345,32 +195,23 @@
     "count": 1,
     "per": "TURN",
     "shared": "NAME",
-    "counter": 1,
-    "oath": false
+    "oath": false,
+    "counter": 1
    },
    "targets": false,
    "flags": [
+    "DAMAGE_STEP",
     "DELAY"
    ],
-   "offered": {},
-   "categories": [
-    "SSET"
-   ],
+   "offered": {
+    "own": [],
+    "opponent": []
+   },
    "does": [
     {
      "part": 1,
      "level": "EFFECT",
      "optional": false,
-     "requires": [
-      {
-       "atLeast": 1,
-       "of": {
-        "cards": {
-         "ref": "CHOSEN1"
-        }
-       }
-      }
-     ],
      "moves": [
       {
        "move": "SET",
@@ -382,59 +223,66 @@
         "min": 1,
         "max": 1
        },
+       "card": {
+        "archetypes": [
+         304
+        ],
+        "types": [
+         "SPELL",
+         "TRAP"
+        ]
+       },
        "from": {
         "own": [
          "DECK"
         ]
        },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
-        "archetypes": [
-         304
-        ],
-        "able": [
-         "SET"
-        ]
-       }
+       "reasons": [
+        "EFFECT"
+       ]
       }
      ]
-    }
-   ],
-   "legal": [
-    {
-     "atLeast": 1,
-     "of": {
-      "matching": {
-       "count": 1,
-       "from": {
-        "own": [
-         "DECK"
-        ]
-       },
-       "card": {
-        "types": [
-         "SPELL",
-         "TRAP"
-        ],
-        "archetypes": [
-         304
-        ],
-        "able": [
-         "SET"
-        ]
-       },
-       "targetable": false
-      }
-     }
     }
    ]
   }
  ],
  "source": {
-  "readerVersion": "7748fe39+changes",
-  "scriptHash": "d056e8d73aff4d0b7aecde4e981cfcb32d32b41de021cbd4f35bfd5c045c49d0"
- }
+  "readerVersion": "8faf11ab+changes",
+  "scriptHash": ""
+ },
+ "ruled": [
+  {
+   "path": "effects/0/does/0/moves/0/card/anyOf",
+   "rulings": [
+    "a-face-down-card-shows-only-its-kind"
+   ],
+   "without": [
+    {
+     "races": [
+      "FIEND"
+     ],
+     "types": [
+      "MONSTER"
+     ]
+    },
+    {
+     "states": [
+      "FACEDOWN"
+     ]
+    }
+   ]
+  },
+  {
+   "path": "effects/1/flags/DAMAGE_STEP",
+   "rulings": [
+    "own-move-triggers-activate-in-the-damage-step"
+   ]
+  },
+  {
+   "path": "summons/0",
+   "rulings": [
+    "monsters-are-normal-summoned-by-level"
+   ]
+  }
+ ]
 }
