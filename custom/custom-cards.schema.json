@@ -1,0 +1,438 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://royal-magical-library/custom-cards.schema.json",
+  "title": "Royal Magical Library Custom / Unreleased Card or Pack",
+  "description": "Declarative definition of a custom or unreleased Yu-Gi-Oh! card (or a pack of cards with optional archetypes, counters, and cardNames) loaded automatically on RML startup from custom/**/*.json.",
+  "oneOf": [
+    { "$ref": "#/$defs/card" },
+    { "$ref": "#/$defs/pack" }
+  ],
+  "$defs": {
+    "hexOrInt16": {
+      "oneOf": [
+        { "type": "integer", "minimum": 1, "maximum": 65535 },
+        {
+          "type": "string",
+          "pattern": "^(0x(?:[1-9a-fA-F][0-9a-fA-F]{0,3}|0[1-9a-fA-F][0-9a-fA-F]{0,2}|00[1-9a-fA-F][0-9a-fA-F]?|000[1-9a-fA-F])|(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))$"
+        }
+      ]
+    },
+    "attribute": {
+      "type": "string",
+      "enum": ["EARTH", "WATER", "FIRE", "WIND", "LIGHT", "DARK", "DIVINE"]
+    },
+    "race": {
+      "type": "string",
+      "enum": [
+        "WARRIOR",
+        "SPELLCASTER",
+        "FAIRY",
+        "FIEND",
+        "ZOMBIE",
+        "MACHINE",
+        "AQUA",
+        "PYRO",
+        "ROCK",
+        "WINDBEAST",
+        "PLANT",
+        "INSECT",
+        "THUNDER",
+        "DRAGON",
+        "BEAST",
+        "BEASTWARRIOR",
+        "DINOSAUR",
+        "FISH",
+        "SEASERPENT",
+        "REPTILE",
+        "PSYCHO",
+        "DIVINE",
+        "CREATORGOD",
+        "WYRM",
+        "CYBERSE",
+        "ILLUSION"
+      ]
+    },
+    "origin": {
+      "type": "string",
+      "enum": ["unreleased", "custom"],
+      "description": "Provenance of the card definition. Defaults to 'unreleased' inside custom/unreleased/, otherwise 'custom'."
+    },
+    "stat": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        { "const": "?" },
+        { "type": "null" }
+      ],
+      "description": "Printed ATK or DEF. Use '?' or null for printed '?' (encoded as -2 in cards.cdb)."
+    },
+    "monsterFrame": {
+      "type": "string",
+      "enum": ["NORMAL", "EFFECT", "RITUAL", "FUSION", "SYNCHRO", "XYZ", "LINK", "TOKEN"]
+    },
+    "monsterAbility": {
+      "type": "string",
+      "enum": [
+        "TUNER",
+        "PENDULUM",
+        "FLIP",
+        "GEMINI",
+        "UNION",
+        "SPIRIT",
+        "TOON",
+        "SPECIAL_SUMMON_ONLY"
+      ]
+    },
+    "linkMarker": {
+      "type": "string",
+      "enum": [
+        "BOTTOM_LEFT",
+        "BOTTOM",
+        "BOTTOM_RIGHT",
+        "LEFT",
+        "RIGHT",
+        "TOP_LEFT",
+        "TOP",
+        "TOP_RIGHT"
+      ]
+    },
+    "spellSubType": {
+      "type": "string",
+      "enum": ["NORMAL", "QUICKPLAY", "CONTINUOUS", "EQUIP", "FIELD", "RITUAL"]
+    },
+    "trapSubType": {
+      "type": "string",
+      "enum": ["NORMAL", "CONTINUOUS", "COUNTER"]
+    },
+    "scales": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0, "maximum": 13 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["left", "right"],
+          "properties": {
+            "left": { "type": "integer", "minimum": 0, "maximum": 13 },
+            "right": { "type": "integer", "minimum": 0, "maximum": 13 }
+          }
+        }
+      ]
+    },
+    "cardBaseProps": {
+      "properties": {
+        "$schema": { "type": "string" },
+        "code": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Passcode (positive 32-bit integer)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Printed card name."
+        },
+        "text": {
+          "type": "string",
+          "description": "Printed PSCT card text (or Monster Effect text when pendulumText is supplied)."
+        },
+        "setcodes": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/hexOrInt16" },
+          "description": "Up to 4 archetype setcodes (e.g. ['0x1e2'])."
+        },
+        "alias": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "default": 0,
+          "description": "Alias passcode (0 when none)."
+        },
+        "ot": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "default": 3,
+          "description": "OT bitmask (1=OCG, 2=TCG, 3=OCG+TCG, 4=Custom)."
+        },
+        "category": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "default": 0
+        },
+        "strings": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string" },
+          "description": "Optional str1..str16 entries."
+        },
+        "override": {
+          "type": "boolean",
+          "default": false,
+          "description": "Set true to explicitly replace an existing cards.cdb entry with the same passcode."
+        },
+        "origin": { "$ref": "#/$defs/origin" },
+        "set": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" }
+      }
+    },
+    "monsterCard": {
+      "allOf": [
+        { "$ref": "#/$defs/cardBaseProps" },
+        {
+          "if": { "properties": { "frame": { "const": "LINK" } } },
+          "then": {
+            "required": ["link", "linkMarkers"],
+            "not": {
+              "anyOf": [
+                { "required": ["level"] },
+                { "required": ["rank"] },
+                { "required": ["def"] },
+                { "required": ["scales"] },
+                { "required": ["pendulumText"] },
+                {
+                  "required": ["abilities"],
+                  "properties": { "abilities": { "contains": { "const": "PENDULUM" } } }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "frame": { "const": "XYZ" } } },
+          "then": {
+            "required": ["rank", "def"],
+            "not": {
+              "anyOf": [
+                { "required": ["level"] },
+                { "required": ["link"] },
+                { "required": ["linkMarkers"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "frame": { "const": "TOKEN" } } },
+          "then": {
+            "required": ["level", "def"],
+            "properties": {
+              "effect": { "const": false },
+              "abilities": { "items": { "const": "TUNER" } }
+            },
+            "not": {
+              "anyOf": [
+                { "required": ["rank"] },
+                { "required": ["link"] },
+                { "required": ["linkMarkers"] },
+                { "required": ["scales"] },
+                { "required": ["pendulumText"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "frame": { "const": "NORMAL" } } },
+          "then": {
+            "required": ["level", "def"],
+            "properties": {
+              "effect": { "const": false },
+              "abilities": { "items": { "enum": ["TUNER", "PENDULUM"] } }
+            },
+            "not": {
+              "anyOf": [
+                { "required": ["rank"] },
+                { "required": ["link"] },
+                { "required": ["linkMarkers"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "frame": { "const": "EFFECT" } } },
+          "then": {
+            "required": ["level", "def"],
+            "properties": { "effect": { "const": true } },
+            "not": {
+              "anyOf": [
+                { "required": ["rank"] },
+                { "required": ["link"] },
+                { "required": ["linkMarkers"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": { "properties": { "frame": { "enum": ["RITUAL", "FUSION", "SYNCHRO"] } } },
+          "then": {
+            "required": ["level", "def"],
+            "not": {
+              "anyOf": [
+                { "required": ["rank"] },
+                { "required": ["link"] },
+                { "required": ["linkMarkers"] }
+              ]
+            }
+          }
+        }
+      ],
+      "type": "object",
+      "required": ["code", "name", "text", "kind", "frame", "attribute", "race", "atk"],
+      "properties": {
+        "$schema": {},
+        "code": {},
+        "name": {},
+        "text": {},
+        "setcodes": {},
+        "alias": {},
+        "ot": {},
+        "category": {},
+        "strings": {},
+        "override": {},
+        "origin": {},
+        "set": {},
+        "note": {},
+        "kind": { "const": "MONSTER" },
+        "frame": { "$ref": "#/$defs/monsterFrame" },
+        "effect": { "type": "boolean" },
+        "abilities": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/monsterAbility" },
+          "uniqueItems": true
+        },
+        "attribute": { "$ref": "#/$defs/attribute" },
+        "race": { "$ref": "#/$defs/race" },
+        "level": { "type": "integer", "minimum": 0, "maximum": 13 },
+        "rank": { "type": "integer", "minimum": 0, "maximum": 13 },
+        "link": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "atk": { "$ref": "#/$defs/stat" },
+        "def": { "$ref": "#/$defs/stat" },
+        "linkMarkers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/linkMarker" },
+          "uniqueItems": true
+        },
+        "scales": { "$ref": "#/$defs/scales" },
+        "pendulumText": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "spellCard": {
+      "allOf": [{ "$ref": "#/$defs/cardBaseProps" }],
+      "type": "object",
+      "required": ["code", "name", "text", "kind"],
+      "properties": {
+        "$schema": {},
+        "code": {},
+        "name": {},
+        "text": {},
+        "setcodes": {},
+        "alias": {},
+        "ot": {},
+        "category": {},
+        "strings": {},
+        "override": {},
+        "origin": {},
+        "set": {},
+        "note": {},
+        "kind": { "const": "SPELL" },
+        "subType": { "$ref": "#/$defs/spellSubType", "default": "NORMAL" }
+      },
+      "additionalProperties": false
+    },
+    "trapCard": {
+      "allOf": [{ "$ref": "#/$defs/cardBaseProps" }],
+      "type": "object",
+      "required": ["code", "name", "text", "kind"],
+      "properties": {
+        "$schema": {},
+        "code": {},
+        "name": {},
+        "text": {},
+        "setcodes": {},
+        "alias": {},
+        "ot": {},
+        "category": {},
+        "strings": {},
+        "override": {},
+        "origin": {},
+        "set": {},
+        "note": {},
+        "kind": { "const": "TRAP" },
+        "subType": { "$ref": "#/$defs/trapSubType", "default": "NORMAL" },
+        "trapMonster": { "type": "boolean", "default": false },
+        "attribute": { "$ref": "#/$defs/attribute" },
+        "race": { "$ref": "#/$defs/race" },
+        "level": { "type": "integer", "minimum": 0, "maximum": 13 },
+        "atk": { "$ref": "#/$defs/stat" },
+        "def": { "$ref": "#/$defs/stat" }
+      },
+      "additionalProperties": false
+    },
+    "card": {
+      "oneOf": [
+        { "$ref": "#/$defs/monsterCard" },
+        { "$ref": "#/$defs/spellCard" },
+        { "$ref": "#/$defs/trapCard" }
+      ]
+    },
+    "counter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "name"],
+      "properties": {
+        "code": { "$ref": "#/$defs/hexOrInt16" },
+        "name": { "type": "string", "minLength": 1 },
+        "cards": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+        },
+        "archetypes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/hexOrInt16" }
+        }
+      }
+    },
+    "pack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$schema": { "type": "string" },
+        "origin": { "$ref": "#/$defs/origin" },
+        "set": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" },
+        "archetypes": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(0x(?:[1-9a-fA-F][0-9a-fA-F]{0,3}|0[1-9a-fA-F][0-9a-fA-F]{0,2}|00[1-9a-fA-F][0-9a-fA-F]?|000[1-9a-fA-F])|(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))$"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              }
+            ]
+          }
+        },
+        "counters": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/counter" }
+        },
+        "cardNames": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]{0,9}$"
+          },
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "cards": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/card" }
+        }
+      }
+    }
+  }
+}
