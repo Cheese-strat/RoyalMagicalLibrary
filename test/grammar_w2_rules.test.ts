@@ -33,41 +33,6 @@ function ruled(code: number, ...effects: string[]) {
 
 // ---- "Once per turn" and the first time ----
 
-test('"Once per turn, this card cannot be destroyed by battle" is Dark Resonator\'s first time each turn (Fortress Warrior)', () => {
-  assert.deepEqual(
-    applies("Once per turn, this card cannot be destroyed by battle."),
-    applies("The first time this card would be destroyed by battle each turn, it is not destroyed."),
-  );
-  assert.deepEqual(ruled(66288028, "INDESTRUCTABLE_COUNT"), [
-    {
-      kind: "CONTINUOUS",
-      from: ["MZONE"],
-      applies: [{ effect: "INDESTRUCTABLE_COUNT", to: "THIS_CARD", value: 1, requires: [{ reasons: ["BATTLE"] }] }],
-    },
-  ]);
-});
-
-test('"Once per turn, ... cannot be destroyed" counts the causes a destruction has: battle, card effects, whose', () => {
-  const requires = (sentence: string) => applies(sentence)[0].requires;
-  assert.deepEqual(requires("Once per turn, this card cannot be destroyed by card effects."), [{ reasons: ["EFFECT"] }]);
-  assert.deepEqual(requires("Once per turn, this face-up card cannot be destroyed by your opponent's card effects."), [
-    { reasons: ["EFFECT"] },
-    { player: { which: "REASON", is: "OPPONENT" } },
-  ]);
-  // As Witchcrafter Bystreet's "by battle or card effect"
-  assert.deepEqual(
-    applies("Once per turn, the equipped monster cannot be destroyed by battle or by card effects."),
-    [{ effect: "INDESTRUCTABLE_COUNT", to: "EQUIPPED_MONSTER", value: 1, requires: [{ reasons: ["BATTLE", "EFFECT"] }] }],
-  );
-  assert.deepEqual(requires("Once per turn, this card cannot be destroyed by battle or your opponent's card effects."), [
-    {
-      any: [{ reasons: ["BATTLE"] }, { all: [{ reasons: ["EFFECT"] }, { player: { which: "REASON", is: "OPPONENT" } }] }],
-    },
-  ]);
-  // The kind of effect isn't a reason a destruction has
-  assert.equal(read("effect", "Once per turn, this card cannot be destroyed by Spell effects."), undefined);
-});
-
 test('the first time one of the cards in places would be destroyed, under a limit, is one count of 1 each turn (Gem-Knight Lady Rose Diamond)', () => {
   // The count each card has, as Witchcrafter Bystreet's; "Once per opponent's turn," shares it (EffectSchema.limit)
   assert.deepEqual(

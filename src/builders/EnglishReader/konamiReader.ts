@@ -4,9 +4,12 @@
  * worked out once the text is read (finish.ts).
  */
 import type {
+  Applied,
   CardFilter,
+  Declaration,
   CardRules,
   CardSchema,
+  CardSource,
   Condition,
   EffectSchema,
   ExtraMaterials,
@@ -43,7 +46,7 @@ import {
   Unresolved,
 } from "./finish.js";
 import { GRAMMAR, twins } from "./grammar.js";
-import { CONDITIONS, continuous, FIELD } from "./grammar/shared.js";
+import { CONDITIONS, continuous, FIELD, IN_DECLARED_ZONE } from "./grammar/shared.js";
 import {
   type AboveDraft,
   aboveMaterials,
@@ -51,6 +54,7 @@ import {
   type TextSentence,
 } from "./grammar/text.js";
 import { type Part, replaceCounters, replaceNames, TextStop } from "./parts.js";
+import { withReasons } from "./reasons.js";
 import {
   BACK_ONE,
   both,
@@ -61,7 +65,7 @@ import {
   pickOf,
   type Sentence,
   type SummonDraft,
-  type TokenStats,
+  type PrintedStats,
   THIS,
   withoutMonster,
 } from "./phrases.js";
@@ -97,9 +101,9 @@ const ABILITY_FLAGS: Partial<Record<MonsterAbility, string>> = {
   SPECIAL_SUMMON_ONLY: "SPSUMMON",
 };
 const EXTRA_DECK: MonsterFrame[] = ["FUSION", "SYNCHRO", "XYZ", "LINK"];
-/** MyCard's Pendulum layout: "Pendulum Scale = N", an optional "[ Pendulum Effect ]", 40 dashes, then "[ Monster Effect ]". */
+/** MyCard's Pendulum layout: "Pendulum Scale = N" (or "L/R"), an optional "[ Pendulum Effect ]", 40 dashes, then "[ Monster Effect ]". */
 const PENDULUM_LAYOUT =
-  /^Pendulum Scale = (\d+)\r\n(?:\[ Pendulum Effect \]\r\n([\s\S]*?)\r\n)?-{40}\r\n\[ Monster Effect \]\r\n([\s\S]*)$/;
+  /^Pendulum Scale = (\d+)(?:\/(\d+))?\r\n(?:\[ Pendulum Effect \]\r\n([\s\S]*?)\r\n)?-{40}\r\n\[ Monster Effect \]\r\n([\s\S]*)$/;
 
 /**
  * Something reading found for a person to decide, which doesn't stop the reading (Cheesestrat, 2026-11-14): RML says what
@@ -159,14 +163,18 @@ function readText(
       ? { left: (stars >> 24) & 0xff, right: (stars >> 16) & 0xff }
       : undefined;
     const layout = text.match(PENDULUM_LAYOUT);
-    const scale = layout ? Number(layout[1]) : undefined;
-    const scales =
-      scale === undefined ? database : { left: scale, right: scale };
-    if (scale !== database?.left || scale !== database?.right)
+    const textScales = layout
+      ? { left: Number(layout[1]), right: Number(layout[2] ?? layout[1]) }
+      : undefined;
+    const scales = textScales ?? database;
+    if (
+      textScales?.left !== database?.left ||
+      textScales?.right !== database?.right
+    )
       warnings.push({
-        reason: `its text's Pendulum Scale is ${scale ?? "none"}, the database's ${database ? `${database.left}/${database.right}` : "none"}`,
+        reason: `its text's Pendulum Scale is ${textScales ? (textScales.left === textScales.right ? textScales.left : `${textScales.left}/${textScales.right}`) : "none"}, the database's ${database ? `${database.left}/${database.right}` : "none"}`,
       });
-    let monsterText = layout ? layout[3] : text;
+    let monsterText = layout ? layout[4] : text;
     // An Extra Deck monster's first line is its materials, unless it starts with "(" or ends with "."
     const first = monsterText.match(/^[^\t\r\n]*/)![0];
     if (
@@ -177,8 +185,8 @@ function readText(
       parts.push({ label: "materials", text: first });
       monsterText = monsterText.slice(first.length).trimStart();
     }
-    if (layout?.[2] !== undefined)
-      parts.push({ label: "pendulum effect", text: layout[2] });
+    if (layout?.[3] !== undefined)
+      parts.push({ label: "pendulum effect", text: layout[3] });
     const flavor =
       frame === "TOKEN" || frame === "NORMAL" ? monsterText : undefined;
     // A Fusion, Synchro, Xyz or Link Monster without effects can have nothing after its materials (Gem-Knight Pearl):
@@ -209,11 +217,7 @@ function readText(
       scales,
       flavor,
     };
-    context = {
-      kind: "MONSTER",
-      extraDeck: EXTRA_DECK.includes(frame),
-      pendulumMonster: types.includes("PENDULUM"),
-    };
+    context = { kind: "MONSTER" };
   } else if (types.includes("SPELL") || types.includes("TRAP")) {
     parts.push({ label: "effect", text });
     const spell = types.includes("SPELL");
@@ -227,7 +231,7 @@ function readText(
     printed = spell
       ? { kind: "SPELL", subType: subType as SpellType }
       : { kind: "TRAP", subType: subType as TrapType };
-    context = { kind: spell ? "SPELL" : "TRAP", subType, extraDeck: false };
+    context = { kind: spell ? "SPELL" : "TRAP", subType };
   } else
     throw new Error(`card ${code} is neither a monster, a Spell nor a Trap`);
 
@@ -265,13 +269,31 @@ function readText(
       );
     // Drafts are finished in place, and the grammar shares what it read between readings
     const value = structuredClone(reading.value);
-    for (const reason of tokenStatsDifferences(library, value))
+    for (const reason of printedStatsDifferences(library, code, value))
       warnings.push({ part: part.label, reason });
     return materials ? [value as Sentence] : (value as Sentence[]);
   });
 
   // ---- what the sentences say, together ----
   const card = assemble(parts, read, context);
+  // "Summoned this way" is by this card's own effect only on a card whose effect Special Summons it as a monster: on
+  // another (Gladiator Beast Andabata's Contact Fusion), it is the way its text Summons it, which isn't read yet
+  const summonsItself = card.effects.some(({ draft }) =>
+    finds(draft, (value) => "move" in value && value.move === "SPECIAL_SUMMON" && "monster" in value),
+  );
+  for (const { draft, part } of card.effects) {
+    if (stillTrapTypes(draft))
+      throw stopAt(
+        parts,
+        part,
+        "this card Special Summoned as a monster, without saying whether it is still a Trap",
+      );
+    if (
+      !summonsItself &&
+      finds(draft, (value) => "summonedBy" in value && (value.summonedBy as string[]).includes("SELF"))
+    )
+      throw stopAt(parts, part, "Summoned \"this way\" on a card that doesn't Special Summon itself as a monster");
+  }
   // What a card says of the card it targets is of the one its activation keeps targeting: a card that keeps none says
   // it of nothing
   const keeps = card.effects.some(({ draft }) => keepsTarget(draft));
@@ -284,6 +306,20 @@ function readText(
         parts,
         about.part,
         "words about the card this card targets, on a card whose activation keeps no target",
+      );
+  }
+  // What a card says of what its activation declared ("that Type", "depending on the choice") is of what was declared: a
+  // card whose activation declares no such thing says it of nothing
+  const declares = card.effects.flatMap(({ draft }) =>
+    (draft.onActivation ?? []).flatMap((move) => move.declare ?? []),
+  );
+  for (const { draft, part } of card.effects) {
+    const missing = undeclared(draft, declares);
+    if (missing)
+      throw stopAt(
+        parts,
+        part,
+        `words about the ${missing} this card's activation declares, on a card whose activation declares none`,
       );
   }
   context = { ...context, keepsTarget: keeps };
@@ -342,7 +378,8 @@ function readText(
       card.tuner,
       card.materialsRequire,
     );
-    summons.push(card.substitutes === false ? { ...summon, substitutes: false } : summon);
+    // Only with the above materials: no Fusion Substitute, and no Fusion Summon with no materials (text.ts's materialRestrictionAbove)
+    summons.push(card.substitutes === false ? { ...summon, substitutes: false, withoutMaterials: false } : summon);
   }
   for (const { summon, part } of card.summons) {
     const { above, ...rest } = summon as AboveDraft;
@@ -368,21 +405,37 @@ function readText(
   };
   // A Continuous Spell or Trap, or a Field Spell, gets its activation from continuous-and-field-cards-are-activated-first
   // (JSON gives) unless its text says what activating it does. A limit on that activation stays as text-only here.
+  // What an Equip Spell's words say activating it does (declaring something, "Activate this card by declaring 1
+  // Attribute") is done by the activation the rules give it, not by a second one
+  const activationWords =
+    context.subType === "EQUIP"
+      ? card.effects.filter(({ draft }) => onlyOnActivation(draft))
+      : [];
+  card.effects = card.effects.filter((effect) => !activationWords.includes(effect));
   const stays = context.subType === "CONTINUOUS" || context.subType === "FIELD";
-  const activated = card.effects.some(({ draft }) => draft.kind === "ACTIVATE");
+  // Its text says what the activation does: in words ("When this card is activated"), or by Special Summoning it as a
+  // monster (finish.ts)
+  const activated = card.effects.some(({ draft, part }) => isActivation(draft, contextOf(part)));
   if (stays && !activated && card.activationLimit)
     effects.push({ limit: card.activationLimit } as EffectSchema);
   if (card.equipTo && context.subType !== "EQUIP")
     throw stopAt(parts, 0, "what a card that isn't an Equip Spell can equip");
   if (context.subType === "EQUIP")
     finish(0, (context) =>
-      equipSpell(card.equipTo, card.activationLimit, context),
+      equipSpell(
+        card.equipTo,
+        card.activationLimit,
+        activationWords.flatMap(({ draft }) => draft.onActivation ?? []),
+        activationWords.flatMap(({ draft }) => draft.requires ?? []),
+        context,
+      ),
     ).forEach(addGivenEffect);
   const counters = countersOf(library, parts);
   // A card has one activation, and these cards' is the rules', unless the text says what it does
   let activations =
     (stays && !activated) || context.subType === "EQUIP" ? 1 : 0;
-  for (const { draft, part } of card.effects) {
+  for (const { draft, part, sameSentence } of card.effects) {
+    const start = effects.length;
     const finished = twins(draft).map((twin) =>
       finish(part, (context) => finishEffect(twin, context)),
     );
@@ -391,25 +444,75 @@ function readText(
     if (card.unnegatable.has(draft))
       for (const effect of finished)
         effect.flags = [...new Set([...(effect.flags ?? []), "CANNOT_DISABLE"])];
+    // Card-wide response lock ("Your opponent cannot activate cards or effects in response to this card's effect
+    // activations"): attached to every activated effect's onActivation (Duel.SetChainLimit in each target function)
+    if (card.effectsChainLimit) {
+      const limit: Move = {
+        move: "CHAIN_LIMIT",
+        canRespond: card.effectsChainLimit,
+        until: ["THIS_CHAIN_LINK"],
+      };
+      for (const effect of finished)
+        if (
+          effect.kind === "ACTIVATE" ||
+          effect.kind === "IGNITION" ||
+          effect.kind === "QUICK" ||
+          effect.kind === "TRIGGER" ||
+          effect.kind === "FLIP"
+        )
+          effect.onActivation = [...(effect.onActivation ?? []), limit];
+    }
     // A card has one activation: what a second sentence of it does is part of the first, joined in a way this reader
     // doesn't read. Old texts do this ("Tribute 1 "Cyber Dragon". Special Summon 1 "Cyber Barrier Dragon" ..."), and
     // RML doesn't include old texts (Cheesestrat, 2026-11-16)
-    if (finished.some((effect) => effect.kind === "ACTIVATE") && activations++)
+    if (!sameSentence && finished.some((effect) => effect.kind === "ACTIVATE") && activations++)
       throw stopAt(
         parts,
         part,
         "a second sentence that is the card's activation: how it joins the first isn't read",
       );
     effects.push(...finished);
+    // Conditional unnegatability ("(while ..., this effect and its activation cannot be negated)"): a non-effect CONDITION
+    // applying CANNOT_INACTIVATE / CANNOT_DISEFFECT to the finished effect(s) via their 1-based EffectRef
+    if (draft.unnegatableWhile) {
+      const { requires, activation } = draft.unnegatableWhile;
+      const refs = finished.map((_, k) => start + k + 1);
+      const same = (n: number): Condition => ({ sameEffect: ["CHAIN_LINK", n] });
+      const match: Condition = refs.length === 1 ? same(refs[0]) : { any: refs.map(same) };
+      const applies: Applied[] = [
+        ...(activation ? [{ effect: "CANNOT_INACTIVATE", to: "DUEL" as const, requires: [match] }] : []),
+        { effect: "CANNOT_DISEFFECT", to: "DUEL" as const, requires: [match] },
+      ];
+      effects.push(
+        finish(part, (context) =>
+          finishEffect({ kind: "CONDITION", where: [], requires, applies }, context),
+        ),
+      );
+    }
     counters.read(finished, part);
     const shortcut = nonTunerShortcut(draft, summons[0]);
     if (shortcut) warnings.push({ part: parts[part].label, reason: shortcut });
   }
 
-  Object.assign(rules, counters.rules());
+  const counterRules = counters.rules();
+  const textListed = listedOf(library, code, parts, printed, card.ritualMentions, summons, effects, warnings);
+  const mergedListed: Listed = { ...counterRules.listed, ...textListed };
+  Object.assign(rules, counterRules, Object.keys(mergedListed).length ? { listed: mergedListed } : {});
   printed.archetypes = archetypesOf(library, name, card.treatedAs);
   const setcodes = setcodeDifference(library, code, printed.archetypes);
   if (setcodes) warnings.push({ reason: setcodes });
+  const custom = library.customCard?.(code);
+  const source: CardSource = {
+    readerVersion,
+    scriptHash: "",
+    ...(custom
+      ? {
+          origin: custom.origin,
+          customFile: custom.file,
+          customHash: custom.hash,
+        }
+      : {}),
+  };
   // What rulings gave was marked where it was given: the marks come out as the card's tags
   const { value, ruled } = lifted({
     code,
@@ -418,13 +521,14 @@ function readText(
     rules,
     summons,
     effects,
-    source: { readerVersion, scriptHash: "" },
+    source,
   });
   const described = prune(value);
   const asRead = prune({ ...described, ruled: tagsOf(described, ruled) });
-  // What the rulings' files give it; where one gives what RML can't say, the reading stops, as at words it can't read
+  // What the rulings' files give it; where one gives what RML can't say, the reading stops, as at words it can't read.
+  // Then every move's reasons, from where it is (withReasons)
   try {
-    return withRulings(asRead, rulings, (reason) => warnings.push({ reason }));
+    return withReasons(withRulings(asRead, rulings, (reason) => warnings.push({ reason })));
   } catch (error) {
     if (!(error instanceof Unsaid)) throw error;
     const part = parts.findIndex((part) => part.replaced !== undefined);
@@ -444,6 +548,8 @@ function readText(
 function equipSpell(
   to: EquipTo | undefined,
   activationLimit: Limit | undefined,
+  onActivation: MoveDraft[],
+  requires: Condition[],
   context: Context,
 ): (EffectSchema | undefined)[] {
   const noun = to?.noun ?? { card: {}, monster: true };
@@ -459,6 +565,8 @@ function equipSpell(
       kind: "ACTIVATE",
       limit: activationLimit,
       targets: [target],
+      onActivation,
+      ...(requires.length ? { requires } : {}),
       does: [
         {
           optional: false,
@@ -486,7 +594,7 @@ function equipSpell(
     },
     context,
   );
-  return [given(activation, EQUIP, ["limit"]), to ? rule : given(rule, EQUIP)];
+  return [given(activation, EQUIP, ["limit", "onActivation", "requires"]), to ? rule : given(rule, EQUIP)];
 }
 
 /** Whether a card's activation is the rules' (a Continuous, Field or Equip card's), unless its text says what it does. */
@@ -509,6 +617,133 @@ const finds = (value: unknown, test: (value: object) => boolean): boolean =>
   !!value &&
   typeof value === "object" &&
   (test(value) || Object.values(value).some((item) => finds(item, test)));
+
+/**
+ * What a card's text mentions, for rules.listed: card names (mentions), archetypes it names in text (mentionsArchetypes,
+ * for EDOPro's s.listed_series), the database setcodes of monsters in mentions (mentionsMonsterArchetypes, for YGOPro's
+ * aux.AddSetNameMonsterList / aux.IsSetNameMonsterListed), card names given as materials (materials), and a Ritual
+ * Monster's Ritual Spell ("You can Ritual Summon this card with ...").
+ *
+ * A card mentions a name when its text writes it, Tokens' names included (QA#23344: a monster with "Adventurer Token"
+ * written on it is one whose card text writes "Adventurer Token" as a Token's name): so a Token it Special Summons by
+ * name, and a name in a filter that asks other cards to mention it ("that mentions "X" (as material)"), are mentions.
+ *
+ * - Own name (Q1): HOPT/control/Special Summon clauses use {name} and aren't in effects/summons; direct effect-body
+ *   self-mentions (Shining Sarcophagus, Junoldo) are included; "except '<Self>'" (in none) is excluded to match YGOPro.
+ * - "(This card is always treated as 'X'.)" (Q2): stored in treatedAs, not a mention (QA#277, FAQ cid:5387, 5239).
+ * - Card-and-archetype overlap (Q4): follows the AST (archetypes -> mentionsArchetypes, names -> mentions), so
+ *   "1 'Dark Magician' monster" is an archetype reference only (QA#18936, FAQ cid:12456/17050/19892/19018).
+ * - Warns (TextWarning) where a Ritual Summon reminder disagrees with the database's frame or Ritual Spell type.
+ */
+function listedOf(
+  library: Library,
+  code: number,
+  parts: Part[],
+  printed: Printed,
+  ritualMentions: { part: number; names?: number[]; archetypes?: number[] }[],
+  summons: SummonMethod[],
+  effects: EffectSchema[],
+  warnings: TextWarning[],
+): Listed {
+  const mentions = new Set<number>();
+  const mentionsArchetypes = new Set<number>();
+  const mentionsMonsterArchetypes = new Set<number>();
+  const materials = new Set<number>();
+
+  const visit = (value: unknown, inNone: boolean, inMaterials: boolean) => {
+    if (!value || typeof value !== "object") return;
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, inNone, inMaterials);
+      return;
+    }
+    const record = value as Record<string, unknown>;
+    if (
+      !inMaterials &&
+      (record.effect === "CHANGE_CODE" || record.effect === "ADD_FUSION_CODE") &&
+      typeof record.value === "number"
+    )
+      mentions.add(record.value);
+    if (Array.isArray(record.names)) {
+      for (const n of record.names) {
+        if (typeof n !== "number") continue;
+        if (inMaterials) {
+          if (!inNone) materials.add(n);
+        } else if (!(inNone && n === code)) {
+          mentions.add(n);
+        }
+      }
+    }
+    // A Token Special Summoned by name ("Special Summon 1 "Engine Token""): its name is written in the text (QA#23344)
+    if (typeof record.token === "number") mentions.add(record.token);
+    // Names a filter asks other cards to mention ("a card that mentions "Chimera Fusion"", "a Fusion Monster that
+    // mentions "Fallen of Albaz" as material"): written in this card's text too
+    if (!inMaterials) {
+      for (const key of ["mentions", "listsAsMaterial"] as const) {
+        if (Array.isArray(record[key])) for (const n of record[key] as unknown[]) if (typeof n === "number") mentions.add(n);
+      }
+    }
+    if (!inMaterials) {
+      for (const key of ["archetypes", "originalArchetypes"] as const) {
+        if (Array.isArray(record[key])) {
+          for (const a of record[key] as unknown[]) if (typeof a === "number") mentionsArchetypes.add(a);
+        }
+      }
+    }
+    for (const [k, v] of Object.entries(record)) {
+      visit(v, inNone || k === "none", inMaterials || k === "materials" || k === "extraMaterials");
+    }
+  };
+
+  visit(summons, false, false);
+  visit(effects, false, false);
+
+  const typeMonster = library.constants.value("TYPE_MONSTER");
+  const typeSpell = library.constants.value("TYPE_SPELL");
+  const typeRitual = library.constants.value("TYPE_RITUAL");
+
+  for (const ritual of ritualMentions) {
+    if (printed.kind !== "MONSTER" || printed.frame !== "RITUAL") {
+      warnings.push({
+        part: parts[ritual.part].label,
+        reason: "its text says it can be Ritual Summoned, which the database doesn't make a Ritual Monster",
+      });
+    }
+    for (const id of ritual.names ?? []) {
+      mentions.add(id);
+      const row = library.db.exec(`SELECT type FROM datas WHERE id = ${id}`)[0]?.values[0] as [number] | undefined;
+      if (!row || (row[0] & typeSpell) === 0 || (row[0] & typeRitual) === 0) {
+        warnings.push({
+          part: parts[ritual.part].label,
+          reason: `its text says it can be Ritual Summoned with "${library.cardName(id)}", which the database doesn't make a Ritual Spell`,
+        });
+      }
+    }
+    for (const a of ritual.archetypes ?? []) mentionsArchetypes.add(a);
+  }
+
+  for (const id of mentions) {
+    const row = library.db.exec(`SELECT type FROM datas WHERE id = ${id}`)[0]?.values[0] as [number] | undefined;
+    if (row && (row[0] & typeMonster) !== 0) {
+      for (const setcode of databaseSetcodes(library, id)) mentionsMonsterArchetypes.add(setcode);
+    }
+  }
+
+  const sorted = (codes: Set<number>) => [...codes].sort((a, b) => a - b);
+  return {
+    ...(mentions.size ? { mentions: sorted(mentions) } : {}),
+    ...(mentionsArchetypes.size ? { mentionsArchetypes: sorted(mentionsArchetypes) } : {}),
+    ...(mentionsMonsterArchetypes.size ? { mentionsMonsterArchetypes: sorted(mentionsMonsterArchetypes) } : {}),
+    ...(materials.size ? { materials: sorted(materials) } : {}),
+  };
+}
+
+function databaseSetcodes(library: Library, code: number): number[] {
+  // Four 16-bit setcodes fill 64 bits, more than a JavaScript number holds exactly, so SQLite splits them
+  const row = library.db.exec(
+    `SELECT setcode & 65535, (setcode >> 16) & 65535, (setcode >> 32) & 65535, (setcode >> 48) & 65535 FROM datas WHERE id = ${code}`,
+  )[0]?.values[0];
+  return row ? (row as number[]).filter((setcode) => setcode !== 0) : [];
+}
 
 /**
  * What a card's text says of counters, for its rules: the counters it names (listed.countersMentioned, which "a card
@@ -562,42 +797,55 @@ function countersOf(library: Library, parts: Part[]) {
 }
 
 /**
- * Where a Token's stats as its text prints them aren't its database row's, for a person to decide which is wrong. The
- * printed stats only repeat the row, so they are taken out of what was read: RML names the Token, whose row says them.
+ * Where a Token's stats as its text prints them, or those of this card Special Summoned as a monster, aren't the database
+ * row's of the Token or of this card, for a person to decide which is wrong. The printed stats only repeat the row, so
+ * they are taken out of what was read: RML names the Token, or Summons this card, whose row says them.
  */
-function tokenStatsDifferences(library: Library, read: unknown): string[] {
+function printedStatsDifferences(library: Library, code: number, read: unknown): string[] {
   const differences: string[] = [];
+  const rowOf = (id: number) => {
+    const row = library.db.exec(
+      `SELECT type, atk, def, level, race, attribute FROM datas WHERE id = ${id}`,
+    )[0]?.values[0] as number[] | undefined;
+    if (!row) return undefined;
+    const [type, atk, def, level, race, attribute] = row;
+    const stat = (n: number) => (n === -2 ? null : n);
+    const stats: PrintedStats = {
+      race: library.constants.name("RACE_", race),
+      attribute: library.constants.name("ATTRIBUTE_", attribute),
+      level: level & 0xff,
+      atk: stat(atk),
+      def: stat(def),
+    };
+    return { types: library.constants.flags("TYPE_", type), stats, race, attribute };
+  };
+  const show = (s: PrintedStats) =>
+    `${s.race}/${s.attribute}/Level ${s.level}/ATK ${s.atk ?? "?"}/DEF ${s.def ?? "?"}`;
   const visit = (value: unknown) => {
     if (!value || typeof value !== "object") return;
     const move = value as MoveDraft;
     if (move.tokenStats && move.cards && "token" in move.cards) {
-      const code = move.cards.token;
-      const row = library.db.exec(
-        `SELECT type, atk, def, level, race, attribute FROM datas WHERE id = ${code}`,
-      )[0]?.values[0] as number[] | undefined;
+      const token = move.cards.token;
       const printed = move.tokenStats;
       delete move.tokenStats;
-      if (!row) {
-        differences.push(`the Token ${library.cardName(code)} has no database row`);
-        return;
-      }
-      const [type, atk, def, level, race, attribute] = row;
-      const stat = (n: number) => (n === -2 ? null : n);
-      const database: TokenStats = {
-        race: library.constants.name("RACE_", race),
-        attribute: library.constants.name("ATTRIBUTE_", attribute),
-        level: level & 0xff,
-        atk: stat(atk),
-        def: stat(def),
-      };
-      const show = (s: TokenStats) =>
-        `${s.race}/${s.attribute}/Level ${s.level}/ATK ${s.atk ?? "?"}/DEF ${s.def ?? "?"}`;
-      if (!library.constants.flags("TYPE_", type).includes("TOKEN"))
-        differences.push(`${library.cardName(code)}, Special Summoned as a Token, isn't a Token in the database`);
-      else if (show(printed) !== show(database))
+      const row = rowOf(token);
+      if (!row) differences.push(`the Token ${library.cardName(token)} has no database row`);
+      else if (!row.types.includes("TOKEN"))
+        differences.push(`${library.cardName(token)}, Special Summoned as a Token, isn't a Token in the database`);
+      else if (show(printed) !== show(row.stats))
         differences.push(
-          `its text prints ${library.cardName(code)} as ${show(printed)}, the database as ${show(database)}`,
+          `its text prints ${library.cardName(token)} as ${show(printed)}, the database as ${show(row.stats)}`,
         );
+    }
+    if (move.monsterStats) {
+      const printed = move.monsterStats;
+      delete move.monsterStats;
+      const row = rowOf(code)!;
+      // A Type or Attribute its activation declares is in no database row (Quantum Cat's are 0)
+      if (printed.race === "DECLARED" && row.race === 0) row.stats.race = "DECLARED";
+      if (printed.attribute === "DECLARED" && row.attribute === 0) row.stats.attribute = "DECLARED";
+      if (show(printed) !== show(row.stats))
+        differences.push(`its text prints this card as a monster as ${show(printed)}, the database as ${show(row.stats)}`);
     }
     for (const item of Object.values(value)) visit(item);
   };
@@ -636,11 +884,7 @@ function setcodeDifference(
   code: number,
   archetypes: number[],
 ): string | undefined {
-  // Four 16-bit setcodes fill 64 bits, more than a JavaScript number holds exactly, so SQLite splits them
-  const [row] = library.db.exec(
-    `SELECT setcode & 65535, (setcode >> 16) & 65535, (setcode >> 32) & 65535, (setcode >> 48) & 65535 FROM datas WHERE id = ${code}`,
-  )[0].values;
-  const database = (row as number[]).filter((setcode) => setcode !== 0);
+  const database = databaseSetcodes(library, code);
   const names = (setcodes: number[]) =>
     setcodes
       .map(
@@ -675,6 +919,63 @@ const equipsThisCard = (draft: Draft): boolean =>
         (move.cards as { who?: string } | undefined)?.who === "THIS_CARD",
     ),
   );
+
+/**
+ * Makes each Special Summon of this card as a monster in what was read say whether it is still a Trap (monster.types'
+ * TRAP), as its words or the sentence after it did (stillTrap). Whether one of them said neither: every text says one.
+ */
+function stillTrapTypes(read: unknown): boolean {
+  let undecided = false;
+  const visit = (value: unknown) => {
+    if (!value || typeof value !== "object") return;
+    const move = value as MoveDraft;
+    if (move.move === "SPECIAL_SUMMON" && move.monster) {
+      if (move.stillTrap === undefined) undecided = true;
+      else if (move.stillTrap) move.monster.types.push("TRAP");
+      delete move.stillTrap;
+    }
+    Object.values(value).forEach(visit);
+  };
+  visit(read);
+  return undecided;
+}
+
+/**
+ * Whether an effect as read is only what activating the card does besides paying ("Activate this card by declaring ..."),
+ * or when it can be activated ("Activate this card only if ...").
+ */
+const onlyOnActivation = (draft: Draft): boolean =>
+  draft.kind === "ACTIVATE" &&
+  Object.keys(draft).every((key) => key === "kind" || key === "onActivation" || key === "requires");
+
+/**
+ * What an effect says of a declared value that its card's activation doesn't declare, if anything: DECLARED in a filter's
+ * races or attributes, a { declared } value (RACE, ATTRIBUTE, CODE), a { declared } condition (one of a choice's words),
+ * or a card in the declared zone (IN_DECLARED_ZONE).
+ */
+function undeclared(draft: Draft, declares: Declaration[]): string | undefined {
+  const declared = (what: string) =>
+    declares.some((d) => d === what || (typeof d === "object" && d.oneOf.includes(what)));
+  let missing: string | undefined;
+  finds(draft, (value) => {
+    const { races, attributes, states, declared: what } = value as CardFilter & { declared?: unknown };
+    const needs = [
+      ...(Array.isArray(races) && races.includes("DECLARED") ? ["RACE"] : []),
+      ...(Array.isArray(attributes) && attributes.includes("DECLARED") ? ["ATTRIBUTE"] : []),
+      ...(Array.isArray(states) && states.includes(IN_DECLARED_ZONE) ? ["UNUSED_MZONE"] : []),
+      ...(typeof what === "string" ? [what] : []),
+    ];
+    missing = needs.find((need) => !declared(need));
+    return missing !== undefined;
+  });
+  return missing && (DECLARED_NAMES[missing] ?? `choice ${missing}`);
+}
+const DECLARED_NAMES: Record<string, string> = {
+  RACE: "Type",
+  ATTRIBUTE: "Attribute",
+  CODE: "card name",
+  UNUSED_MZONE: "zone",
+};
 
 /** Whether an effect as read keeps targeting its target ("Activate this card by targeting ..."). */
 const keepsTarget = (draft: Draft): boolean =>
@@ -722,7 +1023,7 @@ function assemble(
   context: Omit<Context, "pendulum">,
 ) {
   const card = {
-    effects: [] as { draft: Draft; part: number }[],
+    effects: [] as { draft: Draft; part: number; sameSentence?: true }[],
     summons: [] as { summon: SummonDraft; part: number }[],
     rules: {} as Partial<CardRules>,
     treatedAs: [] as number[],
@@ -730,7 +1031,7 @@ function assemble(
     tuner: undefined as CardFilter | undefined,
     materials: undefined as Material[] | undefined,
     materialsRequire: undefined as Condition[] | undefined,
-    /** false: its materials line's Fusion Summon is only with the above materials, with no Fusion Substitute. */
+    /** false: its materials line's Fusion Summon is only with the above materials, with no Fusion Substitute and never with no materials. */
     substitutes: undefined as false | undefined,
     equipTo: undefined as EquipTo | undefined,
     only: undefined as Sentence["only"],
@@ -738,6 +1039,9 @@ function assemble(
     activationLimit: undefined as Limit | undefined,
     /** Effects whose text says they cannot be negated (CANNOT_DISABLE, given once they are finished). */
     unnegatable: new Set<Draft>(),
+    /** Card-wide CHAIN_LIMIT applied to every activated effect's onActivation (Accesscode Talker, Elemental Saga Doriado). */
+    effectsChainLimit: undefined as "NONE" | "YOU" | undefined,
+    ritualMentions: [] as { part: number; names?: number[]; archetypes?: number[] }[],
   };
   // Each count of a limitation is one of the card's counters, in printed order across its parts
   let counter = 0;
@@ -745,9 +1049,9 @@ function assemble(
     const effects: { draft: Draft; at: number }[] = [];
     const summons: { summon: SummonDraft; at: number }[] = [];
     for (const [at, sentence] of sentences.entries()) {
-      for (const draft of sentence.effects ?? []) {
+      for (const [k, draft] of (sentence.effects ?? []).entries()) {
         effects.push({ draft, at });
-        card.effects.push({ draft, part: i });
+        card.effects.push({ draft, part: i, ...(k > 0 ? { sameSentence: true } : {}) });
       }
       if (sentence.summon) {
         summons.push({ summon: sentence.summon, at });
@@ -770,8 +1074,10 @@ function assemble(
           );
         card.equipTo = sentence.equipTo;
       }
-      const { cannotBeNegated, geminiReminder, itReplaced } =
+      const { cannotBeNegated, geminiReminder, itReplaced, effectsChainLimit, ritualMentions } =
         sentence as TextSentence;
+      if (effectsChainLimit) card.effectsChainLimit = effectsChainLimit;
+      if (ritualMentions) card.ritualMentions.push({ part: i, ...ritualMentions });
       // "It": what applies to it, or what replaces its destruction (itAfter)
       if (sentence.aboutIt || itReplaced) {
         const to = itAfter(sentences, at);
@@ -826,14 +1132,25 @@ function assemble(
       }
       if (sentence.rider) {
         const before = effects.at(-1);
-        if (before?.at !== at - 1)
+        // The effect just before it, or before limitations of it ("You can only activate 1 X per turn. You cannot
+        // Special Summon the turn you activate this card.")
+        const limitationsOnly = (from: number) =>
+          sentences.slice(from, at).every((s) => s.limitation && Object.values(s).filter((v) => v !== undefined).length === 1);
+        if (before === undefined || before.at >= at || !limitationsOnly(before.at + 1))
           throw stopAt(
             parts,
             i,
             "words that add to the effect before them, with no effect before them",
           );
-        const { moves, also, onActivation, requires, summonType } =
+        const { moves, also, onActivation, requires, summonType, asIfBy, stillTrap, quickIf } =
           sentence.rider;
+        // Only an effect that would be an Ignition Effect can be a Quick Effect instead: a monster's, with no kind or
+        // event of its own
+        if (quickIf) {
+          if (context.kind !== "MONSTER" || before.draft.kind || before.draft.events)
+            throw stopAt(parts, i, "a Quick Effect's condition after an effect that isn't an Ignition Effect");
+          before.draft.quickIf = quickIf;
+        }
         const last = before.draft.does?.at(-1);
         if ((moves || also) && !last)
           throw stopAt(
@@ -856,6 +1173,37 @@ function assemble(
               "a Summon treated as another kind, after an effect that Special Summons nothing",
             );
           summon.summonType = summonType;
+        }
+        if (asIfBy) {
+          const move = (before.draft.does ?? [])
+            .flatMap((part) => part.moves)
+            .filter((m) => m.move === asIfBy.move)
+            .at(-1);
+          if (!move || move.asIfBy)
+            throw stopAt(
+              parts,
+              i,
+              move
+                ? "a second card a move is treated as done by"
+                : "a move treated as done by another card, after an effect that doesn't make it",
+            );
+          move.asIfBy = asIfBy.by;
+          if (asIfBy.summonType) move.summonType = asIfBy.summonType;
+        }
+        if (stillTrap !== undefined) {
+          const summon = (before.draft.does ?? [])
+            .flatMap((part) => part.moves)
+            .filter((move) => move.move === "SPECIAL_SUMMON" && move.monster)
+            .at(-1);
+          if (!summon || summon.stillTrap !== undefined)
+            throw stopAt(
+              parts,
+              i,
+              summon
+                ? "a second word on whether this card is still a Trap"
+                : "whether this card is still a Trap, after an effect that doesn't Special Summon it as a monster",
+            );
+          summon.stillTrap = stillTrap;
         }
         if (onActivation)
           before.draft.onActivation = [

@@ -1,5 +1,6 @@
 /** What a part of a card's text is: its sentences, the limitations and riders among them, how the card is Summoned, and its materials. */
 import type {
+  Applied,
   CardFilter,
   CardRef,
   Comparison,
@@ -11,13 +12,18 @@ import type {
   Property,
 } from "../../../lib/cardSchema.js";
 import { holds } from "../../../lib/ruled.js";
-import type { Grammar, Pattern } from "../engine.js";
+import type { Codes, Grammar, Pattern } from "../engine.js";
 import {
   BACK,
+  BACK_ONE,
   both,
+  center,
+  control,
+  countOf,
   type Draft,
   exactly,
   forPlayer,
+  given,
   type Limitation,
   located,
   one,
@@ -26,12 +32,18 @@ import {
   type EquipTo,
   type MoveDraft,
   type Noun,
+  type PartDraft,
+  type PickDraft,
   type Sentence,
+  SOFT,
   type SummonDraft,
+  self,
+  summonedBy,
   take,
   THIS,
   THIS_PICK,
   thisIs,
+  UNTIL_END_OF_TURN,
   type Where,
   withoutMonster,
 } from "../phrases.js";
@@ -50,8 +62,18 @@ import {
   tribute,
   listPatterns,
   continuous,
+  needing,
+  onCards,
+  type Reached,
   type Rule,
   FIELD,
+  pointedTo,
+  excepting,
+  type Excepted,
+  moving,
+  EXTRA_MONSTER_ZONE,
+  FIELD_MONSTERS,
+  delayedPlayerMove,
 } from "./shared.js";
 
 /** How a Ritual Summon's Tributes' total Level compares with the Ritual Monster's Level, or with a number printed instead (total). */
@@ -83,10 +105,92 @@ function including(material: Material, some: Some): Material[] | undefined {
 }
 
 /**
+ * "You cannot Special Summon … the turn you activate this effect": a lock that activating the effect before it puts on
+ * its player for the rest of the turn, lifted if the activation is negated (an oath: ruling
+ * activation-turn-locks-are-oaths; the scripts' EFFECT_FLAG_OATH), and which it can
+ * only be activated with if its player hasn't Special Summoned what the lock forbids this turn (the scripts' custom
+ * activity counters). What the lock forbids is said of a monster being Summoned, and here of one as it was Summoned:
+ * from a place, in a position, by a kind of Summon. Special Summon locks read, and a lock on drawing by card effects
+ * (Pot of Prosperity, which its player can't activate after such a draw this turn: the script's flag on EVENT_DRAW);
+ * other locks of a turn ("You cannot conduct your Battle Phase") aren't checked against what already happened yet.
+ */
+function activationTurnLock(locks: Applied[], duringDuel = false): Sentence["rider"] | undefined {
+  const summoned: CardFilter[] = [];
+  /** What else its player mustn't have done this turn (or duel): drawn by a card effect (Pot of Prosperity), or added from Deck to hand except by drawing (Raise Moon). */
+  const done: Condition[] = [];
+  const duelFlag = duringDuel ? { duringDuel: true as const } : {};
+  for (const lock of locks) {
+    if (JSON.stringify(lock.to) !== JSON.stringify({ players: "OWN" })) return undefined;
+    if (lock.effect === "CANNOT_DRAW" && JSON.stringify(lock.requires) === JSON.stringify([{ reasons: ["EFFECT"] }])) {
+      done.push({ not: { exists: { happened: { events: ["DRAW"], card: { controller: "OWN", reasons: ["EFFECT"] }, ...duelFlag } } } });
+      continue;
+    }
+    if (
+      lock.effect === "CANNOT_TO_HAND" &&
+      JSON.stringify(lock.cards) === JSON.stringify({ places: ["DECK"] }) &&
+      !lock.requires?.length
+    ) {
+      done.push({
+        not: {
+          exists: {
+            happened: {
+              events: ["TO_HAND"],
+              card: { reasonPlayer: "OWN", wasIn: ["DECK"], none: [{ reasons: ["DRAW"] }] },
+              ...duelFlag,
+            },
+          },
+        },
+      });
+      continue;
+    }
+    if (lock.effect !== "CANNOT_SPECIAL_SUMMON") return undefined;
+    const { places, ...rest } = lock.cards ?? {};
+    // An exception of places ("except from the GY") is where a monster is Summoned from, which isn't followed here yet
+    if (rest.none?.some((card) => card.places)) return undefined;
+    let card: CardFilter = both(
+      { summonedByPlayer: "OWN", ...(places ? { summonedFrom: places } : {}) },
+      rest,
+    );
+    for (const c of lock.requires ?? []) {
+      if ("summonType" in c) card = both(card, { summonedBy: c.summonType });
+      else if ("not" in c && "summonPosition" in c.not)
+        card = both(card, { none: [{ positions: c.not.summonPosition }] });
+      else return undefined;
+    }
+    summoned.push(card);
+  }
+  return {
+    onActivation: [
+      {
+        ...forPlayer(locks, 1, duringDuel ? [] : ["END_PHASE"]),
+        ...(holds("activation-turn-locks-are-oaths")
+          ? { oath: true as const }
+          : {}),
+      },
+    ],
+    requires: [
+      ...summoned.map(
+        (card): Condition => ({
+          not: { exists: { happened: { events: ["SPSUMMON_SUCCESS"], card, ...duelFlag } } },
+        }),
+      ),
+      ...done,
+    ],
+  };
+}
+
+/**
  * A material of a noun: used as the Tuner when the noun is a Tuner, whatever else it must be ("1 DARK Tuner" is a Tuner
  * that is DARK), and otherwise used as anything.
  */
-function materialOf(count: Count, noun: Noun): Material {
+function materialOf(count: Count, noun: Noun): Material | undefined {
+  // A materials line has no prior referent; "with the same Type/name/Attribute" belongs to materialsRelation
+  const hasBack = (filter: CardFilter): boolean =>
+    Boolean(
+      filter.relations?.some((r) => (r.differsFrom as { ref?: string })?.ref === "?back") ||
+        filter.none?.some(hasBack),
+    );
+  if (hasBack(noun.card)) return undefined;
   const card = withoutMonster(noun.card);
   const { types, ...rest } = card;
   return types?.length === 1 && types[0] === "TUNER"
@@ -141,16 +245,20 @@ export interface AboveDraft extends SummonDraft {
 }
 /**
  * A sentence of words konamiReader puts together with the sentences around it: what the materials line's own Summon is
- * (a Fusion Summon only with the above materials: substitutes); that an effect cannot be negated, its own or the one
- * before it (cannotBeNegated); a Gemini monster's reminder, which ends its Normal Monster treatment once it is an Effect
- * Monster (geminiReminder); and what replaces "it"'s destruction, a replacement whose card is the one the sentence
- * before it was about, said with the cause it replaces (itReplaced: its replaces.card is only the cause).
+ * (substitutes: false, a Fusion Summon only with the above materials, which has neither substitutes nor
+ * withoutMaterials); that an effect cannot be negated, its own or the one before it (cannotBeNegated); a Gemini
+ * monster's reminder, which ends its Normal Monster treatment once it is an Effect Monster (geminiReminder); and what
+ * replaces "it"'s destruction, a replacement whose card is the one the sentence before it was about, said with the
+ * cause it replaces (itReplaced: its replaces.card is only the cause).
  */
 export interface TextSentence extends Sentence {
   substitutes?: false;
   cannotBeNegated?: true;
   geminiReminder?: true;
   itReplaced?: Draft & { replaces: { card: CardFilter; count: Count } };
+  effectsChainLimit?: "NONE" | "YOU";
+  /** What a Ritual Monster's "You can Ritual Summon this card with ..." names (a Ritual Spell, or an archetype). */
+  ritualMentions?: { names?: number[]; archetypes?: number[] };
 }
 /** The reminder, alone: the Gemini effects after it are sentences of their own. */
 const GEMINI_REMINDER: TextSentence = { geminiReminder: true };
@@ -200,11 +308,13 @@ function procedureBy(
   from: Place[],
   made: MadeBy,
   lineSummons: boolean,
+  positions?: string[],
 ): AboveDraft {
   const summon: AboveDraft = conditionProcedure({
     method: "PROCEDURE",
     from,
     cost: made.cost,
+    ...(positions ? { positions } : {}),
   });
   return made.above
     ? { ...summon, above: { ...made.above, lineSummons } }
@@ -273,25 +383,181 @@ const onlyRequires = (c: {
     ? c.requires
     : undefined;
 
+const summonMods = (z: Partial<MoveDraft>): Partial<SummonDraft> | undefined =>
+  z.monster || z.player || z.summonType || z.ignoring
+    ? undefined
+    : {
+        ...(z.zones ? { zones: z.zones } : {}),
+        ...(z.position ? { positions: z.position } : {}),
+      };
+
 /**
  * The MEANING ruling that what a monster's text says it can't be material for ("Cannot be used as Synchro Material,
  * except for the Synchro Summon of a Dragon monster") is no effect (CONDITION).
  */
 const MATERIAL_RESTRICTIONS = "material-restrictions-are-not-effects";
 /** A material restriction of this card: what it can't be material for (value: those monsters, or every one). */
-const materialRestriction = (
-  frame: string,
-  value: CardFilter | 1,
-): Draft => ({
+const materialRestriction = (frame: string, value: CardFilter | 1): Draft => ({
   kind: holds(MATERIAL_RESTRICTIONS) ? "CONDITION" : "CONTINUOUS",
   where: [],
   applies: [{ effect: `CANNOT_BE_${frame}_MATERIAL`, to: "THIS_CARD", value }],
 });
 
+/**
+ * Links an adjacent self-Special-Summoning monster effect ("When you draw this card: You can reveal it; Special Summon
+ * it.") with an immediately following "If Summoned this way:" effect: tags the first effect's self-Special-Summon move
+ * with `summonType: ["SELF"]` (YGOPro's SUMMON_VALUE_SELF) and marks the follower's `summonedBy` with the internal
+ * `"?self"` placeholder (resolved to `"SELF"` in `finish.ts`) so verified monster self-Summon pairs pass `konamiReader`'s
+ * Trap Monster guard without letting unlinked Contact Fusion "Summoned this way" texts through.
+ */
+function linkSelfSummon(sentences: Sentence[]): Sentence[] {
+  const isSelfSummonMove = (m: MoveDraft, selfEvent: boolean): boolean => {
+    if (m.move !== "SPECIAL_SUMMON" || m.monster) return false;
+    const c = m.cards as { who?: string; ref?: string } | undefined;
+    return c?.who === "THIS_CARD" || (selfEvent && c?.ref === "?back-one");
+  };
+  const hasSummonedBySelf = (value: unknown): boolean => {
+    if (!value || typeof value !== "object") return false;
+    if (Array.isArray(value)) return value.some(hasSummonedBySelf);
+    const rec = value as Record<string, unknown>;
+    if (Array.isArray(rec.summonedBy) && rec.summonedBy.includes("SELF")) return true;
+    return Object.values(rec).some(hasSummonedBySelf);
+  };
+  const markSelf = <T>(value: T): T => {
+    if (!value || typeof value !== "object") return value;
+    if (Array.isArray(value)) return value.map(markSelf) as T;
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [
+        k,
+        k === "summonedBy" && Array.isArray(v)
+          ? v.map((x) => (x === "SELF" ? "?self" : x))
+          : markSelf(v),
+      ]),
+    ) as T;
+  };
+  const out = sentences.slice();
+  for (let i = 0; i + 1 < out.length; i++) {
+    const prev = out[i].effects;
+    const next = out[i + 1].effects;
+    if (!prev?.length || !next?.length || !next.some(hasSummonedBySelf)) continue;
+    const last = prev.at(-1)!;
+    const selfEvent = last.eventOf === "SELF";
+    if (!last.does?.some((p) => p.moves.some((m) => isSelfSummonMove(m, selfEvent)))) continue;
+    out[i] = {
+      ...out[i],
+      effects: prev.map((e, idx) =>
+        idx === prev.length - 1
+          ? {
+              ...e,
+              does: e.does?.map((p) => ({
+                ...p,
+                moves: p.moves.map((m) =>
+                  isSelfSummonMove(m, selfEvent) && !m.summonType
+                    ? { ...m, summonType: ["SELF"] }
+                    : m,
+                ),
+              })),
+            }
+          : e,
+      ),
+    };
+    out[i + 1] = { ...out[i + 1], effects: next.map(markSelf) };
+  }
+  return out;
+}
+
 export const TEXT: Grammar = {
   // ---- a part of a card's text ----
   text: [
-    ["{s:sentence} {rest:text}", ({ s, rest }) => [s, ...rest]],
+    ["{b:textBody}", ({ b }) => linkSelfSummon(b)],
+    // A lock before the body that applies to the card's activated effect ("during the Duel you activate this card's effect": Squeeze, the New Moon of Raise Moon)
+    [
+      "{r:leadingCardEffectRider} {b:textBody}",
+      ({ r, b }): Sentence[] | undefined => {
+        const linked = linkSelfSummon(b);
+        const isActivated = (e: Draft) =>
+          !e.applies?.length && e.kind !== "CONTINUOUS" && e.kind !== "CONDITION";
+        const activated = linked.flatMap((s) => s.effects ?? []).filter(isActivated);
+        if (activated.length < 1) return undefined;
+        return linked.map((s) =>
+          s.effects
+            ? {
+                ...s,
+                effects: s.effects.map((e) =>
+                  isActivated(e)
+                    ? {
+                        ...e,
+                        ...(r.onActivation ? { onActivation: [...(e.onActivation ?? []), ...r.onActivation] } : {}),
+                        ...(r.requires ? { requires: [...(e.requires ?? []), ...r.requires] } : {}),
+                      }
+                    : e,
+                ),
+              }
+            : s,
+        );
+      },
+    ],
+    // A lock that applies to all activated effects of this card ("during the Duel you activate either of this card's effects": The Glitter of Raise Moon)
+    [
+      "{b:textBody} {r:allEffectsRider}",
+      ({ b, r }): Sentence[] | undefined => {
+        const linked = linkSelfSummon(b);
+        const isActivated = (e: Draft) =>
+          !e.applies?.length && e.kind !== "CONTINUOUS" && e.kind !== "CONDITION";
+        const activated = linked.flatMap((s) => s.effects ?? []).filter(isActivated);
+        if (activated.length < 2) return undefined;
+        return linked.map((s) =>
+          s.effects
+            ? {
+                ...s,
+                effects: s.effects.map((e) =>
+                  isActivated(e)
+                    ? {
+                        ...e,
+                        ...(r.onActivation ? { onActivation: [...(e.onActivation ?? []), ...r.onActivation] } : {}),
+                        ...(r.requires ? { requires: [...(e.requires ?? []), ...r.requires] } : {}),
+                      }
+                    : e,
+                ),
+              }
+            : s,
+        );
+      },
+    ],
+    // Combined hard OPT + activation lock applying to all activated effects ("You can only use each effect of X once
+    // per turn, also you cannot Special Summon the turn you activate either of this card's effects, except FIRE monsters": Markhor)
+    [
+      "{b:textBody} You can only use {w:limited} of {name} {t:limitFrequency} , also {r:allEffectsRider}",
+      ({ b, w, t, r }): Sentence[] | undefined => {
+        const linked = linkSelfSummon(b);
+        const isActivated = (e: Draft) =>
+          !e.applies?.length && e.kind !== "CONTINUOUS" && e.kind !== "CONDITION";
+        const activated = linked.flatMap((s) => s.effects ?? []).filter(isActivated);
+        if (activated.length < 2) return undefined;
+        return [
+          ...linked.map((s) =>
+            s.effects
+              ? {
+                  ...s,
+                  effects: s.effects.map((e) =>
+                    isActivated(e)
+                      ? {
+                          ...e,
+                          ...(r.onActivation ? { onActivation: [...(e.onActivation ?? []), ...r.onActivation] } : {}),
+                          ...(r.requires ? { requires: [...(e.requires ?? []), ...r.requires] } : {}),
+                        }
+                      : e,
+                  ),
+                }
+              : s,
+          ),
+          { limitation: { ...w, limit: { ...hard(), ...t } } },
+        ];
+      },
+    ],
+  ],
+  textBody: [
+    ["{s:sentence} {rest:textBody}", ({ s, rest }) => [s, ...rest]],
     ["{s:sentence}", ({ s }) => [s]],
     // A bulleted list holds what the words before it say. Its bullets are effects of their own only after "each of the
     // following effects", ending the part. Anywhere else they are a sentence's (its modes, or the effects it applies
@@ -326,6 +592,29 @@ export const TEXT: Grammar = {
         ),
       ],
     ],
+    // Vanquish Soul dual-limit sentence ("You can only use each effect of X once per turn, and cannot activate more than 1 in the same Chain."):
+    // yields two Limitation sentences: the per-turn limit on each effect, plus a shared per-Chain limit across all effects (alsoLimit).
+    [
+      "You can only use {w:limited} of {name} {t:limitFrequency} , and cannot activate more than {n:number} in the same Chain .",
+      ({ w, t, n }): Sentence[] => {
+        const byNameAndOath = holds("once-per-chain-activation-limits-are-by-name-and-oaths");
+        return [
+          { limitation: { ...w, limit: { ...hard(), ...t } } },
+          {
+            limitation: {
+              ...w,
+              together: true,
+              limit: {
+                ...hard(byNameAndOath),
+                shared: byNameAndOath ? "NAME" : "COPY",
+                count: n,
+                per: "CHAIN",
+              },
+            },
+          },
+        ];
+      },
+    ],
   ],
   sentence: [
     ["{e:effect}", ({ e }): Sentence => ({ effects: [e] })],
@@ -336,6 +625,23 @@ export const TEXT: Grammar = {
     [
       "{r:cannotBeNegatedRider} .",
       (): TextSentence => ({ cannotBeNegated: true }),
+    ],
+    // Card-wide activation & effect unnegatability (Gordian Slicer, Super Polymerization, etc.): non-effect CONDITION
+    [
+      "This card's activation and effect cannot be negated .",
+      (): Sentence => ({
+        effects: [
+          {
+            kind: "CONDITION",
+            where: [],
+            applies: [
+              { effect: "CANNOT_INACTIVATE", to: "DUEL", requires: [{ same: [{ who: "CHAIN_LINK_CARD" }, THIS] }] },
+              { effect: "CANNOT_DISEFFECT", to: "DUEL", requires: [{ same: [{ who: "CHAIN_LINK_CARD" }, THIS] }] },
+              { effect: "CANNOT_DISABLE", to: "THIS_CARD" },
+            ],
+          },
+        ],
+      }),
     ],
     [
       "{a:applied} ( {r:cannotBeNegatedRider} ) .",
@@ -369,11 +675,245 @@ export const TEXT: Grammar = {
         }),
       ],
     ),
+    // Non-effect per-turn Summon method limit ("You can only Link Summon "Akashic Magician(s)" once per turn.": CONDITION)
+    ...[
+      "You can only {f:frame} Summon {name}(s) once per turn .",
+      "You can only {f:frame} Summon {name} once per turn .",
+    ].map(
+      (words): Pattern => [
+        words,
+        ({ f, name }: { f: string; name: Codes }): Sentence => ({
+          effects: [
+            {
+              kind: "CONDITION",
+              events: ["SPSUMMON_SUCCESS"],
+              eventOf: "SELF",
+              requires: [summonedBy(f)],
+              does: [
+                {
+                  optional: false,
+                  moves: [
+                    forPlayer([
+                      {
+                        effect: "CANNOT_SPECIAL_SUMMON",
+                        to: { players: "OWN" },
+                        cards: { names: name.cards },
+                        requires: [{ summonType: [f] }],
+                      },
+                    ]),
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      ],
+    ),
+    // Continuous rule + non-chain negation of those monsters' activated effects (Gorgon of Zilofthonia)
+    [
+      "{a:pluralSubject} {p:predicates} , also their activated effects are negated .",
+      ({ a, p }: { a: Reached; p: Rule[] }): Sentence => {
+        const sideFilter: CardFilter =
+          typeof a.to === "object" && "places" in a.to
+            ? a.to.places.own && !a.to.places.opponent
+              ? { controller: "OWN" }
+              : !a.to.places.own && a.to.places.opponent
+                ? { controller: "OPPONENT" }
+                : {}
+            : {};
+        return {
+          effects: [
+            continuous(onCards(a, p)),
+            {
+              kind: "AUTO",
+              events: ["CHAIN_SOLVING"],
+              eventOf: "ANY",
+              does: [{ moves: [{ move: "NEGATE_EFFECT", cards: { who: "CHAIN_LINK" } }], optional: false }],
+              requires: [
+                {
+                  chainLink: {
+                    types: ["MONSTER"],
+                    activated: true,
+                    card: both(a.cards ?? {}, sideFilter),
+                  },
+                },
+              ],
+            },
+          ],
+        };
+      },
+    ],
+    // Solemn Strike: "When a monster(s) would be Special Summoned, OR a monster effect is activated: Pay 1500 LP; negate
+    // the Summon or activation, and if you do, destroy that card." — two effects, one on EVENT_SPSUMMON and one on EVENT_CHAINING
+    [
+      "When a monster ( s ) would be Special Summoned , OR {b:chainEvent} : {c:moves} ; negate the Summon or activation , and if you do , destroy that card .",
+      ({ b, c }): Sentence => ({
+        effects: [
+          {
+            events: ["SPSUMMON"],
+            eventOf: "ANY",
+            cost: c,
+            does: [
+              { moves: [{ move: "NEGATE_SUMMON", cards: { who: "EVENT_CARDS" } }], optional: false },
+              { link: "AND_IF_YOU_DO", moves: [{ move: "DESTROY", cards: { who: "EVENT_CARDS" } }], optional: false },
+            ],
+          },
+          {
+            events: ["CHAINING"],
+            eventOf: "ANY",
+            requires: b,
+            cost: c,
+            does: [
+              { moves: [{ move: "NEGATE_ACTIVATION", cards: { who: "CHAIN_LINK" } }], optional: false },
+              { link: "AND_IF_YOU_DO", moves: [{ move: "DESTROY", cards: { who: "CHAIN_LINK_CARD" } }], optional: false },
+            ],
+          },
+        ],
+      }),
+    ],
+    // Composite destruction + Extra Deck return replacement (Neos Fusion: c14088859.lua registers EFFECT_DESTROY_REPLACE
+    // and EFFECT_SEND_REPLACE as two separate effects from the same sentence)
+    [
+      "If {s:replacedCards} would be destroyed by {c:destructionCause} , or shuffled into the Extra Deck by its own effect , you can {r:resolution} instead .",
+      ({ s, c, r }): Sentence => {
+        const does = [{ ...r[0], optional: true }, ...r.slice(1)];
+        const eventOf = s.self ? ("SELF" as const) : ("ANY" as const);
+        return {
+          effects: [
+            {
+              kind: "AUTO",
+              events: ["DESTROY_REPLACE"],
+              eventOf,
+              replaces: {
+                card: both(s.card, c.card),
+                count:
+                  s.self ||
+                  holds("a-replacement-replaces-every-destruction-it-names")
+                    ? "ALL"
+                    : one,
+              },
+              does,
+            },
+            {
+              kind: "AUTO",
+              events: ["SEND_REPLACE"],
+              eventOf,
+              replaces: {
+                card: both(s.card, { reasons: ["EFFECT"] }),
+                to: ["EXTRA"],
+                count: "ALL",
+              },
+              requires: [
+                {
+                  same: [{ who: "CHAIN_LINK_CARD" }, { who: "REPLACED_CARDS" }],
+                },
+              ],
+              does,
+            },
+          ],
+        };
+      },
+    ],
     [
       "( This card is always treated as {a:article} {x:archetypes} card . )",
       ({ x }): Sentence => ({ treatedAs: x }),
     ],
+    [
+      "( This card is always treated as {name} . )",
+      ({ name }: { name: Codes }): Sentence | undefined =>
+        name.cards.length || name.archetypes.length
+          ? { treatedAs: name.archetypes }
+          : undefined,
+    ],
+    // Magical Meltdown: Fusion Summon activation protection + summon-window chain limit (c47679935.lua e2 + e3)
+    [
+      "The activation of your cards and effects that include an effect that Fusion Summons a Fusion Monster cannot be negated , also your opponent's cards and effects cannot activate when a monster is Fusion Summoned this way .",
+      (): Sentence => ({
+        effects: [
+          continuous([
+            {
+              effect: "CANNOT_INACTIVATE",
+              to: "DUEL",
+              requires: [
+                { effect: { player: "OWN" } },
+                { chainLink: { categories: ["FUSION_SUMMON"] } },
+              ],
+            },
+          ]),
+          {
+            kind: "AUTO",
+            events: ["SPSUMMON_SUCCESS"],
+            eventOf: "ANY",
+            requires: [
+              { eventCards: { count: 1, card: { summonedBy: ["FUSION"], summonedByPlayer: "OWN" } } },
+              { chainLink: { categories: ["FUSION_SUMMON"] } },
+            ],
+            does: [
+              {
+                moves: [
+                  {
+                    move: "CHAIN_LIMIT",
+                    cards: { who: "EVENT_CARDS" },
+                    canRespond: "YOU",
+                    until: ["SUMMON"],
+                  },
+                ],
+                optional: false,
+              },
+            ],
+          },
+        ],
+      }),
+    ],
+    // Card-wide response lock on all of this card's effect activations (Accesscode Talker, Elemental Saga Doriado):
+    // Konami's FAQ classes it as non-effect text (cannot be negated); the scripts call Duel.SetChainLimit in each
+    // activated effect's target function, so konamiReader attaches CHAIN_LIMIT to every activated effect's onActivation.
+    ...(
+      [
+        ["Neither player can", "NONE"],
+        ["Your opponent cannot", "YOU"],
+      ] as const
+    ).flatMap(([who, canRespond]) =>
+      ["this card's effect activations", "the activation of this card's effects"].map(
+        (activations): Pattern => [
+          `${who} activate cards or effects in response to ${activations} .`,
+          (): TextSentence => ({ effectsChainLimit: canRespond }),
+        ],
+      ),
+    ),
     ["{s:summonText}", ({ s }) => s],
+    // Multi-bullet activation where at least one bullet has its own trigger event (Runick Dispelling:
+    // bullet 1 triggers on EVENT_TO_HAND, bullet 2 is FREE_CHAIN; each becomes its own ACTIVATE effect).
+    // Returns undefined if no bullet has an event, so all-FREE_CHAIN mode lists stay on act.ts's single-effect path.
+    [
+      "{x:modeChoice} ; {m:●eventOrMode}",
+      ({ x, m }): Sentence | undefined => {
+        const items = m as {
+          event?: { events: string[]; eventOf?: "SELF" | "ANY"; delay?: boolean; requires?: Condition[] };
+          parts: PartDraft[];
+          targets?: PickDraft[];
+        }[];
+        if (!items.some((item) => item.event)) return undefined;
+        return {
+          effects: items.map((item): Draft => ({
+            kind: "ACTIVATE",
+            ...(item.event
+              ? {
+                  events: item.event.events,
+                  eventOf: item.event.eventOf,
+                  delay: item.event.delay,
+                  requires: item.event.requires,
+                }
+              : {}),
+            ...(item.targets ? { targets: item.targets } : {}),
+            does: [
+              ...item.parts,
+              ...(x.also ? [{ link: "AND" as const, moves: x.also, optional: false }] : []),
+            ],
+          })),
+        };
+      },
+    ],
     ["{r:materialRestriction}", ({ r }): Sentence => r],
     ["{r:materialRestrictionAbove}", ({ r }): Sentence => r],
     [
@@ -381,18 +921,160 @@ export const TEXT: Grammar = {
       ({ g }): Sentence => ({ effects: g }),
     ],
     [
-      "Gains these effects based on the number of monsters it points to . {g:●countGrant}",
+      "Gains the following effects , based on the Attributes of its attached materials . {g:●xyzAttributeGrant}",
       ({ g }): Sentence => ({ effects: g }),
     ],
-    // A reminder: a card of the archetype can Ritual Summon it (one that says it Ritual Summons it), which the rules allow anyway
-    ["You can Ritual Summon this card with {s:quantifiedCards} .", (): Sentence => ({})],
+    [
+      "An Xyz Monster that has this card as material gains this effect . {g:●xmaterialGrant}",
+      ({ g }): Sentence => ({ effects: g }),
+    ],
+    [
+      "If {c:condition} , it gains this effect . {g:●effect}",
+      ({ c, g }): Sentence | undefined => {
+        const req = onlyRequires(c);
+        return req ? { effects: (g as Draft[]).map((e) => needing(e, req)) } : undefined;
+      },
+    ],
+    [
+      "Gains these effects while in the Extra Monster Zone . {g:●effect}",
+      ({ g }): Sentence => ({
+        effects: (g as Draft[]).map((e) =>
+          needing(e, [{ is: { cards: THIS, filter: EXTRA_MONSTER_ZONE } }]),
+        ),
+      }),
+    ],
+    // Trap Monster Summoned "with the following effects" (Egyptian God Slime, Protector of the Sun God):
+    // the activation Special Summons this card as a monster, and each bullet is an effect that applies while Summoned this way.
+    [
+      "Special Summon this card {z:specialSummonMod} as an Effect Monster {s:monsterStats} with the following effects {t:stillTrap} . {g:●effect}",
+      ({ z, s, t, g }): Sentence => ({
+        effects: [
+          {
+            kind: "ACTIVATE",
+            does: [
+              {
+                moves: [
+                  {
+                    move: "SPECIAL_SUMMON",
+                    cards: THIS,
+                    ...z,
+                    monster: { types: ["MONSTER", "EFFECT", ...(s.tuner ? ["TUNER"] : [])] },
+                    monsterStats: s.stats,
+                    summonType: ["SELF"],
+                    stillTrap: t,
+                  },
+                ],
+                optional: false,
+              },
+            ],
+          },
+          ...(g as Draft[]).map((e) => needing(e, [thisIs({ summonedBy: ["SELF"] })])),
+        ],
+      }),
+    ],
+    ...(
+      [
+        ["the number of monsters it points to", { card: pointedTo, monster: true }, FIELD("BOTH")],
+        [
+          "the total number of face-down banished cards",
+          { card: { states: ["FACEDOWN"] }, monster: false },
+          where("BOTH", ["REMOVED"]),
+        ],
+        [
+          "the number of face-down banished cards",
+          { card: { states: ["FACEDOWN"] }, monster: false },
+          where("BOTH", ["REMOVED"]),
+        ],
+      ] as [string, Noun, Where][]
+    ).flatMap(
+      ([basis, noun, at]): Pattern[] =>
+        ["these", ""].map((these): Pattern => [
+          `Gains ${these ? `${these} ` : ""}effects based on ${basis} . {g:●countGrant}`,
+          ({ g }: { g: { atLeast?: number; exact?: number; effect: Draft }[] }): Sentence => ({
+            effects: g.map(({ atLeast, exact, effect }) =>
+              needing(effect, [
+                atLeast !== undefined
+                  ? control(noun, at, atLeast)
+                  : { compare: { value: countOf(noun, at), is: "EQUAL", to: exact! } },
+              ]),
+            ),
+          }),
+        ]),
+    ),
+    // Effects gained based on the number of matching cards in places (Angelechy Endgame Problem)
+    ...["the following effects", "these effects", "effects"].flatMap((effs) =>
+      [" ,", ""].map((comma): Pattern => [
+        `This card gains ${effs}${comma} based on the number of {x:cardPhrase} {at:fromOrInPlaces} . {g:●countGrant}`,
+        ({ x, at, g }: { x: Noun; at: Where; g: { atLeast?: number; exact?: number; effect: Draft }[] }): Sentence => ({
+          effects: g.map(({ atLeast, exact, effect }) =>
+            needing(effect, [
+              atLeast !== undefined
+                ? control(x, at, atLeast)
+                : { compare: { value: countOf(x, at), is: "EQUAL", to: exact! } },
+            ]),
+          ),
+        }),
+      ]),
+    ),
+    // Effects gained based on the number of materials used for its Extra Deck Summon (Saryuja Skull Dread)
+    [
+      "This card gains effects based on the number of materials used for its {f:frame} Summon . {g:●countGrant}",
+      ({ f, g }: { f: string; g: { atLeast?: number; exact?: number; effect: Draft }[] }): Sentence => ({
+        effects: g.map(({ atLeast, exact, effect }) =>
+          needing(effect, [
+            summonedBy(f),
+            {
+              compare: {
+                value: { countOf: { cards: MATERIALS } },
+                is: atLeast !== undefined ? "AT_LEAST" : "EQUAL",
+                to: atLeast ?? exact!,
+              },
+            },
+          ]),
+        ),
+      }),
+    ],
+    // A reminder: a card of the archetype can Ritual Summon it (one that says it Ritual Summons it), which the rules allow anyway;
+    // what it names is still a mention of that Ritual Spell or archetype in the card's text (listed.mentions / mentionsArchetypes).
+    [
+      "You can Ritual Summon this card with {s:quantifiedCards} .",
+      ({ s }): TextSentence => {
+        const names = s.noun.card.names?.filter((n: unknown): n is number => typeof n === "number");
+        const archetypes = s.noun.card.archetypes;
+        return names?.length || archetypes?.length
+          ? { ritualMentions: { ...(names?.length ? { names } : {}), ...(archetypes?.length ? { archetypes } : {}) } }
+          : {};
+      },
+    ],
     [
       "You can Ritual Summon this card with {x:cardName} .",
-      (): Sentence => ({}),
+      ({ x }): TextSentence => ({ ritualMentions: { names: x } }),
     ],
     // A reminder that only one effect that gives a Normal Summon more applies a turn, a rule that holds without it
     ["( You can only gain this effect once per turn . )", (): Sentence => ({})],
     ["Equip only to {e:equippable} .", ({ e }): Sentence => ({ equipTo: e })],
+    // What applies to the monster it equips, in the same sentence ("Equip only to a "Shaddoll" monster, and it becomes
+    // that Attribute"): "it" is that monster
+    [
+      "Equip only to {e:equippable} , and {r:itRules} .",
+      ({ e, r }): Sentence => ({
+        equipTo: e,
+        effects: [
+          continuous(
+            (r as Rule[]).map((rule) => ({ ...rule, to: "EQUIPPED_MONSTER" })),
+          ),
+        ],
+      }),
+    ],
+    // What activating an Equip Spell declares, with what it can equip (7 Completed's "Activate this card by choosing ATK
+    // or DEF; equip only to a Machine monster."): the rules' activation declares it (konamiReader)
+    [
+      "Activate this card by {d:activationMove} ; equip only to {e:equippable} .",
+      ({ d, e }): Sentence => ({
+        equipTo: e,
+        effects: [{ kind: "ACTIVATE", onActivation: [d] }],
+      }),
+    ],
     ["{r:itRules} .", ({ r }): Sentence => ({ aboutIt: r })],
     // An activation that keeps its target and only gives it rules: they are rules of this card on that card for as long
     // as this card targets it, not something done as it resolves (Spellbinding Circle's script registers them as
@@ -408,7 +1090,7 @@ export const TEXT: Grammar = {
         ],
       }),
     ],
-    // The old Ritual Spell: what it Ritual Summons, then its Tributes
+    // The old Ritual Spell: what it Ritual Summons, then its Tributes (with optional GY banish alternative: Light and Darkness Ritual)
     [
       "{r:ritualOf} . You must also Tribute {t:ritualTributes} .",
       ({ r, t }): Sentence => ({
@@ -417,8 +1099,32 @@ export const TEXT: Grammar = {
             does: [
               {
                 moves: [
-                  take("RITUAL_SUMMON", pickOf(one, r.noun, r.at), {
+                  take("RITUAL_SUMMON", pickOf(r.count ?? one, r.noun, r.at), {
                     to: { all: { from: t.from, card: t.card } },
+                    ...(t.extraMaterials ? { extraMaterials: t.extraMaterials } : {}),
+                    levels: t.levels,
+                    ...(t.total !== undefined ? { levelTotal: t.total } : {}),
+                  }),
+                ],
+                optional: false,
+              },
+            ],
+          },
+        ],
+      }),
+    ],
+    // Ritual Spell shuffling materials into the Deck instead of Tributing (Reinzwurm Conquest)
+    [
+      "{r:ritualOf} . You must also shuffle {t:ritualShuffle} .",
+      ({ r, t }): Sentence => ({
+        effects: [
+          {
+            does: [
+              {
+                moves: [
+                  take("RITUAL_SUMMON", pickOf(r.count ?? one, r.noun, r.at), {
+                    to: { all: { from: t.from, card: t.card } },
+                    materialMove: "TO_DECK",
                     levels: t.levels,
                     ...(t.total !== undefined ? { levelTotal: t.total } : {}),
                   }),
@@ -442,12 +1148,24 @@ export const TEXT: Grammar = {
       ({ x }) => ({ noun: { card: { names: x }, monster: true } }),
     ],
     [
+      "This card can be used to Ritual Summon {x:cardNames}",
+      ({ x }) => ({ noun: { card: { names: x }, monster: true } }),
+    ],
+    [
       "This card is used to Ritual Summon any {x:cardNoun}",
       ({ x }) => ({ noun: x }),
     ],
     [
       "This card can be used to Ritual Summon any {x:cardNoun}",
       ({ x }) => ({ noun: x }),
+    ],
+    [
+      "This card is used to Ritual Summon any number of {x:cardNoun}",
+      ({ x }) => ({ noun: x, count: { min: 1, max: 99 } }),
+    ],
+    [
+      "This card can be used to Ritual Summon any number of {x:cardNoun}",
+      ({ x }) => ({ noun: x, count: { min: 1, max: 99 } }),
     ],
   ],
   /**
@@ -463,6 +1181,30 @@ export const TEXT: Grammar = {
     [
       "{x:cardNoun} {at:fromOrInPlaces} , whose total Levels {t:ritualTotal}",
       ({ x, at, t }) => ({ ...tribute(one, x, at), ...t }),
+    ],
+    [
+      "{x:cardNoun} {at:fromOrInPlaces} , and / or banish {y:cardNoun} {yat:fromOrInPlaces} , whose total Levels {t:ritualTotal}",
+      ({ x, at, y, yat, t }) => {
+        const extra = pickOf(one, y, yat);
+        return {
+          ...tribute(one, x, at),
+          extraMaterials: [
+            { to: { all: { from: extra.from, card: extra.card } }, materialMove: "BANISH" as const },
+          ],
+          ...t,
+        };
+      },
+    ],
+  ],
+  /** Ritual Spell materials shuffled into the Deck ("Insect and/or Dragon monsters from the GY(s) into the Deck whose total Levels ..."). */
+  ritualShuffle: [
+    [
+      "{x:cardNoun} {at:fromOrInPlaces} into the Deck whose total Levels {t:ritualTotal}",
+      ({ x, at, t }) => ({ ...pickOf(one, x, at), ...t }),
+    ],
+    [
+      "{x:cardNoun} {at:fromOrInPlaces} into the Deck , whose total Levels {t:ritualTotal}",
+      ({ x, at, t }) => ({ ...pickOf(one, x, at), ...t }),
     ],
   ],
   /** How Tributes' total Level compares: with the Ritual Monster's Level, or with a number (an old Ritual Spell prints its original Level). */
@@ -485,6 +1227,10 @@ export const TEXT: Grammar = {
       (): RitualTotal => ({ levels: "AT_LEAST" }),
     ],
     [
+      "equal or exceed the total Levels of the Ritual Monsters",
+      (): RitualTotal => ({ levels: "AT_LEAST" }),
+    ],
+    [
       "equal or exceed the Level of the Ritual Monster you Ritual Summon",
       (): RitualTotal => ({ levels: "AT_LEAST" }),
     ],
@@ -499,7 +1245,10 @@ export const TEXT: Grammar = {
   ],
   /** The monsters an Equip Spell can equip. */
   equippable: [
-    ["{s:quantifiedCardsOr}", ({ s }): EquipTo => ({ noun: s.noun, side: "BOTH" })],
+    [
+      "{s:quantifiedCardsOr}",
+      ({ s }): EquipTo => ({ noun: s.noun, side: "BOTH" }),
+    ],
     ["{x:cardNoun}", ({ x }): EquipTo => ({ noun: x, side: "BOTH" })],
     [
       "{x:cardNoun} or {y:cardNoun}",
@@ -610,6 +1359,39 @@ export const TEXT: Grammar = {
       "You can only Special Summon {name} once per turn this way , no matter which method you use .",
       (): Limitation => ({ of: "SUMMONS", together: false, limit: hard(true) }),
     ],
+    // Every way, as "no matter which method you use" is (SetSPSummonOnce); "(s)": several Summoned at once are one Summon
+    ...["You can only Special Summon {name}(s) once per turn .", "You can only Special Summon {name} once per turn ."].map(
+      (words): Pattern => [
+        words,
+        (): Limitation => ({ of: "SUMMONS", together: false, limit: hard(true) }),
+      ],
+    ),
+    // Mind Shuffle: "You cannot activate these effects of "Mind Shuffle" in the same Chain."
+    [
+      "You cannot activate these effects of {name} in the same Chain .",
+      (): Limitation => {
+        const byNameAndOath = holds("once-per-chain-activation-limits-are-by-name-and-oaths");
+        return {
+          of: "ALL",
+          together: true,
+          limit: {
+            ...hard(byNameAndOath),
+            shared: byNameAndOath ? "NAME" : "COPY",
+            count: 1,
+            per: "CHAIN",
+          },
+        };
+      },
+    ],
+    // Parenthetical hard limit on gaining the previous effect ("(You can only gain the previous effect once per turn.)": Multirole)
+    [
+      "( You can only gain the previous effect {f:limitFrequency} . )",
+      ({ f }): Limitation => ({
+        of: "PREVIOUS",
+        together: false,
+        limit: { ...hard(), ...f },
+      }),
+    ],
   ],
   /** Which effects of the card's part a limitation names. */
   limited: [
@@ -641,8 +1423,9 @@ export const TEXT: Grammar = {
   /** How often. */
   limitFrequency: [
     ["once {p:limitPeriod}", ({ p }) => ({ count: 1, per: p })],
-    ["twice per turn", () => ({ count: 2, per: "TURN" })],
-    ["thrice per turn", () => ({ count: 3, per: "TURN" })],
+    ["twice {p:limitPeriod}", ({ p }) => ({ count: 2, per: p })],
+    ["thrice {p:limitPeriod}", ({ p }) => ({ count: 3, per: p })],
+    ["up to {n:number} times {p:limitPeriod}", ({ n, p }) => ({ count: n, per: p })],
   ],
   limitPeriod: [
     ["per turn", () => "TURN"],
@@ -651,15 +1434,266 @@ export const TEXT: Grammar = {
   ],
   rider: [
     // What applies once the card resolves, as a part of its own: whatever the parts before it did ("also")
+    ["{m:afterCardResolves} .", ({ m }): Sentence["rider"] => ({ also: m })],
+    // What activating it from the hand costs its player, given as it resolves (the Dominus Traps' "If you activated this
+    // card from your hand, you cannot activate the effects of LIGHT, EARTH, and WIND monsters for the rest of this Duel":
+    // their scripts apply it in the operation, when the card has STATUS_ACT_FROM_HAND)
     [
-      "{m:afterCardResolves} .",
-      ({ m }): Sentence["rider"] => ({ also: m }),
+      "If you activated this card from your hand , {m:lingeringPlayerMove} .",
+      ({ m }): Sentence["rider"] => ({
+        also: (m as MoveDraft[]).map((move) => ({
+          ...move,
+          requires: [...(move.requires ?? []), thisIs({ statuses: ["ACT_FROM_HAND"] })],
+        })),
+      }),
+    ],
+    // Nothing, or nothing of the opponent's, can be chained to the effect before it as it is activated (the scripts'
+    // Duel.SetChainLimit, in its target function): Super Polymerization, Borreload Dragon
+    ...(
+      [
+        ["Neither player can", "NONE"],
+        ["Your opponent cannot", "YOU"],
+      ] as const
+    ).flatMap(([who, canRespond]) =>
+      ["card's", "effect's"].map(
+        (whose): Pattern => [
+          `${who} activate cards or effects in response to this ${whose} activation .`,
+          (): Sentence["rider"] => ({
+            onActivation: [{ move: "CHAIN_LIMIT", canRespond, until: ["THIS_CHAIN_LINK"] }],
+          }),
+        ],
+      ),
+    ),
+    // Passive response-prevention rider (Immortal Phoenix: "Cards and effects cannot be activated in response to this effect's activation.")
+    ...["card's", "effect's"].map(
+      (whose): Pattern => [
+        `Cards and effects cannot be activated in response to this ${whose} activation .`,
+        (): Sentence["rider"] => ({
+          onActivation: [{ move: "CHAIN_LIMIT", canRespond: "NONE", until: ["THIS_CHAIN_LINK"] }],
+        }),
+      ],
+    ),
+    // Subspace Battle: neither player can activate effects of monsters with any of their own revealed monsters' names
+    [
+      "For the rest of this turn , neither player can activate the effects of monsters with any of their revealed monsters' names .",
+      (): Sentence["rider"] => ({
+        moves: (["OWN", "OPPONENT"] as const).map((side) =>
+          forPlayer([
+            {
+              effect: "CANNOT_ACTIVATE",
+              to: { players: side },
+              requires: [
+                {
+                  effect: {
+                    types: ["MONSTER"],
+                    card: { names: [{ code: { moved: "REVEAL", by: side } }] },
+                  },
+                },
+              ],
+            },
+          ]),
+        ),
+      }),
+    ],
+    // Forbidden Droplet: opponent cannot respond with cards/effects of the same original type as the cards sent for cost
+    [
+      "In response to this card's activation , your opponent cannot activate cards , or the effects of cards , with the same original type ( Monster / Spell / Trap ) as the cards sent to the GY to activate this card .",
+      (): Sentence["rider"] => ({
+        onActivation: [
+          {
+            move: "CHAIN_LIMIT",
+            canRespond: "YOU",
+            until: ["THIS_CHAIN_LINK"],
+            card: {
+              none: [{ relations: [{ property: "ORIGINAL_CARD_TYPE", differsFrom: { moved: "TO_GRAVE" } }] }],
+            },
+          },
+        ],
+      }),
+    ],
+    // W:P Fancy Ball: neither player can activate the effects of a kind of card in response to this effect's activation
+    [
+      "Neither player can activate the effects of {x:cardPhrase} in response to this effect's activation .",
+      ({ x }): Sentence["rider"] => ({
+        onActivation: [{ move: "CHAIN_LIMIT", canRespond: "NONE", until: ["THIS_CHAIN_LINK"], card: x.card }],
+      }),
+    ],
+    // The card the effect before it Set can be activated the turn it was Set, whichever card it is: a Trap
+    // (EFFECT_TRAP_ACT_IN_SET_TURN) or a Quick-Play Spell (EFFECT_QP_ACT_IN_SET_TURN; Griffoh's "Set 1 Quick-Play Spell
+    // or Trap ... It can be activated this turn.")
+    [
+      "It can be activated this turn .",
+      (): Sentence["rider"] => ({
+        moves: [
+          {
+            move: "GIVE_EFFECT",
+            cards: BACK_ONE,
+            effect: given([
+              { effect: "TRAP_ACT_IN_SET_TURN", to: "THIS_CARD" },
+              { effect: "QP_ACT_IN_SET_TURN", to: "THIS_CARD" },
+            ]),
+            until: UNTIL_END_OF_TURN,
+          },
+        ],
+      }),
+    ],
+    // What makes the Ignition Effect before it a Quick Effect
+    [
+      "This is a Quick Effect if {c:conditionClause} .",
+      ({ c }): Sentence["rider"] | undefined =>
+        c.requires?.length ? { quickIf: c.requires } : undefined,
+    ],
+    // What the effect before it gives for the rest of this turn, as it resolves (moves.ts restOfTurnMoves)
+    ["{m:restOfTurnMoves} .", ({ m }): Sentence["rider"] => ({ moves: m })],
+    // Delayed End Phase rider referring to cards moved by the preceding effect (The Immortal Sun God: "During the End Phase, send the monsters Special Summoned by this effect to the GY.")
+    [
+      "During the End Phase , {m:moves} .",
+      ({ m }): Sentence["rider"] | undefined =>
+        JSON.stringify(m).includes('"moved":')
+          ? { also: [delayedPlayerMove(m, { event: "PHASE_END", until: ["END_PHASE"] })] }
+          : undefined,
+    ],
+    // Conditional rest-of-turn lock on the last part of the preceding effect (Summon Sorceress)
+    [
+      "If you Summon from your {l:placeList} this way , {m:lingeringPlayerMove} .",
+      ({ m }): Sentence["rider"] => ({ moves: m }),
+    ],
+    // Rest-of-turn restriction on the monster Special Summoned by any mode of the effect before it (Maliss <C> TB-11)
+    [
+      "For the rest of this turn , that Summoned monster {p:predicate} and neither player can activate its effects .",
+      ({ p }): Sentence["rider"] => ({
+        also: [
+          {
+            move: "GIVE_EFFECT",
+            cards: { moved: "SPECIAL_SUMMON" },
+            effect: given([
+              ...(p as Rule[]).map((rule) => ({ ...rule, to: "THIS_CARD" as const })),
+              { effect: "CANNOT_TRIGGER", to: "THIS_CARD" },
+            ]),
+            until: ["LEAVES_FIELD_OR_FLIPS", "END_PHASE"],
+          },
+        ],
+      }),
+    ],
+    // Rest-of-turn protection on monsters Synchro/Fusion/Xyz/Link Summoned by the effect before it (Accel Synchro Stardust Dragon)
+    [
+      "For the rest of this turn , the monsters {f:frame} Summoned by this effect {p:predicates} .",
+      ({ f, p }): Sentence["rider"] => ({
+        also: [
+          {
+            move: "GIVE_EFFECT",
+            cards: { cards: [{ moved: "SPECIAL_SUMMON" }, { moved: `${f}_SUMMON` as MoveName }] },
+            effect: given((p as Rule[]).map((rule) => ({ ...rule, to: "THIS_CARD" as const }))),
+            until: ["LEAVES_FIELD_OR_FLIPS", "END_PHASE"],
+          },
+        ],
+      }),
+    ],
+    // Delayed End Phase trigger that only becomes available if the preceding effect resolved this turn (Stardust Dragon)
+    [
+      "During the End Phase , if this effect was activated this turn ( and was not negated ) : {a:act}",
+      ({ a }): Sentence["rider"] => ({
+        also: [
+          {
+            move: "GIVE_EFFECT",
+            cards: THIS,
+            effect: {
+              ...a,
+              kind: "TRIGGER",
+              events: ["PHASE_END"],
+              eventOf: "ANY",
+              where: ["GRAVE"],
+              limit: SOFT,
+            },
+            until: ["LEAVES_FIELD_OR_FLIPS", "END_PHASE"],
+          },
+        ],
+      }),
+    ],
+    // Delayed End Phase banish of the face-up monsters Special Summoned by the preceding effect (PSY-Framegear Gamma)
+    [
+      "During the End Phase , banish the face-up monsters Special Summoned by this effect .",
+      (): Sentence["rider"] => ({
+        also: [
+          delayedPlayerMove(
+            [
+              {
+                move: "BANISH",
+                cards: {
+                  all: {
+                    from: FIELD_MONSTERS,
+                    card: { among: [{ moved: "SPECIAL_SUMMON" }], positions: ["FACEUP"] },
+                  },
+                },
+              },
+            ],
+            { event: "PHASE_END", until: ["END_PHASE"] },
+          ),
+        ],
+      }),
     ],
     // What the effect before it Special Summons is Summoned as another kind of Summon
     [
       "( This is treated as {a:article} {f:frame} Summon . )",
       ({ f }): Sentence["rider"] => ({ summonType: [f] }),
     ],
+    // What the effect before it Special Summons or places is treated as done by another card's effect (Mask Change II,
+    // Form Change, Monster Rebirth, Dark Calling, Test Bear, Sentence of Doom): what checks for that card counts it
+    // (ruling: a-summon-treated-as-with-a-card-is-with-it)
+    ...["This", "This Special Summon"].flatMap((subject) =>
+      ["with", "by the effect of", "with the effect of"].map((by): [string, (s: { x: number[] }) => Sentence["rider"]] => [
+        `( ${subject} is treated as a Special Summon ${by} {x:cardName} . )`,
+        ({ x }) => ({ asIfBy: { move: "SPECIAL_SUMMON", by: { card: { names: x } } } }),
+      ]),
+    ),
+    [
+      "( This is treated as {a:article} {f:frame} Summon with {x:cardName} . )",
+      ({ f, x }): Sentence["rider"] => ({ asIfBy: { move: "SPECIAL_SUMMON", by: { card: { names: x } }, summonType: [f] } }),
+    ],
+    ...["by the effect of {a:article} {y:archetype} monster", "by {a:article} {y:archetype} monster's effect"].map(
+      (by): [string, (s: { y: number[] }) => Sentence["rider"]] => [
+        `( This is treated as a Special Summon ${by} . )`,
+        ({ y }) => ({ asIfBy: { move: "SPECIAL_SUMMON", by: { card: { archetypes: y, types: ["MONSTER"] } } } }),
+      ],
+    ),
+    [
+      "( This is treated as being placed by the effect of {x:cardName} . )",
+      ({ x }): Sentence["rider"] => ({ asIfBy: { move: "PLACE", by: { card: { names: x } } } }),
+    ],
+    // Activation/resolution requirement + optional post-Summon restriction rider (Number C101: Silent Honor DARK)
+    [
+      "{x:cardName} must be in your GY to activate and to resolve this effect .",
+      ({ x }): Sentence["rider"] => ({
+        requires: [control({ card: { names: x }, monster: false }, where("OWN", ["GRAVE"]))],
+      }),
+    ],
+    [
+      "{x:cardName} must be in your GY to activate and to resolve this effect . If this card is Special Summoned this way , it {p:predicates} {u:cardEffectDuration} .",
+      ({ x, p, u }): Sentence["rider"] => ({
+        requires: [control({ card: { names: x }, monster: false }, where("OWN", ["GRAVE"]))],
+        also: [
+          {
+            move: "GIVE_EFFECT",
+            cards: THIS,
+            effect: given((p as Rule[]).map((rule) => ({ ...rule, to: "THIS_CARD" as const }))),
+            until: u,
+          },
+        ],
+      }),
+    ],
+    // Whether the Spell or Trap the effect before it Special Summons as a monster is still a Trap too
+    ...["Trap", "Trap Card"].flatMap(
+      (trap): [string, () => Sentence["rider"]][] => [
+        [
+          `( This card is also still a ${trap} . )`,
+          () => ({ stillTrap: true }),
+        ],
+        [
+          `( This card is NOT treated as a ${trap} . )`,
+          () => ({ stillTrap: false }),
+        ],
+      ],
+    ),
     [
       "Your opponent cannot activate cards or effects when that monster is Special Summoned .",
       (): Sentence["rider"] => ({
@@ -673,6 +1707,44 @@ export const TEXT: Grammar = {
         ],
       }),
     ],
+    // What the cards the effect before it changed to face-down get, those it did change (a monster already face-down
+    // wasn't), for as long as they stay so (Enneacraft - Atori.MAR; its script: RESETS_STANDARD)
+    [
+      "The monsters that were , cannot change their battle positions .",
+      (): Sentence["rider"] => ({
+        moves: [
+          {
+            move: "GIVE_EFFECT",
+            cards: { moved: "CHANGE_POSITION" },
+            effect: given([
+              { effect: "CANNOT_CHANGE_POSITION", to: "THIS_CARD" },
+            ]),
+            until: ["LEAVES_FIELD_OR_FLIPS"],
+          },
+        ],
+      }),
+    ],
+    // A Special Summon / draw / search lock from its activation on (activationTurnLock), with what it spares before or after the turn/Duel
+    ...(
+      [
+        ["the turn", false],
+        ["during the turn", false],
+        ["during the Duel", true],
+      ] as const
+    ).flatMap(([turn, duringDuel]) =>
+      ["effect", "card"].flatMap((activated): Pattern[] => {
+        const when = `${turn} you activate this ${activated}`;
+        const excepted = ({ l, x }: { l: Applied[]; x: Excepted }) => {
+          const locks = excepting(l, x);
+          return locks && activationTurnLock(locks, duringDuel);
+        };
+        return [
+          [`{l:lock} ${when} .`, ({ l }) => activationTurnLock(l, duringDuel)],
+          [`{l:lock} ${when} , {x:lockExcept} .`, excepted],
+          [`{l:lock} , {x:lockExcept} , ${when} .`, excepted],
+        ];
+      }),
+    ),
     // Its player can't activate another after it this turn, and can't activate it after two
     [
       "You can only activate 1 other {a:archetype} monster effect , the turn you activate this effect .",
@@ -705,37 +1777,105 @@ export const TEXT: Grammar = {
   ],
 
   cannotBeNegatedRider: [["This effect cannot be negated", () => true]],
+  /** Leading activation lock applying to this card's effect ("during the Duel you activate this card's effect"). */
+  leadingCardEffectRider: (
+    [
+      ["the turn", false],
+      ["during the turn", false],
+      ["during the Duel", true],
+    ] as const
+  ).flatMap(([turn, duringDuel]): Pattern[] => {
+    const when = `${turn} you activate this card's effect`;
+    const excepted = ({ l, x }: { l: Applied[]; x: Excepted }) => {
+      const locks = excepting(l, x);
+      return locks && activationTurnLock(locks, duringDuel);
+    };
+    return [
+      [`{l:lock} ${when} .`, ({ l }) => activationTurnLock(l, duringDuel)],
+      [`{l:lock} ${when} , {x:lockExcept} .`, excepted],
+      [`{l:lock} , {x:lockExcept} , ${when} .`, excepted],
+    ];
+  }),
+  /** Activation lock applying to all activated effects of this card ("either of this card's effects"). */
+  allEffectsRider: (
+    [
+      ["the turn", false],
+      ["during the turn", false],
+      ["during the Duel", true],
+    ] as const
+  ).flatMap(([turn, duringDuel]): Pattern[] => {
+    const when = `${turn} you activate either of this card's effects`;
+    const excepted = ({ l, x }: { l: Applied[]; x: Excepted }) => {
+      const locks = excepting(l, x);
+      return locks && activationTurnLock(locks, duringDuel);
+    };
+    return [
+      [`{l:lock} ${when} .`, ({ l }) => activationTurnLock(l, duringDuel)],
+      [`{l:lock} ${when} , {x:lockExcept} .`, excepted],
+      [`{l:lock} , {x:lockExcept} , ${when} .`, excepted],
+    ];
+  }),
   /**
    * A Gemini monster's reminder of what the rules give every Gemini monster: once it is Normal Summoned on the field, it is
-   * an Effect Monster with the effects after it. Older texts say "face-up" for "a Normal Monster".
+   * an Effect Monster with the effects after it.
    */
-  geminiReminder: ["a Normal Monster", "face-up"].flatMap((is) =>
-    ["this effect", "these effects"].map(
-      (effects): Pattern => [
-        `While this card is ${is} on the field , you can Normal Summon it to have it become an Effect Monster with ${effects} .`,
-        () => true,
-      ],
-    ),
+  geminiReminder: ["this effect", "these effects"].map(
+    (effects): Pattern => [
+      `While this card is a Normal Monster on the field , you can Normal Summon it to have it become an Effect Monster with ${effects} .`,
+      () => true,
+    ],
   ),
   /** "If it would be destroyed", and why: the destruction a replacement of "it"'s replaces, as a filter of its cause. */
   equipFollowup: [
     ["If it would be destroyed", (): CardFilter => ({})],
-    ["If it would be destroyed by battle", (): CardFilter => ({ reasons: ["BATTLE"] })],
-    ["If it would be destroyed by {c:destructionCause}", ({ c }): CardFilter => c.card],
+    [
+      "If it would be destroyed by battle",
+      (): CardFilter => ({ reasons: ["BATTLE"] }),
+    ],
+    [
+      "If it would be destroyed by {c:destructionCause}",
+      ({ c }): CardFilter => c.card,
+    ],
   ],
 
   // ---- how the card is Summoned ----
+  textSummonWhere: [
+    ["( from your {l:placeList} )", ({ l }): Place[] => l.places],
+    ["from your {l:placeList}", ({ l }): Place[] => l.places],
+  ],
+  textSummonMod: [
+    ["to your center Main Monster Zone", (): Partial<SummonDraft> => ({ zones: ["CENTER"] })],
+    ["{z:specialSummonMods}", ({ z }) => summonMods(z)],
+  ],
   summonText: [
-    [
-      "You can Special Summon this card ( from your {l:placeList} ) to your center Main Monster Zone .",
-      ({ l }): Sentence => ({
-        summon: unclassifiedProcedure({
-          method: "PROCEDURE",
-          from: l.places,
-          zones: ["CENTER"],
-        }),
-      }),
-    ],
+    // Unclassified Special Summon procedures: optional condition, place list, optional zone/position mod, optional cost
+    ...(
+      [
+        ["", () => undefined],
+        ["If {c:condition} , ", ({ c }: { c: { requires?: Condition[] } }) => onlyRequires(c)],
+      ] as const
+    ).flatMap(([cond, getReq]) =>
+      ["", " {m:textSummonMod}"].flatMap((mod) =>
+        ["", " by {g:gerunds}"].map(
+          (by): Pattern => [
+            `${cond}you can Special Summon this card {l:textSummonWhere}${mod}${by} .`,
+            (slots): Sentence | undefined => {
+              const requires = getReq(slots);
+              if (cond && !requires) return undefined;
+              return {
+                summon: unclassifiedProcedure({
+                  method: "PROCEDURE",
+                  from: slots.l,
+                  ...(requires ? { requires } : {}),
+                  ...(mod ? slots.m : {}),
+                  ...(by ? { cost: slots.g } : {}),
+                }),
+              };
+            },
+          ],
+        ),
+      ),
+    ),
     [
       "If {c:conditionClause} , you can Tribute Summon this card face-up by Tributing monsters from your {a:place} and / or your opponent's {b:place} .",
       ({ c, a, b }): Sentence => ({
@@ -746,39 +1886,27 @@ export const TEXT: Grammar = {
         }),
       }),
     ],
-    // A Special Summon procedure of its own, when a condition holds (\"If you control no monsters, you can Special Summon this card (from your hand).\")
-    ...[
-      "If {c:condition} , you can Special Summon this card ( from your {l:placeList} ) .",
-      "If {c:condition} , you can Special Summon this card from your {l:placeList} .",
-    ].map((words): [string, (slots: any) => Sentence | undefined] => [
-      words,
-      ({ c, l }) =>
-        c.requires && Object.keys(c).every((key) => key === "requires")
-          ? {
-              summon: unclassifiedProcedure({
-                method: "PROCEDURE",
-                from: l.places,
-                requires: c.requires,
-              }),
-            }
-          : undefined,
-    ]),
+    ...["in", "from"].map(
+      (prep): Pattern => [
+        `You can Tribute Summon this card face-up by Tributing monsters ${prep} your {a:place} and / or your opponent's {b:place} , while {c:conditionClause} .`,
+        ({ c, a, b }): Sentence => ({
+          tributes: conditionProcedure({
+            from: { own: a.places, opponent: b.places.map(() => "MZONE") },
+            positions: ["FACEUP"],
+            requires: c.requires,
+          }),
+        }),
+      ],
+    ),
     // Summon conditions: how it can be Summoned, and how not
-    ...[
+    [
       "Cannot be Normal Summoned / Set .",
-      "Cannot be Normal Summoned or Set .",
-      "This card cannot be Normal Summoned or Set .",
-    ].map((words): [string, () => Sentence] => [
-      words,
-      () => ({ rules: { cannotNormalSummon: true } }),
-    ]),
-    ...[
+      (): Sentence => ({ rules: { cannotNormalSummon: true } }),
+    ],
+    [
       "Cannot be Special Summoned .",
-      "This card cannot be Special Summoned .",
-    ].map((words): [string, () => Sentence] => [
-      words,
-      () => ({ effects: [summonCondition([{ never: true }])] }),
-    ]),
+      (): Sentence => ({ effects: [summonCondition([{ never: true }])] }),
+    ],
     [
       "Cannot be Special Summoned from the {l:placeList} .",
       ({ l }): Sentence => ({
@@ -786,16 +1914,13 @@ export const TEXT: Grammar = {
       }),
     ],
     // Summoned its own way: only that way, or that way before any other (which an Extra Deck or Ritual Monster must be anyway)
-    ...[
+    [
       "Must be {f:frame} Summoned .",
-      "Must be {f:frame} Summoned and cannot be Special Summoned by other ways .",
-    ].map((words): [string, (slots: any) => Sentence] => [
-      words,
-      ({ f }) => ({
+      ({ f }): Sentence => ({
         effects: [summonCondition([{ summonType: [f] }])],
         rules: { mustBeProperlySummoned: true },
       }),
-    ]),
+    ],
     [
       "Must first be {f:frame} Summoned .",
       (): Sentence => ({ rules: { mustBeProperlySummoned: true } }),
@@ -803,28 +1928,138 @@ export const TEXT: Grammar = {
     // A procedure it must be Summoned by first, or that or its own kind of Summon first: its other Special Summons
     // need it to have been Summoned properly
     ...MADE_BY.flatMap(([by, end, made]) =>
-      FROM_PLACES.flatMap((from): Pattern[] => [
-        [
-          `Must first be Special Summoned ${from} by ${by} ${end}`,
-          (slots): Sentence => ({
-            summon: procedureBy(slots.l.places, made(slots), false),
-            rules: { mustBeProperlySummoned: true },
-          }),
-        ],
-        [
-          `Must first be either {f:frame} Summoned , or Special Summoned ${from} by ${by} ${end}`,
-          (slots): Sentence => ({
-            summon: procedureBy(slots.l.places, made(slots), true),
-            rules: { mustBeProperlySummoned: true },
-          }),
-        ],
-      ]),
+      FROM_PLACES.flatMap((from) =>
+        (
+          [
+            ["", undefined],
+            [" in Defense Position", ["FACEUP_DEFENSE"]],
+            [" in Attack Position", ["FACEUP_ATTACK"]],
+          ] as [string, string[] | undefined][]
+        ).flatMap(([pos, positions]): Pattern[] => [
+          [
+            `Must first be Special Summoned ${from}${pos} by ${by} ${end}`,
+            (slots): Sentence => ({
+              summon: procedureBy(slots.l.places, made(slots), false, positions),
+              rules: { mustBeProperlySummoned: true },
+            }),
+          ],
+          [
+            `Must first be either {f:frame} Summoned , or Special Summoned ${from}${pos} by ${by} ${end}`,
+            (slots): Sentence => ({
+              summon: procedureBy(slots.l.places, made(slots), true, positions),
+              rules: { mustBeProperlySummoned: true },
+            }),
+          ],
+        ]),
+      ),
     ),
-    // By another card's effect: the effect that Special Summons it is one of that card's
+    // By another card's effect: the effect that Special Summons it is one of that card's, or one whose Summon its own text
+    // treats as a Special Summon with that card (Mask Change II's "(This is treated as a Special Summon with "Mask
+    // Change".)"), so the condition names only the card (ruling: a-summon-treated-as-with-a-card-is-with-it)
+    [
+      "Must be Special Summoned by card effect .",
+      (): Sentence => ({
+        effects: [summonCondition([{ effect: { effectTypes: ["ACTIONS"] } }])],
+      }),
+    ],
+    [
+      "Must be Special Summoned by its own effect .",
+      (): Sentence => ({
+        effects: [summonCondition([{ effect: { otherCards: false } }])],
+        rules: { mustBeProperlySummoned: true },
+      }),
+    ],
+    // Mandatory N-Tribute Normal Summon (cannot be Normal Set): Egyptian Gods (Ra, Slifer, Obelisk) & Sphere Mode
+    [
+      "Requires {n:number} Tributes to Normal Summon ( cannot be Normal Set ) .",
+      ({ n }): Sentence => ({
+        summon: conditionProcedure({
+          method: "TRIBUTE",
+          from: ["HAND"],
+          materials: [{ count: exactly(n), role: "ANY", card: { places: ["MZONE"], controller: "OWN" } }],
+          positions: ["FACEUP"],
+        }),
+        effects: [{ kind: "CONDITION", applies: [{ effect: "CANNOT_MSET", to: "THIS_CARD" }] }],
+      }),
+    ],
+    [
+      "Requires {n:number} Tributes from either side of the field to Normal Summon to that side of the field ( cannot be Normal Set ) , then shift control to this card's owner during the End Phase of the next turn .",
+      ({ n }): Sentence => ({
+        summon: conditionProcedure({
+          method: "TRIBUTE",
+          from: ["HAND"],
+          materials: [{ count: exactly(n), role: "ANY", card: { places: ["MZONE"] } }],
+          positions: ["FACEUP"],
+          player: "BOTH",
+        }),
+        effects: [
+          { kind: "CONDITION", applies: [{ effect: "CANNOT_MSET", to: "THIS_CARD" }] },
+          {
+            kind: "AUTO",
+            events: ["SUMMON_SUCCESS"],
+            eventOf: "SELF",
+            does: [
+              {
+                moves: [
+                  delayedPlayerMove(
+                    [{ move: "TAKE_CONTROL", cards: THIS, ofOwner: true }],
+                    { event: "PHASE_END", until: ["NEXT_TURN_END_PHASE"] },
+                  ),
+                ],
+                optional: false,
+              },
+            ],
+          },
+        ],
+      }),
+    ],
+    [
+      "This card's Normal Summon cannot be negated .",
+      (): Sentence => ({
+        effects: [{ kind: "CONDITION", applies: [{ effect: "CANNOT_DISABLE_SUMMON", to: "THIS_CARD" }] }],
+      }),
+    ],
+    [
+      "When Normal Summoned , other cards and effects cannot be activated .",
+      (): Sentence => ({
+        effects: [
+          {
+            kind: "AUTO",
+            events: ["SUMMON_SUCCESS"],
+            eventOf: "SELF",
+            does: [
+              {
+                moves: [
+                  {
+                    move: "CHAIN_LIMIT",
+                    cards: THIS,
+                    card: { states: ["NOT_SELF"] },
+                    canRespond: "NONE",
+                    until: ["CHAIN_END"],
+                  },
+                ],
+                optional: false,
+              },
+            ],
+          },
+        ],
+      }),
+    ],
     [
       "Must be Special Summoned with {x:cardName} .",
       ({ x }): Sentence => ({
         effects: [summonCondition([{ effect: { card: { names: x } } }])],
+        rules: { mustBeProperlySummoned: true },
+      }),
+    ],
+    // First by that card's effect, and any way once it has been Summoned properly (Fossil Warrior Skull Knight's "Must
+    // first be Special Summoned with "Fossil Fusion"": aux.FossilFusionLimit, with its revive limit)
+    [
+      "Must first be Special Summoned with {x:cardName} .",
+      ({ x }): Sentence => ({
+        effects: [
+          summonCondition([{ any: [{ effect: { card: { names: x } } }, thisIs({ statuses: ["PROC_COMPLETE"] })] }]),
+        ],
         rules: { mustBeProperlySummoned: true },
       }),
     ],
@@ -843,8 +2078,14 @@ export const TEXT: Grammar = {
     // A Tribute Summon of its own, with other Tributes: "face-up" only, so not a Tribute Set; otherwise a Tribute Set
     // too (ruling: a-tribute-set-is-a-tribute-summon)
     ...[
-      ["You can Tribute Summon this card face-up by Tributing {s:quantifiedCards} .", true],
-      ["You can Tribute Summon this card by Tributing {s:quantifiedCards} .", false],
+      [
+        "You can Tribute Summon this card face-up by Tributing {s:quantifiedCards} .",
+        true,
+      ],
+      [
+        "You can Tribute Summon this card by Tributing {s:quantifiedCards} .",
+        false,
+      ],
     ].map(([words, faceUp]): [string, (slots: any) => Sentence | undefined] => [
       words as string,
       ({ s }) =>
@@ -880,6 +2121,24 @@ export const TEXT: Grammar = {
       }),
     ],
     [
+      "You can Normal Summon this card without Tributing , but its original ATK becomes {n:number} .",
+      ({ n }): Sentence => ({
+        summon: unclassifiedProcedure({
+          method: "NORMAL",
+          from: ["HAND"],
+          positions: ["FACEUP"],
+          cost: [
+            {
+              move: "GIVE_EFFECT",
+              cards: THIS,
+              effect: given([{ effect: "SET_BASE_ATTACK", to: "THIS_CARD", value: n }]),
+              until: ["LEAVES_FIELD_OR_FLIPS"],
+            },
+          ],
+        }),
+      }),
+    ],
+    [
       "If {c:condition} , you can Normal Summon this card without Tributing .",
       ({ c }): Sentence | undefined =>
         c.requires && Object.keys(c).every((key) => key === "requires")
@@ -893,78 +2152,68 @@ export const TEXT: Grammar = {
             }
           : undefined,
     ],
-    // A Special Summon procedure of its own, by what it does as it is made: its cost ("by Tributing 1 Dragon monster")
-    [
-      "You can Special Summon this card ( from your {l:placeList} ) by {c:gerunds} .",
-      ({ l, c }): Sentence => ({
-        summon: unclassifiedProcedure({ method: "PROCEDURE", from: l.places, cost: c }),
-      }),
-    ],
     // Its Xyz Summon by using one monster, which can only be one with the highest ATK: comparing ATK, it is face-up (a
     // face-down monster shows none). Its materials become this card's; "If you do" is what Summoning it this way costs.
-    [
-      "During the turn , or turn after , your opponent Special Summoned {n:number} or more monsters from the {l:placeList} , you can also {f:frame} Summon this card by using 1 monster you control with the highest ATK ( your choice , if tied ) . ( Transfer its materials to this card . ) If you do , {t:lingeringPlayerMove} .",
-      ({ n, l, f, t }): Sentence => ({
-        summon: conditionProcedure({
-          method: f,
-          from: ["EXTRA"],
-          materials: [
-            {
-              count: one,
-              role: "ANY",
-              card: {
-                among: [
-                  {
-                    who: "HIGHEST",
-                    of: {
-                      all: {
-                        from: { own: ["MZONE"] },
-                        card: { states: ["FACEUP"] },
+    ...["", " to this card"].map(
+      (to): Pattern => [
+        `During the turn , or turn after , your opponent Special Summoned {n:number} or more monsters from the {l:placeList} , you can also {f:frame} Summon this card by using 1 monster you control with the highest ATK ( your choice , if tied ) . ( Transfer its materials${to} . ) If you do , {t:lingeringPlayerMove} .`,
+        ({ n, l, f, t }): Sentence => ({
+          summon: conditionProcedure({
+            method: f,
+            from: ["EXTRA"],
+            materials: [
+              {
+                count: one,
+                role: "ANY",
+                card: {
+                  among: [
+                    {
+                      who: "HIGHEST",
+                      of: {
+                        all: {
+                          from: { own: ["MZONE"] },
+                          card: { states: ["FACEUP"] },
+                        },
                       },
+                      by: "ATTACK",
                     },
-                    by: "ATTACK",
-                  },
-                ],
+                  ],
+                },
               },
-            },
-          ],
-          cost: t,
-          requires: [
-            {
-              any: [0, 1].map(
-                (turnsAgo): Condition => ({
-                  atLeast: n,
-                  of: {
-                    cards: happened(
-                      ["SPSUMMON_SUCCESS"],
-                      { summonedByPlayer: "OPPONENT", summonedFrom: l.places },
-                      turnsAgo,
-                    ),
-                  },
-                }),
-              ),
-            },
-          ],
+            ],
+            cost: t,
+            requires: [
+              {
+                any: [0, 1].map(
+                  (turnsAgo): Condition => ({
+                    atLeast: n,
+                    of: {
+                      cards: happened(
+                        ["SPSUMMON_SUCCESS"],
+                        { summonedByPlayer: "OPPONENT", summonedFrom: l.places },
+                        turnsAgo,
+                      ),
+                    },
+                  }),
+                ),
+              },
+            ],
+          }),
         }),
-      }),
-    ],
+      ],
+    ),
     // A procedure it must be Summoned by: nothing else Summons it (a revive limit, and a condition that never holds);
     // or that or its own kind of Summon
     ...MADE_BY.flatMap(([by, end, made]) =>
       FROM_PLACES.flatMap((from): Pattern[] => [
-        ...[
+        [
           `Must be Special Summoned ${from} by ${by} ${end}`,
-          `Must be Special Summoned ${from} by ${by} , and cannot be Special Summoned by other ways ${end}`,
-        ].map(
-          (words): Pattern => [
-            words,
-            (slots): Sentence => ({
-              summon: procedureBy(slots.l.places, made(slots), false),
-              effects: [summonCondition([{ never: true }])],
-              rules: { mustBeProperlySummoned: true },
-            }),
-          ],
-        ),
+          (slots): Sentence => ({
+            summon: procedureBy(slots.l.places, made(slots), false),
+            effects: [summonCondition([{ never: true }])],
+            rules: { mustBeProperlySummoned: true },
+          }),
+        ],
         [
           `Must be either {f:frame} Summoned , or Special Summoned ${from} by ${by} ${end}`,
           (slots): Sentence => ({
@@ -985,11 +2234,110 @@ export const TEXT: Grammar = {
         rules: { mustBeProperlySummoned: true },
       }),
     ],
+    // Alternate Extra Deck Special Summon procedure with explicit cost gerunds (Thunder Dragon Titan)
+    [
+      "Must be either {f:frame} Summoned , or Special Summoned by {c:gerunds} {r:contactFusionCostEnd}",
+      ({ f, c }): Sentence => ({
+        summon: procedureBy(["EXTRA"], { cost: c }, true),
+        effects: [summonCondition([{ summonType: [f] }])],
+        rules: { mustBeProperlySummoned: true },
+      }),
+    ],
+    // Lava Golem, Steelcage of the Sun God: Contact Fusion to opponent's Main Monster Zone with a post-summon Special Summon limit
+    ...FROM_PLACES.map(
+      (from): Pattern => [
+        `Must be either {f:frame} Summoned , or Special Summoned ${from} to your opponent's Main Monster Zone by {c:contactFusionCost} , but if you Special Summon this card with the second method , you can only Special Summon once for the rest of this turn .`,
+        ({ f, l, c }): Sentence => {
+          const base = procedureBy(l.places, c, true);
+          return {
+            summon: {
+              ...base,
+              player: "OPPONENT",
+              zones: ["MZONE"],
+              cost: [
+                ...(base.cost ?? []),
+                forPlayer([{ effect: "LEFT_SPSUMMON_COUNT", to: { players: "OWN" }, value: 1 }]),
+              ],
+            },
+            effects: [summonCondition([{ summonType: [f] }])],
+            rules: { mustBeProperlySummoned: true },
+          };
+        },
+      ],
+    ),
+    // Alternate Extra Deck Special Summon procedure gated by a hand-activation this turn (Thunder Dragon Colossus)
+    [
+      "Must be either {f:frame} Summoned , or Special Summoned during the turn {a:article} {r:race} monster's effect was activated in the hand , by {c:gerunds} {end:contactFusionCostEnd}",
+      ({ f, r, c }): Sentence => ({
+        summon: {
+          ...procedureBy(["EXTRA"], { cost: c }, true),
+          requires: [
+            {
+              compare: {
+                value: { activations: { player: "BOTH", types: ["MONSTER"], from: ["HAND"], card: { races: [r] } } },
+                is: "AT_LEAST",
+                to: 1,
+              },
+            },
+          ],
+        },
+        effects: [summonCondition([{ summonType: [f] }])],
+        rules: { mustBeProperlySummoned: true },
+      }),
+    ],
+    // Alternate Extra Deck Special Summon procedure gated by a Spell activation this turn (Dark Magician of Destruction)
+    ...FROM_PLACES.map(
+      (from): Pattern => [
+        `Must be either {f:frame} Summoned , or Special Summoned ${from} during the turn a Spell Card or effect is activated , by {c:gerunds} .`,
+        ({ f, l, c }): Sentence => ({
+          summon: {
+            ...procedureBy(l.places, { cost: c }, true),
+            requires: [
+              {
+                compare: {
+                  value: { activations: { player: "BOTH", types: ["SPELL"] } },
+                  is: "AT_LEAST",
+                  to: 1,
+                },
+              },
+            ],
+          },
+          effects: [summonCondition([{ summonType: [f] }])],
+          rules: { mustBeProperlySummoned: true },
+        }),
+      ],
+    ),
     // An Xyz Summon of its own by using 1 monster (Rank-Up)
     ["{s:altXyzSummon}", ({ s }) => s],
     [
       "For this card's Synchro Summon , you can treat {n:number} {x:cardNoun} you control as a Tuner .",
       ({ x }): Sentence => ({ tuner: withoutMonster(x.card) }),
+    ],
+    [
+      "For this card's Synchro Summon , you can treat {n:number} {x:cardNoun} you control as a Level {l:number} Tuner .",
+      ({ x, l }): Sentence => ({
+        tuner: withoutMonster(x.card),
+        effects: [
+          {
+            ...continuous(
+              [
+                {
+                  effect: "SYNCHRO_LEVEL_EX",
+                  to: { places: { own: ["MZONE"] } },
+                  cards: withoutMonster(x.card),
+                  value: l,
+                },
+              ],
+              { where: ["EXTRA"] },
+            ),
+            kind: "CONDITION",
+          },
+        ],
+      }),
+    ],
+    [
+      "For this card's Synchro Summon , you can treat {n:number} {x:cardNoun} in your center Main Monster Zone as a Tuner .",
+      ({ x }): Sentence => ({ tuner: both(withoutMonster(x.card), center()) }),
     ],
   ],
   gerunds: listPatterns("gerund", (g: MoveDraft[][]) => g.flat(), {
@@ -1002,18 +2350,67 @@ export const TEXT: Grammar = {
         take("DISCARD", pickOf(s.count, s.noun, where("OWN", ["HAND"]))),
       ],
     ],
+    ["discarding this card", () => [self("DISCARD", { where: ["HAND"] })]],
     ["Tributing {p:tributes}", ({ p }) => [take("TRIBUTE", p)]],
+    [
+      "Tributing {p:multiTarget}",
+      ({ p }) => {
+        const mzone = (ps?: Place[]) =>
+          ps && holds("a-tribute-takes-monsters-from-the-monster-zone")
+            ? ps.map((pl) => (pl === "ONFIELD" ? "MZONE" : pl))
+            : ps;
+        return [
+          take("TRIBUTE", {
+            ...p,
+            pick: "CHOSEN",
+            from: {
+              ...(p.from.own ? { own: mzone(p.from.own) } : {}),
+              ...(p.from.opponent ? { opponent: mzone(p.from.opponent) } : {}),
+            },
+          }),
+        ];
+      },
+    ],
     [
       "paying {n:number} LP",
       ({ n }): MoveDraft[] => [{ move: "PAY_LP", amount: n, player: "OWN" }],
     ],
-    ["banishing {p:pick}", ({ p }) => [take("BANISH", p)]],
-    ["sending {p:pick} to the GY", ({ p }) => [take("TO_GRAVE", p)]],
     [
-      "shuffling {p:pick} into the Deck",
-      ({ p }) => [take("TO_DECK", p, { deckPlace: ["DECKSHUFFLE"] })],
+      "paying half your LP",
+      (): MoveDraft[] => [
+        {
+          move: "PAY_LP",
+          amount: { divide: [{ lifePoints: "OWN" }, 2], round: "DOWN" },
+          player: "OWN",
+        },
+      ],
     ],
-    ["returning {p:pick} to the hand", ({ p }) => [take("TO_HAND", p)]],
+    ["banishing {m:moved}", ({ m }) => [moving("BANISH", m)]],
+    ["banishing {m:moved} as material", ({ m }) => [moving("BANISH", m)]],
+    ["banishing ( face-down ) {m:moved}", ({ m }) => [moving("BANISH", m, { position: ["FACEDOWN"] })]],
+    ["banishing {m:moved} ( face-down )", ({ m }) => [moving("BANISH", m, { position: ["FACEDOWN"] })]],
+    ["banishing {p:multiTarget}", ({ p }) => [take("BANISH", { ...p, pick: "CHOSEN" })]],
+    ["sending {m:moved} to the GY", ({ m }) => [moving("TO_GRAVE", m)]],
+    ...["into the Deck", "into the Deck / Extra Deck"].map(
+      (words): Pattern => [
+        `shuffling {m:moved} ${words}`,
+        ({ m }) => [moving("TO_DECK", m, { deckPlace: ["DECKSHUFFLE"] })],
+      ],
+    ),
+    [
+      "placing {m:moved} on the bottom of the Deck",
+      ({ m }) => [moving("TO_DECK", m, { deckPlace: ["DECKBOT"] })],
+    ],
+    [
+      "placing {m:moved} on the top of the Deck",
+      ({ m }) => [moving("TO_DECK", m, { deckPlace: ["DECKTOP"] })],
+    ],
+    ...["to the hand", "to the hand / Extra Deck"].map(
+      (words): Pattern => [
+        `returning {m:moved} ${words}`,
+        ({ m }) => [moving("TO_HAND", m)],
+      ],
+    ),
     // "returning 3 monsters (1 Fusion, 1 Synchro, and 1 Xyz) ...": one of each among them
     [
       "returning {s:quantifiedCards} ( 1 {a:frame} , 1 {b:frame} , and 1 {c:frame} ) {at:fromOrInPlaces} to the Extra Deck",
@@ -1029,6 +2426,18 @@ export const TEXT: Grammar = {
         }),
       ],
     ],
+    ["revealing {r:revealed}", ({ r }) => r],
+    [
+      "detaching {n:number} {w:xyzMaterial} from this card",
+      ({ n }) => [
+        take("DETACH", {
+          pick: "CHOSEN",
+          count: exactly(n),
+          from: { own: ["OVERLAY"] },
+          card: { among: [{ who: "MATERIALS_OF", of: THIS }] },
+        }),
+      ],
+    ],
   ],
 
   /** Moving the above cards, a Contact Fusion's materials ("banishing the above cards you control"), and where from. */
@@ -1037,10 +2446,12 @@ export const TEXT: Grammar = {
       "banishing the above cards {at:contactFusionCostPlaces}",
       ({ at }) => aboveMove("BANISH", at),
     ],
-    [
-      "sending the above cards {at:contactFusionCostPlaces} to the GY",
-      ({ at }) => aboveMove("TO_GRAVE", at),
-    ],
+    ...["the above cards", "the correct Fusion Material Monster Cards"].map(
+      (cards): Pattern => [
+        `sending ${cards} {at:contactFusionCostPlaces} to the GY`,
+        ({ at }) => aboveMove("TO_GRAVE", at),
+      ],
+    ),
     // Into the Deck: an Extra Deck monster goes to the Extra Deck, so "the Deck/Extra Deck" says the same
     ...["into the Deck", "into the Deck / Extra Deck"].map(
       (words): Pattern => [
@@ -1118,10 +2529,7 @@ export const TEXT: Grammar = {
   ],
   /** By using 1 monster, after what else it costs ("by discarding 1 Spell, and using ..."). */
   altXyzSummonBy: [
-    [
-      "using {m:altXyzSummonMaterial}",
-      ({ m }): AltXyz => ({ card: m }),
-    ],
+    ["using {m:altXyzSummonMaterial}", ({ m }): AltXyz => ({ card: m })],
     ...["and", ", and", ", then"].map(
       (words): Pattern => [
         `{g:gerund} ${words} using {m:altXyzSummonMaterial}`,
@@ -1130,54 +2538,40 @@ export const TEXT: Grammar = {
     ),
   ],
   /** The one monster it uses, which its player controls, and how it is named as the material. */
-  altXyzSummonMaterial: [
-    "",
-    " as material",
-    " as the material",
-    " as Xyz Material",
-    " as the Xyz Material",
-  ].flatMap((as): Pattern[] => [
-    [`{s:altXyzSummonOne} you control${as}`, ({ s }): CardFilter => s],
-    [
-      `{s:altXyzSummonOne} you control {m:altXyzSummonPostMod}${as}`,
-      ({ s, m }): CardFilter => both(s, m),
-    ],
-    [`{x:cardName} you control${as}`, ({ x }): CardFilter => ({ names: x })],
-    ...[", except", ", other than"].map(
-      (except): Pattern => [
-        `{s:altXyzSummonOne} you control${as} ${except} {x:cardName}`,
-        ({ s, x }): CardFilter => both(s, { none: [{ names: x }] }),
+  altXyzSummonMaterial: ["", " as material", " as the material"].flatMap(
+    (as): Pattern[] => [
+      [`{s:altXyzSummonOne} you control${as}`, ({ s }): CardFilter => s],
+      [
+        `{s:altXyzSummonOne} you control {m:altXyzSummonPostMod}${as}`,
+        ({ s, m }): CardFilter => both(s, m),
       ],
-    ),
-  ]),
+      [`{x:cardName} you control${as}`, ({ x }): CardFilter => ({ names: x })],
+      ...[", except", ", other than"].map(
+        (except): Pattern => [
+          `{s:altXyzSummonOne} you control${as} ${except} {x:cardName}`,
+          ({ s, x }): CardFilter => both(s, { none: [{ names: x }] }),
+        ],
+      ),
+    ],
+  ),
   /**
    * One monster, as a material's filter: "1 "Zoodiac" monster", or one of a Rank ("a Rank 4 or lower Xyz Monster"). The
    * Rank is read here until the card nouns read it (cards.ts), where it belongs.
    */
   altXyzSummonOne: [
     ["{s:quantifiedCards}", ({ s }) => oneMaterial(s)],
-    ...["1", "a"].map(
-      (a): Pattern => [
-        `${a} Rank {r:altXyzSummonRank} {x:cardNoun}`,
-        ({ r, x }): CardFilter =>
-          both(withoutMonster(x.card), { numbers: { RANK: r } }),
-      ],
-    ),
-  ],
-  /** "Rank 4", "Rank 4 or lower", "Rank 5 or 6", "Rank 8, 9, or 10". */
-  altXyzSummonRank: [
-    ["{n:number}", ({ n }) => ({ is: [n] })],
-    ["{n:number} or lower", ({ n }) => ({ max: n })],
-    ["{n:number} or higher", ({ n }) => ({ min: n })],
-    ["{a:number} or {b:number}", ({ a, b }) => ({ is: [a, b] })],
     [
-      "{a:number} , {b:number} , or {c:number}",
-      ({ a, b, c }) => ({ is: [a, b, c] }),
+      "{a:quantifiedCards} or {b:quantifiedCards}",
+      ({ a, b }): CardFilter | undefined => {
+        const fa = oneMaterial(a);
+        const fb = oneMaterial(b);
+        return fa && fb ? { anyOf: [fa, fb] } : undefined;
+      },
     ],
   ],
   /** What the monster it uses is, said after "you control". */
   altXyzSummonPostMod: [
-    ["{m:cardPostMod}", ({ m }): CardFilter => m],
+    ["{m:cardPostMods}", ({ m }): CardFilter => m],
     [
       "with {n:number} or more materials",
       ({ n }): CardFilter => ({ numbers: { MATERIALS: { min: n } } }),
@@ -1201,16 +2595,9 @@ export const TEXT: Grammar = {
   altXyzSummonEnd: [
     [".", () => true],
     [". ( Transfer its materials to this card . )", () => true],
+    [". ( Transfer its materials . )", () => true],
     ["( transfer its materials ) .", () => true],
     ["( transfer its materials to this card ) .", () => true],
-    [
-      ". ( Xyz Materials attached to that monster also become Xyz Materials on this card . )",
-      () => true,
-    ],
-    [
-      ". ( If you used an Xyz Monster , any Xyz Materials attached to it also become Xyz Materials on this card . )",
-      () => true,
-    ],
   ],
 
   // ---- what this card can't be material for (no effect: material-restrictions-are-not-effects) ----
@@ -1251,10 +2638,11 @@ export const TEXT: Grammar = {
   ].map((words): Pattern => [words, ({ f }): string => f]),
   /**
    * "A Fusion Summon of this card can only be done with the above Fusion Materials": no Fusion Substitute stands in for
-   * one (Konami's FAQ of these cards: no effect, and "King of the Swamp" and the like can't be used), so its materials
-   * line's Fusion Summon has no substitutes (konamiReader). So does "Must (first) be Fusion Summoned with the above Fusion
-   * Materials" (Q&A 14263: Gem-Knight Lady Lapis Lazuli can't be Fusion Summoned with "King of the Swamp"), which is a
-   * Summoning condition as well, as "Must (first) be Fusion Summoned" alone is.
+   * one (Konami's FAQ of these cards: no effect, and "King of the Swamp" and the like can't be used), and no effect
+   * Fusion Summons it with no materials (Q&A 18666: "Instant Fusion" can't), so its materials line's Fusion Summon has
+   * neither substitutes nor withoutMaterials (konamiReader). So does "Must (first) be Fusion Summoned with the above
+   * Fusion Materials" (Q&A 14263: Gem-Knight Lady Lapis Lazuli can't be Fusion Summoned with "King of the Swamp"; Q&A
+   * 18666: nor by "Instant Fusion"), which is a Summoning condition as well, as "Must (first) be Fusion Summoned" alone is.
    */
   materialRestrictionAbove: [
     ...["this card", "this monster"].flatMap((card) =>
@@ -1274,19 +2662,14 @@ export const TEXT: Grammar = {
         substitutes: false,
       }),
     ],
-    ...[
+    [
       "Must be Fusion Summoned with the above Fusion Materials .",
-      "Must be Fusion Summoned with the above Fusion Materials and cannot be Special Summoned by other ways .",
-    ].map(
-      (words): Pattern => [
-        words,
-        (): TextSentence => ({
-          effects: [summonCondition([{ summonType: ["FUSION"] }])],
-          rules: { mustBeProperlySummoned: true },
-          substitutes: false,
-        }),
-      ],
-    ),
+      (): TextSentence => ({
+        effects: [summonCondition([{ summonType: ["FUSION"] }])],
+        rules: { mustBeProperlySummoned: true },
+        substitutes: false,
+      }),
+    ],
   ],
 
   // ---- materials ----
@@ -1298,10 +2681,33 @@ export const TEXT: Grammar = {
       "{m:material} {r:materialsRelation}",
       ({ m, r }): Sentence => ({ materials: [m], materialsRequire: r }),
     ],
-    ...["Tokens", "a Token"].map((words): [string, (slots: any) => Sentence] => [
-      `{m:material} {r:materialsRelation} , except ${words}`,
-      ({ m, r }) => ({ materials: [exceptTokens(m)], materialsRequire: r }),
-    ]),
+    // Parenthetical Monster Type list after relation ("2 monsters with different Types (Fiend, Illusion, or Spellcaster)": Nightmare-Eyes Restrict)
+    [
+      "{m:material} {r:materialsRelation} ( {races:races} )",
+      ({ m, r, races }): Sentence => ({
+        materials: [{ ...m, card: both(m.card, { races }) }],
+        materialsRequire: r,
+      }),
+    ],
+    // Parenthetical frame breakdown ("2 Level 6 or higher monsters (1 Fusion + 1 Synchro)": Saint Azamina)
+    [
+      "{m:material} ( {a:number} {fa:frame} + {b:number} {fb:frame} )",
+      ({ m, a, fa, b, fb }): Sentence | undefined =>
+        m.count !== "ALL" && m.count.min === a + b && m.count.max === a + b
+          ? {
+              materials: [
+                { count: exactly(a), role: m.role, card: both(m.card, { types: [fa] }) },
+                { count: exactly(b), role: m.role, card: both(m.card, { types: [fb] }) },
+              ],
+            }
+          : undefined,
+    ],
+    ...["Tokens", "a Token"].map(
+      (words): [string, (slots: any) => Sentence] => [
+        `{m:material} {r:materialsRelation} , except ${words}`,
+        ({ m, r }) => ({ materials: [exceptTokens(m)], materialsRequire: r }),
+      ],
+    ),
   ],
   /** How materials compare with each other, as the conditions on the Summon's materials. */
   materialsRelation: [
@@ -1324,6 +2730,10 @@ export const TEXT: Grammar = {
     ],
     [
       "with different {a:differentProperty} and {b:differentProperty}",
+      ({ a, b }): Condition[] => [different(a), different(b)],
+    ],
+    [
+      "with different {a:differentProperty} and different {b:differentProperty}",
       ({ a, b }): Condition[] => [different(a), different(b)],
     ],
     [
@@ -1351,32 +2761,66 @@ export const TEXT: Grammar = {
     ["{a:material} + {rest:materials}", ({ a, rest }) => [a, ...rest]],
     // Some of them are something more (\"2+ monsters, including a Fiend monster\", \"2 Beast-Warrior monsters, including
     // a WIND \"Ancient Warriors\" monster\")
-    ["{m:material} , including {s:quantifiedCards}", ({ m, s }) => including(m, s)],
-    ["{m:material} including {s:quantifiedCards}", ({ m, s }) => including(m, s)],
-    ...["Tokens", "a Token"].map((words): [string, (slots: any) => Material[]] => [
-      `{m:material} , except ${words}`,
-      ({ m }) => [exceptTokens(m)],
-    ]),
+    [
+      "{m:material} , including {s:quantifiedCards}",
+      ({ m, s }) => including(m, s),
+    ],
+    [
+      "{m:material} including {s:quantifiedCards}",
+      ({ m, s }) => including(m, s),
+    ],
+    ...["Tokens", "a Token"].map(
+      (words): [string, (slots: any) => Material[]] => [
+        `{m:material} , except ${words}`,
+        ({ m }) => [exceptTokens(m)],
+      ],
+    ),
   ],
   material: [
     // A Tuner of some kind ("1 Tuner", "1+ Tuners", "1 DARK Tuner", "1 WIND Machine Tuner") is used as the Tuner
     [
       "{n:number} {x:cardPhrase}",
-      ({ n, x }): Material => materialOf(exactly(n), x),
+      ({ n, x }): Material | undefined => materialOf(exactly(n), x),
     ],
     [
       "{n:number} {x:cardPhrase} {z:monsterZoneFilter}",
-      ({ n, x, z }): Material => {
+      ({ n, x, z }): Material | undefined => {
         const m = materialOf(exactly(n), x);
-        return { ...m, card: both(m.card, z) };
+        return m && { ...m, card: both(m.card, z) };
       },
     ],
-    ...["{n:number} + {x:cardPhrase}", "{n:number} or more {x:cardPhrase}"].map(
-      (words): [string, (slots: any) => Material] => [
-        words,
-        ({ n, x }) => materialOf({ min: n, max: 99 }, x),
-      ],
-    ),
+    [
+      "{n:number} + {x:cardPhrase}",
+      ({ n, x }): Material | undefined => materialOf({ min: n, max: 99 }, x),
+    ],
+    // Where a material must be, on whose side (Fossil Fusion's monsters: "1 Rock monster in your GY + 1 Level 4 or lower
+    // monster in your opponent's GY"; Chimeratech Megafleet Dragon's "1+ monsters in the Extra Monster Zone"). A monster
+    // "on the field" is one in a Monster Zone, face-up if it says so (Favorite HERO Shining Flare Wingman's "1 face-up
+    // monster on the field": c:IsFaceup() and c:IsLocation(LOCATION_MZONE))
+    [
+      "{n:number} {x:cardPhrase} {at:fromOrInPlaces}",
+      ({ n, x, at }: { n: number; x: Noun; at: Where }): Material | undefined => {
+        if (at.card || at.faceUp.length) return undefined;
+        const onField = at.places.length === 1 && at.places[0] === "ONFIELD";
+        if (onField ? !x.monster : at.places.includes("ONFIELD") || x.faceUp) return undefined;
+        const m = materialOf(exactly(n), x);
+        return m && {
+          ...m,
+          card: both(m.card, {
+            places: onField ? ["MZONE"] : at.places,
+            ...(at.side === "BOTH" ? {} : { controller: at.side }),
+            ...(x.faceUp ? { states: ["FACEUP"] } : {}),
+          }),
+        };
+      },
+    ],
+    [
+      "{n:number} + {x:cardPhrase} {z:monsterZoneFilter}",
+      ({ n, x, z }): Material | undefined => {
+        const m = materialOf({ min: n, max: 99 }, x);
+        return m && { ...m, card: both(m.card, z) };
+      },
+    ],
     [
       "{x:cardNames}",
       ({ x }): Material => ({ count: one, role: "ANY", card: { names: x } }),

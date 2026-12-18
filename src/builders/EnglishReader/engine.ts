@@ -21,8 +21,9 @@ export const tokenize = (text: string): Token[] =>
 /** A way of writing a phrase, and what it means from the meanings of the phrases in its slots (by name, or by kind). */
 export type Pattern = [pattern: string, meaning: (slots: any) => unknown];
 /**
- * For each kind of phrase, the ways it is written. Two kinds are built in: number (500) and name (a code from the
- * names stage). So is the bulleted list of any kind (●kind), whose meaning is its phrases' meanings in order.
+ * For each kind of phrase, the ways it is written. Four kinds are built in: number (500), name (the cards and archetypes
+ * a code from the names stage can be), nameNumber (the number in a name it can be: {n#101}) and counter. So is the
+ * bulleted list of any kind (●kind), whose meaning is its phrases' meanings in order.
  */
 export type Grammar = Record<string, Pattern[]>;
 /** What starts each phrase of a list. */
@@ -135,10 +136,20 @@ class Reading_ {
         ? [{ value: parseInt(counter[1], 16), end: at + 1 }]
         : this.expect(at, "a counter");
     }
-    if (kind === "name")
-      return token?.text.startsWith("{") && !token.text.startsWith("{counter#")
-        ? [{ value: codes(token.text), end: at + 1 }]
+    if (kind === "name" || kind === "nameNumber") {
+      const named =
+        token?.text.startsWith("{") && !token.text.startsWith("{counter#")
+          ? codes(token.text)
+          : undefined;
+      if (kind === "nameNumber")
+        return named?.number !== undefined
+          ? [{ value: named.number, end: at + 1 }]
+          : this.expect(at, "the number in a name");
+      // A number alone in quotes is no card's or archetype's name
+      return named && named.cards.length + named.archetypes.length > 0
+        ? [{ value: { cards: named.cards, archetypes: named.archetypes }, end: at + 1 }]
         : this.expect(at, "a name");
+    }
     const key = `${kind}@${at}`;
     let reads = this.known.get(key);
     if (!reads && kind.startsWith(BULLET)) {
@@ -231,11 +242,13 @@ export interface Codes {
   cards: number[];
   archetypes: number[];
 }
-const codes = (token: string): Codes => {
-  const result: Codes = { cards: [], archetypes: [] };
+/** A name code's parts: its cards and archetypes, and the number in a name it can be ({n#101}). */
+const codes = (token: string): Codes & { number?: number } => {
+  const result: Codes & { number?: number } = { cards: [], archetypes: [] };
   for (const code of token.slice(1, -1).split("|"))
     if (code.startsWith("a#"))
       result.archetypes.push(parseInt(code.slice(2), 16));
+    else if (code.startsWith("n#")) result.number = Number(code.slice(2));
     else result.cards.push(Number(code.slice(1)));
   return result;
 };

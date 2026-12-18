@@ -4,6 +4,7 @@ import { Reader } from "../src/builders/EnglishReader/engine.js";
 import { GRAMMAR } from "../src/builders/EnglishReader/grammar.js";
 import { konamiReader } from "../src/builders/EnglishReader/konamiReader.js";
 import type { MoveDraft } from "../src/builders/EnglishReader/phrases.js";
+import { effectCategories } from "../src/builders/scriptWriters/library/categories.js";
 import type { EffectSchema, Move } from "../src/lib/cardSchema.js";
 import { openLibrary } from "../src/lib/library.js";
 import { readingWith } from "../src/lib/ruled.js";
@@ -14,6 +15,9 @@ const reader = new Reader(GRAMMAR);
 /** A card's effects as read. */
 const effects = (code: number): EffectSchema[] =>
   konamiReader(library, code, "test").effects!;
+/** The categories the writers declare for a card's effect (ocgcore's: a bridge encoding, so not in RML). */
+const categories = (code: number, effect: EffectSchema): string[] =>
+  effectCategories(konamiReader(library, code, "test"), effect);
 /** The moves of an effect's resolution, part by part. */
 const moves = (effect: EffectSchema): Move[][] =>
   effect.does!.map((part) => part.moves!);
@@ -32,6 +36,7 @@ test('"inflict damage to your opponent equal to half its original ATK" is DAMAGE
   assert.deepEqual(moves(effect)[1], [
     {
       move: "DAMAGE",
+      reasons: ["EFFECT"],
       amount: {
         divide: [{ number: "BASE_ATTACK", of: { ref: "TARGET" } }, 2],
         round: "UP",
@@ -39,17 +44,17 @@ test('"inflict damage to your opponent equal to half its original ATK" is DAMAGE
       player: "OPPONENT",
     },
   ]);
-  assert.deepEqual(effect.categories, ["DESTROY", "DAMAGE"]);
+  assert.deepEqual(categories(4446672, effect), ["DESTROY", "DAMAGE"]);
 });
 
 test('"Gain 1200 LP." and "Inflict 800 damage to your opponent." are GAIN_LP and DAMAGE, RECOVER and DAMAGE', () => {
   // Poison of the Old Man
   const [effect] = effects(8842266);
   assert.deepEqual(moves(effect), [
-    [{ move: "GAIN_LP", amount: 1200, player: "OWN" }],
-    [{ move: "DAMAGE", amount: 800, player: "OPPONENT" }],
+    [{ move: "GAIN_LP", reasons: ["EFFECT"], amount: 1200, player: "OWN" }],
+    [{ move: "DAMAGE", reasons: ["EFFECT"], amount: 800, player: "OPPONENT" }],
   ]);
-  assert.deepEqual(effect.categories, ["DAMAGE", "RECOVER"]);
+  assert.deepEqual(categories(8842266, effect), ["DAMAGE", "RECOVER"]);
 });
 
 test("life points read with a number, a number for each card counted, or an amount, the same way for each move", () => {
@@ -141,6 +146,7 @@ test('targets in two groups ("1 X you control and 1 card your opponent controls"
   const theirs = { places: ["ONFIELD"], controller: "OPPONENT" };
   assert.deepEqual(move, {
     move: "DESTROY",
+    reasons: ["EFFECT", "DESTROY"],
     cards: { ref: "TARGET" },
     pick: "TARGETED",
     count: { min: 2, max: 2 },
@@ -157,7 +163,7 @@ test('"change all monsters your opponent controls to face-down Defense Position"
   // Floowandereeze and the Dreaming Town
   const effect = effects(41215808)[1];
   assert.deepEqual(moves(effect)[0][0].position, ["FACEDOWN_DEFENSE"]);
-  assert.deepEqual(effect.categories, ["POSITION"]);
+  assert.deepEqual(categories(41215808, effect), ["POSITION"]);
   assert.deepEqual(read("change it to face-up Defense Position"), [
     { move: "CHANGE_POSITION", cards: { ref: "?back-one" }, position: ["FACEUP_DEFENSE"] },
   ]);
@@ -169,6 +175,7 @@ test('"send the top 3 cards of your Deck to the GY" takes the Deck\'s top cards:
   assert.deepEqual(moves(effect)[0], [
     {
       move: "TO_GRAVE",
+      reasons: ["EFFECT"],
       cards: { ref: "DECK_TOP1" },
       pick: "DECK_TOP",
       count: { min: 3, max: 3 },
@@ -176,7 +183,7 @@ test('"send the top 3 cards of your Deck to the GY" takes the Deck\'s top cards:
       from: { own: ["DECK"] },
     },
   ]);
-  assert.deepEqual(effect.categories, ["TOGRAVE", "DECKDES"]);
+  assert.deepEqual(categories(13171876, effect), ["TOGRAVE", "DECKDES"]);
 });
 
 test('"attach X to Y as material" is ATTACH, to a card mentioned before, as "equip X to Y" is', () => {
@@ -218,6 +225,7 @@ test('the cards an excavation leaves are the excavated cards still in the Deck: 
   assert.deepEqual(rest, [
     {
       move: "TO_DECK",
+      reasons: ["EFFECT"],
       cards: { ref: "ALL1" },
       pick: "ALL",
       count: "ALL",

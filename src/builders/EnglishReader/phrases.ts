@@ -56,12 +56,23 @@ export interface PickDraft {
 }
 
 /** A move as read: the pick whose cards it takes (cards is then PICKED), and where it says this card is ("banish this card from your hand"). */
-export interface MoveDraft extends Omit<Move, "effect"> {
+export interface MoveDraft extends Omit<Move, "effect" | "parts"> {
   picked?: PickDraft;
   where?: Place[];
   effect?: Draft;
+  parts?: PartDraft[];
   /** A Token's stats as its text prints them, which konamiReader checks against the Token's database row and leaves out of RML. */
-  tokenStats?: TokenStats;
+  tokenStats?: PrintedStats;
+  /**
+   * A Spell or Trap Special Summoned as a monster (monster): its stats as its text prints them, which konamiReader checks
+   * against the card's own database row and leaves out of RML, as a Token's.
+   */
+  monsterStats?: PrintedStats;
+  /**
+   * A Spell or Trap Special Summoned as a monster: whether it is "also still a Trap" or "NOT treated as a Trap", printed
+   * in the move or in a sentence of its own after it, which konamiReader makes monster.types' TRAP once both are read.
+   */
+  stillTrap?: boolean;
   /**
    * ADD_COUNTER: the most counters of its kind the card can hold, printed after the placement ("place 1 Spell Counter on
    * this card when that Spell resolves (max. 3)"): a limit of the card's, whatever places them (YGOPro's
@@ -70,8 +81,8 @@ export interface MoveDraft extends Omit<Move, "effect"> {
   counterMax?: number;
 }
 
-/** A Token's stats as printed: "(Beast/EARTH/Level 1/ATK 0/DEF 0)"; "?" is null. */
-export interface TokenStats {
+/** A Token's or a Trap Monster's stats as printed: "(Beast/EARTH/Level 1/ATK 0/DEF 0)"; "?" is null. */
+export interface PrintedStats {
   race: string;
   attribute: string;
   level: number;
@@ -82,13 +93,19 @@ export interface TokenStats {
 export interface PartDraft {
   link?: Link;
   optional: boolean;
+  /** Who decides an optional part, when it isn't the effect's player (Part.decides). */
+  decides?: "OPPONENT";
   requires?: Condition[];
   moves: MoveDraft[];
   mode?: number;
   chosenOn?: ModeChosenOn;
+  /** Paid to activate this mode (on the mode's first part), when each mode has its own cost. */
+  modeCost?: MoveDraft[];
+  /** Conditions required to choose/activate this mode (on the mode's first part). */
+  modeLegal?: Condition[];
 }
 
-/** An effect as read: what its words say, before what follows from them (its speed, categories, flags...) is worked out. */
+/** An effect as read: what its words say, before what follows from them (its speed, flags...) is worked out. */
 export interface Draft {
   /**
    * When its words decide it: QUICK ("(Quick Effect)"), CONTINUOUS, AUTO, CONDITION (words that are no effect).
@@ -113,6 +130,12 @@ export interface Draft {
    */
   eventRequires?: Record<string, Condition[]>;
   /**
+   * "This is a Quick Effect if ...": what makes this Ignition Effect a Quick Effect. It is made into two effects that share
+   * their limit (twins): an Ignition Effect while the condition doesn't hold, and a Quick Effect while it does, as the
+   * scripts register it (Bystial Druiswurm's e1 and e2).
+   */
+  quickIf?: Condition[];
+  /**
    * The turn and phase its words say it can be used in ("During your Main Phase"), before its requires: what an Ignition
    * Effect meets anyway, in its player's Main Phase, says nothing for one.
    */
@@ -130,6 +153,11 @@ export interface Draft {
   onActivation?: MoveDraft[];
   does?: PartDraft[];
   applies?: Applied[];
+  /**
+   * "(while ..., this effect (and its activation) cannot be negated)": emits a sibling CONDITION effect with
+   * CANNOT_INACTIVATE (when activation is true) and CANNOT_DISEFFECT on DUEL targeting this effect via sameEffect.
+   */
+  unnegatableWhile?: { requires: Condition[]; activation: boolean };
 }
 
 /**
@@ -178,6 +206,16 @@ export interface Sentence {
     requires?: Condition[];
     /** "(This is treated as a Fusion Summon.)": the kind of Summon its last Special Summon is. */
     summonType?: MoveDraft["summonType"];
+    /**
+     * "(This is treated as a Special Summon with "Mask Change".)", "(This is treated as being placed by the effect of
+     * "Destiny Board".)": the card its last move of this kind is treated as done by (MoveDraft.asIfBy), and the kind of
+     * Summon when it says ("a Fusion Summon with "Dark Fusion"").
+     */
+    asIfBy?: { move: "SPECIAL_SUMMON" | "PLACE"; by: NonNullable<MoveDraft["asIfBy"]>; summonType?: MoveDraft["summonType"] };
+    /** "(This card is also still a Trap.)", "(This card is NOT treated as a Trap.)": its last Special Summon of this card as a monster's (MoveDraft.stillTrap). */
+    stillTrap?: boolean;
+    /** "This is a Quick Effect if ...": the effect before it is a Quick Effect while this holds (Draft.quickIf). */
+    quickIf?: Condition[];
   };
   summon?: SummonDraft;
   /** Other places its Tribute Summon's Tributes can come from (The Great Gallant Bandit). */
@@ -223,6 +261,8 @@ export const BACK_ONE: CardRef = { ref: "?back-one" };
 export const BACK_TARGET: CardRef = { ref: "?back-target" };
 /** "that monster": the monsters mentioned last (Enigmaster Packbit's "discard 1 card, and if you do, place that monster": its target). */
 export const BACK_MONSTER: CardRef = { ref: "?back-monster" };
+/** "that opponent's monster": the monster mentioned last, or the opponent's battling monster in a battle trigger (Tiki Curse). */
+export const BACK_OPPONENT_MONSTER: CardRef = { ref: "?back-opponent-monster" };
 /** "the excavated cards", "the detached material": the cards the last move of this kind took. */
 export const backTo = (move: MoveName): CardRef => ({ ref: `?back:${move}` });
 /** "the number revealed": the cards every move of this kind took, together (Fydraulis Harmonia reveals itself and Synchro Monsters). */
@@ -245,6 +285,12 @@ export interface Noun {
   card: CardFilter;
   monster: boolean;
   faceUp?: boolean;
+  /**
+   * Said as a card by its printed frame ("Monster Card"): what it is as printed (originalTypes), wherever it is on the
+   * field, a monster in a Monster Zone or one equipped as an Equip Spell (Cheesestrat, 2026-12-09). Nothing said of it
+   * ("Level 7 or higher") makes it a monster, whose "field" would be its Monster Zone.
+   */
+  asPrinted?: true;
 }
 
 /** Places as read: whose, which (ONFIELD for "field", whatever is there), the ones said to be face-up, and a zone's filter (the center one). */
@@ -344,6 +390,7 @@ const PROPERTIES = [
   "attributes",
   "originalAttributes",
   "races",
+  "originalRaces",
 ] as const;
 /** The kinds of card a zone of the field shows a face-down card is: a monster, or a Spell or Trap. */
 const SHOWN = ["MONSTER", "SPELL TRAP"];
@@ -357,6 +404,11 @@ export function reveals(card: CardFilter, place: Place): boolean {
   if (PROPERTIES.some((key) => card[key]?.length)) return true;
   if (Object.keys(card.numbers ?? {}).some((number) => number !== "SEQUENCE"))
     return true;
+  // Its own numbers compared (Jade Dragon Mech's "a monster whose current Level is different from its original Level")
+  const own = (value: Value) =>
+    typeof value === "object" && "number" in value && "of" in value &&
+    (value.of as { who?: string }).who === "CHECKED_CARD" && value.number !== "SEQUENCE";
+  if (card.compare?.some(({ value, to }) => own(value) || own(to))) return true;
   if (
     card.types?.length &&
     (place === "REMOVED" || !SHOWN.includes([...card.types].sort().join(" ")))
@@ -374,9 +426,9 @@ export function reveals(card: CardFilter, place: Place): boolean {
  * A filter that needs nothing face-up has its none filters checked the same way ("except with "Power Patron" monsters":
  * those that aren't face-up "Power Patron" monsters).
  *
- * The game reveals its player's own cards as it uses them as a Tribute or Fusion Material, so those show what they are
- * face-down too, and only the words make them face-up; the opponent's face-down cards show nothing. A revealed pick that
- * checks what a face-down card doesn't show is its player's own there, or face-up.
+ * The game reveals its player's own cards in the Monster Zone as it uses them as a Tribute or Fusion Material, so those show what they are
+ * face-down too, and only the words make them face-up; the opponent's face-down cards and face-down banished cards show nothing. A revealed pick that
+ * checks what a face-down card doesn't show is its player's own in the Monster Zone, or face-up.
  *
  * Both are rulings (a-face-down-card-shows-only-its-kind, own-monsters-are-revealed-as-they-are-used): what they add
  * to the filter is marked, against the filter as its words alone make it.
@@ -436,8 +488,10 @@ function locate(
   const here = out.places ?? places;
   if (out.places && out.places.every((place) => place === "MZONE"))
     out = withoutMonster(out);
-  // Words that say face-down decide it ("1 face-down "Ghostrick" monster you control": its player can look at it)
-  if (out.states?.includes("FACEDOWN")) return out;
+  // Words that say face-down decide it ("1 face-down "Ghostrick" monster you control": its player can look at it), and
+  // so does a face-down position ("1 face-down Defense Position "Enneacraft" monster you control")
+  if (out.states?.includes("FACEDOWN") || out.positions?.every((position) => position.startsWith("FACEDOWN")))
+    return out;
   // Of cards that are one thing or another, where only some of them need to be face-up ("1 "Tistina" monster or 1
   // face-down card"): each is what its own words need
   const needsFaceUp = (filter: CardFilter) =>
@@ -461,10 +515,14 @@ function locate(
     const rest = here.filter(
       (place) => !need.includes(place) && place !== "GRAVE",
     );
+    // Only the Monster Zone reveals as it is used: "cards you control" (ONFIELD) can be face-down there, not in the
+    // Spell & Trap Zone (Gladiator Beast Essedarii's FAQ)
+    const revealable: Place[] =
+      revealed && hidden.some((place) => place === "MZONE" || place === "ONFIELD") ? ["MZONE"] : [];
     const or: CardFilter[] = [
       ...(rest.length ? [{ places: rest }] : []),
-      ...(revealed && hidden.length
-        ? [{ places: hidden, controller: "OWN" as const }]
+      ...(revealable.length
+        ? [{ places: revealable, controller: "OWN" as const }]
         : []),
     ];
     if (!or.length)

@@ -18,7 +18,7 @@ import { readingWith } from "../src/lib/ruled.js";
 
 const library = await openLibrary();
 const reader = new Reader(GRAMMAR);
-const MONSTER: Context = { kind: "MONSTER", extraDeck: false, pendulum: false };
+const MONSTER: Context = { kind: "MONSTER", pendulum: false };
 
 /** Without the tags of what rulings gave ($ruled), which a card's reading gathers into its ruled. */
 const untagged = <T>(value: T): T =>
@@ -122,7 +122,6 @@ test("a redirect of this card is an unclassified rule that negating its effects 
     effect("If this face-up card would leave the field, banish it instead.", {
       kind: "TRAP",
       subType: "CONTINUOUS",
-      extraDeck: false,
       pendulum: false,
     })!.kind,
     "CONTINUOUS",
@@ -229,7 +228,7 @@ test("an attack declared, by any monster or involving one; and Life Points compa
 test('a replacement names "a card(s)": a number of them would be a count it checks, which stops rather than be dropped', () => {
   const instead = (cards: string) =>
     effect(`If ${cards} you control would be destroyed, you can destroy this card instead.`);
-  assert.equal(instead("a {a#0xd8} card(s)")!.replaces!.count, "ALL");
+  assert.equal((instead("a {a#0xd8} card(s)")!.replaces as { count: unknown }).count, "ALL");
   assert.equal(instead("2 {a#0xd8} cards"), undefined);
   assert.equal(instead("all {a#0xd8} cards"), undefined);
   assert.equal(instead("up to 2 {a#0xd8} cards"), undefined);

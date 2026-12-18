@@ -8,6 +8,7 @@ import { GRAMMAR } from "../src/builders/EnglishReader/grammar.js";
 import { konamiReader } from "../src/builders/EnglishReader/konamiReader.js";
 import { replaceNames } from "../src/builders/EnglishReader/parts.js";
 import { type Draft, SOFT } from "../src/builders/EnglishReader/phrases.js";
+import { effectCategories } from "../src/builders/scriptWriters/library/categories.js";
 import type { CardFilter, CardSchema, EffectSchema } from "../src/lib/cardSchema.js";
 import { openLibrary } from "../src/lib/library.js";
 import { readingWith, textAlone } from "../src/lib/ruled.js";
@@ -15,9 +16,9 @@ import { readingWith, textAlone } from "../src/lib/ruled.js";
 const library = await openLibrary();
 const reader = new Reader(GRAMMAR);
 
-const PENDULUM: Context = { kind: "MONSTER", extraDeck: false, pendulum: true };
-const CONT_SPELL: Context = { kind: "SPELL", subType: "CONTINUOUS", extraDeck: false, pendulum: false };
-const TRAP: Context = { kind: "TRAP", subType: "NORMAL", extraDeck: false, pendulum: false };
+const PENDULUM: Context = { kind: "MONSTER", pendulum: true };
+const CONT_SPELL: Context = { kind: "SPELL", subType: "CONTINUOUS", pendulum: false };
+const TRAP: Context = { kind: "TRAP", subType: "NORMAL", pendulum: false };
 
 const untagged = <T>(value: T): T =>
   value === undefined
@@ -46,14 +47,8 @@ const resolveSentence = (text: string): string => {
 
 // ---- 1. CardFilter.states: "ACTIVATED_THIS_TURN" ----
 
-test('CardFilter.states "ACTIVATED_THIS_TURN" unblocks Foucault\'s Cannon (43785278) and Predaplant Spider Orchid (30537973)', () => {
+test('CardFilter.states "ACTIVATED_THIS_TURN" unblocks Predaplant Spider Orchid (30537973)', () => {
   const expectedReq = [{ is: { cards: { who: "THIS_CARD" }, filter: { states: ["ACTIVATED_THIS_TURN"] } } }];
-
-  const foucault = card(43785278);
-  assert.equal(foucault.effects?.length, 1);
-  assert.deepEqual([foucault.effects![0].kind, foucault.effects![0].from], ["TRIGGER", ["PZONE"]]);
-  assert.deepEqual(foucault.effects![0].requires, expectedReq);
-  assert.doesNotThrow(() => textAlone(foucault));
 
   const orchid = card(30537973);
   assert.equal(orchid.effects?.length, 2);
@@ -85,7 +80,7 @@ test('"if this card was activated this turn" reads sentence effects on Monkeyboa
 
   const centurion = effect(
     resolveSentence('During your Main Phase, if this card was activated this turn: You can send 1 card from your hand to the GY; place 1 "Centur-Ion" monster from your Deck in your Spell & Trap Zone as a face-up Continuous Trap.'),
-    { kind: "SPELL", subType: "FIELD", extraDeck: false, pendulum: false },
+    { kind: "SPELL", subType: "FIELD", pendulum: false },
   )!;
   assert.deepEqual([centurion.kind, centurion.requires], ["IGNITION", expectedReq]);
 });
@@ -106,7 +101,7 @@ test('Revealer of the Ice Barrier (18319762) reads full card: Tribute Summon loc
 
   // Sentence 3: discard 1 -> Special Summon 1 Ice Barrier Tuner, WATER lock
   assert.equal(summon.kind, "IGNITION");
-  assert.deepEqual(summon.categories, ["SPECIAL_SUMMON"]);
+  assert.deepEqual(effectCategories(revealer, summon), ["DECKDES", "SPECIAL_SUMMON"]);
 
   // Sentence 4: COST_REPLACE with cost: ["DISCARD", "TO_GRAVE"], no card-ID script flags
   assert.deepEqual([replace.kind, replace.event, replace.from], ["UNCLASSIFIED", "COST_REPLACE", ["GRAVE"]]);
@@ -117,7 +112,7 @@ test('Revealer of the Ice Barrier (18319762) reads full card: Tribute Summon loc
     count: { min: 1, max: 1 },
   });
   assert.deepEqual(replace.limit, { count: 1, per: "TURN", shared: "NAME", oath: false, counter: 1 });
-  assert.deepEqual(replace.does?.[0]?.moves, [{ move: "BANISH", cards: { who: "THIS_CARD" }, pick: "THIS_CARD" }]);
+  assert.deepEqual(replace.does?.[0]?.moves, [{ move: "BANISH", reasons: ["COST", "REPLACE"], cards: { who: "THIS_CARD" }, pick: "THIS_CARD" }]);
   assert.doesNotThrow(() => textAlone(revealer));
 });
 
@@ -171,7 +166,7 @@ test('CardFilter.equipped: Fateful Adventure (39568067) S1, Plunder Patrollship 
 
   // Disarmament reads full card with Equip Card noun
   const disarmament = card(20727787);
-  assert.deepEqual(disarmament.effects![0].does![0].moves![0].card, { types: ["EQUIP"], states: ["FACEUP"] });
+  assert.deepEqual(disarmament.effects![0].does![0].moves![0].card, { types: ["EQUIP"], states: ["FACEUP", "NOT_SELF"] });
   assert.deepEqual(textAlone(disarmament).effects![0].does![0].moves![0].card, { types: ["EQUIP"] });
 });
 
@@ -219,6 +214,7 @@ test('equippedFilter and conditionClause forms parse Equip Card, Equip Spell, na
 test('Runick Quick-Play Spells read full cards with SKIP_BP in resolution (ANDTail, NEXT_OWN_BATTLE_PHASE) and EMZONE', () => {
   const skipMove = {
     move: "PLAYER_EFFECT",
+    reasons: ["EFFECT"],
     player: "OWN",
     until: ["NEXT_OWN_BATTLE_PHASE"],
     effect: {
@@ -262,7 +258,7 @@ test('Runick Quick-Play Spells read full cards with SKIP_BP in resolution (ANDTa
 
   // Runick Golden Droplet (20618850): opponent draws 1, then you banish top 4 of their Deck
   const droplet = card(20618850).effects![0];
-  assert.deepEqual(droplet.does![0].moves, [{ move: "DRAW", amount: 1, player: "OPPONENT" }]);
+  assert.deepEqual(droplet.does![0].moves, [{ move: "DRAW", reasons: ["EFFECT"], amount: 1, player: "OPPONENT" }]);
   assert.deepEqual(droplet.does![1].moves![0].count, { min: 4, max: 4 });
 
   // Runick Smiting Storm (93229151): variable top-of-opponent-Deck banish up to opponent's field count

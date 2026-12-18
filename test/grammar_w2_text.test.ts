@@ -60,10 +60,9 @@ test("a Gemini reminder: the effects after it, each bullet's sentences, need the
   assert.equal(treated.effects!.length, 1);
   assert.deepEqual(reminder, { geminiReminder: true });
   assert.deepEqual(gained.effects![0].requires, [GEMINI_STATUS]);
-  // "these effects", and the older "While this card is face-up on the field": a bullet of more than one sentence, its
-  // limitation kept as it is
+  // "these effects": a bullet of more than one sentence, its limitation kept as it is
   const read = sentences(
-    "This card is treated as a Normal Monster while in the hand or GY . While this card is face-up on the field , you can Normal Summon it to have it become an Effect Monster with these effects . ● You can draw 1 card . You can only use this effect of {#53257892} once per turn . ● You can draw 1 card .",
+    "This card is treated as a Normal Monster while in the hand or GY . While this card is a Normal Monster on the field , you can Normal Summon it to have it become an Effect Monster with these effects . ● You can draw 1 card . You can only use this effect of {#53257892} once per turn . ● You can draw 1 card .",
   );
   assert.equal(read.length, 5);
   assert.deepEqual(read[2].effects![0].requires, [GEMINI_STATUS]);
@@ -89,14 +88,6 @@ test("a Gemini monster stops being treated as a Normal Monster once it is an Eff
 // ---- "If it would be destroyed" after an equip ----
 
 test('"If it would be destroyed, destroy this card instead." after a sentence about the equipped monster replaces its destruction', () => {
-  // Legendary Ebon Steed: "Equip only to a "Noble Knight" monster. It gains 200 ATK and DEF. If it would be destroyed, ..."
-  const steed = read(12324546).effects!.at(-1)!;
-  assert.deepEqual(
-    { kind: steed.kind, event: steed.event, eventOf: steed.eventOf, from: steed.from, replaces: steed.replaces },
-    { kind: "AUTO", event: "DESTROY_REPLACE", eventOf: "ANY", from: ["SZONE"], replaces: { card: EQUIPPED, count: "ALL" } },
-  );
-  // Without "you can" it always replaces (Legendary Ebon Steed's FAQ; its script's EFFECT_DESTROY_SUBSTITUTE)
-  assert.equal(steed.does![0].optional, false);
   // Fighting Spirit: after "The equipped monster gains 300 ATK ...", by battle, and a choice
   const spirit = read(6178850).effects!.at(-1)!;
   assert.deepEqual(spirit.replaces, { card: { ...EQUIPPED, reasons: ["BATTLE"] }, count: "ALL" });

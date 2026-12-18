@@ -21,10 +21,23 @@ export interface CardSchema {
   summons?: SummonMethod[];
   /** In order: the effects ocgcore registers, in the same order, then the held ones. */
   effects?: EffectSchema[];
-  /** Which reader built this (RML's commit), and from which script (sha256 of its bytes, hex), so a rebuild only redoes changed cards. */
-  source: { readerVersion: string; scriptHash: string };
+  /** Which reader built this (RML's commit), from which script (sha256 of its bytes, hex), and optional custom/unreleased card provenance. */
+  source: CardSource;
   /** What the rulings give it that its text doesn't say, for a card read from its text. */
   ruled?: Ruled[];
+}
+
+export type CardSourceOrigin = "database" | "unreleased" | "custom";
+
+export interface CardSource {
+  readerVersion: string;
+  scriptHash: string;
+  /** Where the card's printed data and text came from: omitted (or "database") for cards.cdb; "unreleased" or "custom" for custom/ definitions. */
+  origin?: CardSourceOrigin;
+  /** Relative path under the custom cards folder (e.g. "unreleased/angelechy.json") when origin is "unreleased" or "custom". */
+  customFile?: string;
+  /** sha256 (hex) of the custom card's normalized definition, when origin is "unreleased" or "custom". */
+  customHash?: string;
 }
 
 /**
@@ -145,11 +158,14 @@ export interface CardRules {
   counterLimits?: { counter: number; max: number }[];
   /**
    * What other cards' checks know it by, besides its printed data: the cards its text mentions (aux.IsCodeListed; YGOPro's
-   * aux.AddCodeList, EDOPro's s.listed_names), the archetypes of monsters it mentions (aux.IsSetNameMonsterListed;
-   * aux.AddSetNameMonsterList, s.listed_series), the cards and archetypes it names as material (aux.IsMaterialListCode,
-   * aux.IsMaterialListSetCard; aux.AddMaterialCodeList and material_setcode, s.material and s.material_setcode), and the
-   * counters it places and mentions (aux.IsCounterAdded; counter_add_list and mentioned_counter, s.counter_place_list and
-   * s.counter_list). What a summon procedure records of its own materials isn't here: its summons say it.
+   * aux.AddCodeList, EDOPro's s.listed_names), archetypes it names in text (EDOPro's s.listed_series / Card.ListsArchetype),
+   * archetypes of specific monsters whose card names its text mentions (YGOPro's aux.AddSetNameMonsterList /
+   * aux.IsSetNameMonsterListed; EDOPro computes this dynamically from s.listed_names via Card.ListsCodeWithArchetype), the
+   * cards and archetypes it names as material (aux.IsMaterialListCode, aux.IsMaterialListSetCard; aux.AddMaterialCodeList
+   * and material_setcode, s.material and s.material_setcode; YGOPro omits aux.AddMaterialCodeList / aux.AddCodeList when
+   * already registered by AddFusionProc* or EnableChangeCode), and the counters it places and mentions (aux.IsCounterAdded;
+   * counter_add_list and mentioned_counter, s.counter_place_list and s.counter_list). What a summon procedure records of its
+   * own materials isn't here: its summons say it.
    */
   listed?: Listed;
   /**
@@ -162,6 +178,7 @@ export interface CardRules {
 export interface Listed {
   mentions?: number[];
   mentionsArchetypes?: number[];
+  mentionsMonsterArchetypes?: number[];
   materials?: number[];
   materialArchetypes?: number[];
   countersPlaced?: number[];
@@ -227,6 +244,8 @@ export interface SummonMethod {
   withoutMaterials?: boolean;
   /** The zones it is Summoned to, when not any (Move.zones' names: Elfnote Lucina's procedure, to the CENTER one). */
   zones?: string[];
+  /** Whose field it is Summoned to, when not its player's (OPPONENT: Lava Golem; BOTH: Sphere Mode). */
+  player?: Side;
   /** How often it can be Summoned this way ("You can only Special Summon "Elfnote Lucina" once per turn this way"). */
   limit?: Limit;
   /** A procedure's condition, without its "if c==nil" check and what its materials say (minc, Duel.CheckTribute). */
@@ -289,12 +308,28 @@ export type EffectKind =
  *   "Witchcrafter" Spell/Trap from your Deck to the GY instead"). The scripts mark these with a player flag of the card's
  *   code that the replaced cards' scripts check (Walpurgis's 32353566, Bystreet's and Scroll's 83289866): RML says what
  *   is replaced, and a writer of scripts writes the flag.
+ * - SEND_REPLACE: cards about to be sent to a place (to) other than by destruction, those that match card (Madolche
+ *   Chateau's "If a monster(s) in your GY would be returned to the Deck by the effect of a "Madolche" monster, you can add
+ *   it to your hand instead": what sends them is in the effect's requires, its chainLink; Neos Fusion's "...or shuffled
+ *   into the Extra Deck by its own effect, you can banish this card from your GY instead": to ["EXTRA"], count "ALL").
+ *   EACH: its player decides for each of them whether it is replaced (Madolche Chateau's FAQ, ③). Its does names them
+ *   REPLACED_CARDS. EFFECT_SEND_REPLACE, or a redirect it gives each one (Madolche Chateau's script: TO_DECK_REDIRECT).
+ * - DAMAGE_REPLACE: damage a player would take, for these reasons (EFFECT, BATTLE), which its does replaces (Black-Winged
+ *   Dragon's "If you would take damage from a card effect, place 1 Black Feather Counter on this card instead":
+ *   EFFECT_REPLACE_DAMAGE with EFFECT_NO_EFFECT_DAMAGE). Damage made a gain of as much LP ("they gain that much LP,
+ *   instead") is a rule, REVERSE_DAMAGE, not a replacement with a does.
+ * - normalDraw, on a TRIGGER on PREDRAW (its player's Draw Phase, before the normal draw): "instead of conducting your
+ *   normal draw". Activating it gives up its player's normal draw that turn, whether or not it resolves, and it can be
+ *   activated only while they could still conduct one (Konami's FAQ of Sylvan Waterslide and others; the scripts'
+ *   aux.IsPlayerCanNormalDraw and aux.GiveUpNormalDraw).
  *
- * Other replacements will be shapes of their own once they read: a send's (SEND_REPLACE: Madolche Chateau), damage's
- * (DAMAGE_REPLACE: Black-Winged Dragon), a counter removed as a cost.
+ * Other replacements will be shapes of their own once they read: a counter removed as a cost.
  */
 export type Replacement =
   | { card: CardFilter; count: Count }
+  | { card: CardFilter; to: Place[]; count: Count | "EACH" }
+  | { damage: { player: Side; reasons: string[] } }
+  | { normalDraw: true }
   | {
       /** The cost move replaced (DISCARD, TRIBUTE, BANISH, DETACH), or several alternatives (Revealer of the Ice Barrier's "discard, or send a card(s) from your hand to the GY": ["DISCARD", "TO_GRAVE"]). */
       cost: MoveName | MoveName[];
@@ -329,7 +364,7 @@ export interface EffectSchema {
   mandatory: boolean;
   /** Spell Speed 1-3, null for effects that aren't activated. */
   speed?: 1 | 2 | 3;
-  /** What it responds to (FREE_CHAIN, SUMMON_SUCCESS, PHASE_END during the End Phase, PHASE_START_DRAW at the start of the Draw Phase...), DESTROY_REPLACE or COST_REPLACE for a replacement (see Replacement), or MERGED (see merged); null for CONTINUOUS. */
+  /** What it responds to (FREE_CHAIN, SUMMON_SUCCESS, PHASE_END during the End Phase, PHASE_START_DRAW at the start of the Draw Phase, PREDRAW before its normal draw...), DESTROY_REPLACE, COST_REPLACE, SEND_REPLACE or DAMAGE_REPLACE for a replacement (see Replacement), or MERGED (see merged); null for CONTINUOUS. */
   event?: string;
   /**
    * A MERGED event: the events it waits for (SPSUMMON_SUCCESS; TO_GRAVE and REMOVE), happening once for
@@ -357,8 +392,6 @@ export interface EffectSchema {
   offered: { own: string[]; opponent: string[] };
   /** Its text as a card string id (code * 16 + k): option labels name it. null when it has none. */
   description?: number;
-  /** What it says it does (SetCategory). */
-  categories?: string[];
   /** What it tells responders it will do (SetOperationInfo): what Ash Blossom and Ghost Belle read. */
   declares?: Declared[];
   /** "Choose 1 of these effects": each mode, with its own legality (Clown Crew Meteor's two) and when it is chosen. */
@@ -451,6 +484,9 @@ export type Value =
   | { countOf: Counted }
   /** A card's number (its name) as it is now, or as printed. */
   | { code: CardRef; original?: true }
+  /** A card's Monster Type (RACE_ flag) or Attribute (ATTRIBUTE_ flag) as it is now (Cocatorium the Heavy Metal Avian). */
+  | { race: CardRef }
+  | { attribute: CardRef }
   /** Which time a card is where it is (c:GetFieldID()): new each time it moves, so a card that left and came back isn't the same. */
   | { fieldId: CardRef }
   /** The turn, counted from 1 for the duel's first. */
@@ -467,9 +503,30 @@ export type Value =
   /**
    * How many effects a player has activated this turn (the effect's player when not given) of cards of these types
    * (MONSTER: monster effects) whose card matches ("You can only activate 1 other "Mulcharmy" monster effect, the
-   * turn you activate this effect": YGOPro's scripts count them with a global check).
+   * turn you activate this effect": YGOPro's scripts count them with a global check); from: where the effect was
+   * activated from ("in the hand or GY", CHAININFO_TRIGGERING_LOCATION).
    */
-  | { activations: { player?: Side; types?: string[]; card?: CardFilter } }
+  | {
+      activations: {
+        player?: Side;
+        types?: string[];
+        /** Card activations only (ACTIVATE: Spell/Trap Card activations, not GY/field effects). */
+        effectTypes?: string[];
+        from?: Place[];
+        card?: CardFilter;
+        /** The phases they were activated in (Triple Tactics Talent's "during your Main Phase this turn": MAIN1, MAIN2). */
+        phases?: string[];
+        /** Only activations that occurred while this card was face-up on its controller's field (Multirole). */
+        whileOnField?: true;
+        /** Only activations in the current Chain (Angelechy Castellan's "each player can only activate 1 card or effect per Chain"). */
+        inChain?: true;
+      };
+    }
+  /**
+   * A number its player chooses as the move is made, from min to max (Duel.AnnounceNumber: Spell Power Attainment's
+   * "remove any number of Spell Counters from your field"); no max: as many as the move can make.
+   */
+  | { chosen: { min: Value; max?: Value } }
   /** One divided by the other, rounded down or up (math.floor(atk/2), math.ceil(Duel.GetLP(tp)/2): "half, rounded up"). */
   | { divide: [Value, Value]; round: "DOWN" | "UP" }
   /** The smallest of these (math.min(ft,2): as many as there are free zones, at most 2), or the largest (math.max). */
@@ -486,12 +543,18 @@ export type Value =
    * "the total original ATK of the Synchro Monsters used as material").
    */
   | { sum: { cards: CardRef; number: CardNumber; card?: CardFilter } }
+  /**
+   * What this card's activation declared (DECLARE): the Type's RACE_ flag, the Attribute's ATTRIBUTE_ flag, the card's
+   * number (CODE: Dirge of the Lost Dragon's "the declared card", a filter's names), or a declared Level (LEVEL:
+   * Theorealize Overdrive's "declare a Level from 1 to 10").
+   */
+  | { declared: "RACE" | "ATTRIBUTE" | "CODE" | "LEVEL" }
   | { unread: string };
 
 export interface Limit {
   count: number;
-  /** TWO_TURNS: not again the next turn (Mirrorjade the Iceblade Dragon). */
-  per: "TURN" | "TWO_TURNS" | "DUEL" | "CHAIN" | "WHILE_FACE_UP";
+  /** TWO_TURNS: not again the next turn (Mirrorjade the Iceblade Dragon). BATTLE: once per battle (Trirealm Rift Judgment). */
+  per: "TURN" | "TWO_TURNS" | "DUEL" | "CHAIN" | "WHILE_FACE_UP" | "BATTLE";
   /** COPY: this copy only (soft). CARD: this copy's effects together. NAME: every copy (hard). Or another card's number it shares with. */
   shared: "COPY" | "CARD" | "NAME" | number;
   /**
@@ -524,6 +587,8 @@ export interface Mode {
    * can only use each effect of "Clown Crew Diabolo" once per turn)"): numbered with the card's other counters.
    */
   limit?: Limit;
+  /** Paid to activate this mode, when each mode has its own cost (Vanquish Soul monsters' Attribute reveals). */
+  cost?: Move[];
 }
 
 export type ModeChosenOn = "ACTIVATION" | "RESOLUTION";
@@ -558,11 +623,20 @@ export type Link =
  */
 export interface Part {
   part: number;
-  /** How it follows the parts before it; null for the first part, of the resolution or of its mode. */
+  /**
+   * How it follows the parts before it; null for the first part of the resolution, or of a mode that starts it. A mode
+   * chosen as it resolves after parts of every mode follows them as its first part's link says (Branded Opening's
+   * "Discard 1 card, then take 1 … and either add it to your hand or Special Summon it": THEN on each mode).
+   */
   link?: Link;
   level: Extract<Level, "EFFECT" | "SUBSEQUENT">;
   /** "You can": the player decides on resolution. */
   optional: boolean;
+  /**
+   * Who decides an optional part, when it isn't the effect's player: OPPONENT for "your opponent can Special Summon 1
+   * monster from their hand" (Dominus Spark: Duel.SelectYesNo(1-tp)), whose moves are then theirs.
+   */
+  decides?: "OPPONENT";
   /** Only in this mode (modes[].mode). */
   mode?: number;
   /** What every move of the part needs, besides its "you can" and its mode. */
@@ -616,6 +690,7 @@ export type MoveName =
   | "ADD_COUNTER"
   | "REMOVE_COUNTER"
   | "NEGATE_ACTIVATION"
+  | "NEGATE_SUMMON"
   | "NEGATE_EFFECT"
   | "NEGATE_ON_CHAIN"
   | "NEGATE_ATTACK"
@@ -664,7 +739,41 @@ export type MoveName =
   | "ADJUST"
   | "ADJUST_ALL"
   /** Two monsters in Main Monster Zones switch zones: cards and to (Elfnote Lucina: "switch the locations of this card ... and the monster in your center Main Monster Zone"). */
-  | "SWAP_ZONES";
+  | "SWAP_ZONES"
+  /**
+   * What its player declares or chooses as the card is activated (onActivation: "Activate this card by declaring 1
+   * Monster Type"), which declare says. Konami's FAQ makes it part of the activation, like choosing a target (DNA
+   * Surgery, 7 Completed, Boompoline!!), so nothing stops it but stopping the activation. What the card says of the
+   * declared value afterwards ("that Type", "the declared card", "depending on the choice") refers to it as
+   * { declared } (a Value or a Condition), or as DECLARED in a filter's races or attributes. Its requires: what only some
+   * values can make hold, which the player can declare only those of (Nephe Shaddoll Fusion's ruling: not the target's own
+   * Attribute, { not: { is: { cards: TARGET, filter: { attributes: [DECLARED] } } } }).
+   */
+  /**
+   * Replaces the resolving effect of the chain link responded to with `parts` (Duel.ChangeChainOperation:
+   * Prototype Sky Striker Ace - Amatsu's `make the activated effect become "Destroy 1 "Sky Striker Ace" Link Monster
+   * your opponent controls"`). The replacement parts resolve from the point of view of the player whose effect was
+   * changed.
+   */
+  | "CHANGE_EFFECT"
+  /** A card's name can be treated as another's, or a resolution block repeated `amount` times in sequence (Subspace Battle). */
+  | "REPEAT"
+  | "DECLARE";
+
+/**
+ * What a DECLARE declares: a Monster Type (RACE), an Attribute, a card name (CODE), an unused Monster Zone of either
+ * player, Main or Extra (UNUSED_MZONE: Boompoline!!'s, as its FAQ says), or one of the words of a choice ({ oneOf }: 7
+ * Completed's "ATK or DEF", ["ATTACK", "DEFENSE"]). The card's activation holds what was declared for as long as the
+ * card stays on the field.
+ */
+export type Declaration =
+  | "RACE"
+  | "ATTRIBUTE"
+  | "CODE"
+  | "UNUSED_MZONE"
+  | "USED_OPPONENT_MZONE"
+  | "LEVEL"
+  | { oneOf: string[] };
 
 /**
  * How a move's cards were picked. TARGETED: on activation, and it targets. CHOSEN: on
@@ -710,6 +819,19 @@ export interface Move {
    */
   to?: CardRef;
   /**
+   * FUSION_SUMMON: what is done with its materials, when they aren't sent to the GY: BANISH ("by banishing Fusion
+   * Materials mentioned on it from your hand, field, and/or GY") or TO_DECK ("by shuffling its materials … into the
+   * Deck"). They are still its Fusion Materials (Branded Banishment's, Albion the Branded Dragon's scripts).
+   */
+  materialMove?: MoveName;
+  /**
+   * FUSION_SUMMON / LINK_SUMMON: additional material pools allowed when Summoning a monster matching `for` (Invocation's
+   * "If Summoning an "Invoked" Fusion Monster this way, you can also banish monsters from your field and/or either
+   * player's GY as material"; W:P Fancy Ball's "you can also use 1 Link-2 or lower monster your opponent controls").
+   * `materialMove` is what is done with materials taken from this pool when not sent to the GY (default TO_GRAVE).
+   */
+  extraMaterials?: { for?: CardFilter; to: CardRef; materialMove?: MoveName; count?: Count }[];
+  /**
    * APPLY_EFFECT: the effect of its cards it applies, by when that effect activates: its event (EffectSchema.event, of the
    * card itself) and what the card must be as it happens ("when it is sent to the GY as Synchro Material": BE_MATERIAL,
    * a card in the GY by SYNCHRO), as that effect's own event and requires say.
@@ -738,21 +860,56 @@ export interface Move {
    * say what each seat did.
    */
   seat?: 0 | 1;
-  /** REASON_: COST, EFFECT, DISCARD, MATERIAL... */
+  /**
+   * Why the cards it moves are moved, as REASON_ names, which the cards keep for what checks them afterwards (a
+   * trigger's or a condition's CardFilter.reasons): COST for a cost, EFFECT for what an effect does, with REPLACE for
+   * what a replacement does instead, and the kind of move it is (DISCARD, RELEASE for a Tribute, DESTROY, TEMPORARY for
+   * a banish until a later phase). Several hold at once: a Tribute paid as a cost is COST and RELEASE. Every move in RML
+   * has them: the reader gives them once a card is read, from where each move is (EnglishReader/reasons.ts says how).
+   */
   reasons?: string[];
   position?: string[];
+  /**
+   * SPECIAL_SUMMON: the kind of Summon it is, when the move says (FUSION...: "(This is treated as a Fusion Summon.)"), or
+   * SELF: by its card's own effect, as a Spell or Trap Special Summons itself as a monster (YGOPro's SUMMON_VALUE_SELF),
+   * which "If Summoned this way" checks (CardFilter.summonedBy).
+   */
   summonType?: string[];
   /**
+   * SPECIAL_SUMMON of a Spell or Trap as a monster ("Special Summon this card as an Effect Monster (Rock/DARK/Level 4/ATK
+   * 1800/DEF 1000) (this card is also still a Trap)"; YGOPro's c:AddMonsterAttribute): the card's types while it is a
+   * monster. MONSTER and its frame (EFFECT or NORMAL), TUNER if printed among its stats, and TRAP unless the text says it
+   * is "NOT treated as a Trap". Its Type, Attribute, Level, ATK and DEF are the card's own database row's, which the
+   * printed stats only repeat (the reader warns where they differ), as a Token's are. races and attributes: DECLARED, for
+   * a card whose Type and Attribute are those its activation declared (Quantum Cat's "with that Type and Attribute",
+   * whose database row has none); otherwise left out.
+   */
+  monster?: { types: string[]; races?: string[]; attributes?: string[] };
+  /**
    * Which zones it puts the cards in, when not any: CENTER (the center Main Monster Zone), LINKED (a zone a Link Monster
-   * points to), EMZONE (an Extra Monster Zone, 0x60); PLACE: PZONE (a Pendulum Zone) or SZONE (a Spell & Trap Zone), when the card could go to either.
+   * points to), EMZONE (an Extra Monster Zone, 0x60), ADJACENT_COLUMNS (Main Monster Zones in columns adjacent to this
+   * card); PLACE: PZONE (a Pendulum Zone) or SZONE (a Spell & Trap Zone), when the card could go to either.
    */
   zones?: string[];
+  /** The card's owner (c:GetOwner()) performs this move and uses their own places, rather than the effect's controller (Angelechy Enlisted). */
+  ofOwner?: true;
+  /** The controller (or previous controller, after leaving the field) of this card takes this move (Ghost Mourner & Moonlit Chill's "its controller takes damage"). */
+  ofController?: CardRef;
   /**
    * SPECIAL_SUMMON: what it ignores (SUMMON_CONDITIONS: "ignoring its Summoning conditions"; REVIVE_LIMIT: that the monster
    * must first be Summoned properly, "Special Summon 1 Ritual Monster from your hand"). Neither makes the Summon a proper
    * one: a monster that wasn't Summoned properly before still can't be revived after.
    */
   ignoring?: ("SUMMON_CONDITIONS" | "REVIVE_LIMIT")[];
+  /**
+   * The move is treated as done by another card's effect, as its text says: "(This is treated as a Special Summon with
+   * "Mask Change".)", "(This is treated as a Fusion Summon with "Dark Fusion".)", "(This is treated as a Special Summon by
+   * a "Gladiator Beast" monster's effect.)", "(This is treated as being placed by the effect of "Destiny Board".)". What
+   * checks for a move by that card counts it (ruling: a-summon-treated-as-with-a-card-is-with-it). card: the card, or
+   * any card, it is treated as done by. effect: which of that card's effects, by its position (EffectSchema.index), when
+   * the text says; left out, the card's effect that makes this move.
+   */
+  asIfBy?: { card: CardFilter; effect?: number };
   /** SPECIAL_SUMMON: done at the same time as the other Special Summons marked together, once SUMMONS_COMPLETE comes (Duel.SpecialSummonStep). */
   together?: true;
   /**
@@ -761,17 +918,37 @@ export interface Move {
    */
   deckPlace?: string[];
   counter?: string;
+  /** DECLARE: what is declared, each in turn (Quantum Cat's "1 Monster Type and 1 Attribute": RACE, then ATTRIBUTE). */
+  declare?: Declaration[];
+  /** DECLARE: each value can be declared at most once this turn across copies of this card (NAME: Acropolis) or by this copy (COPY). */
+  uniqueThisTurn?: "NAME" | "COPY";
   /** GIVE_EFFECT and PLAYER_EFFECT (Mirrorjade's End Phase destruction): the effect, read the same way, and how long it lasts. */
   effect?: EffectSchema;
+  /** REPEAT: the resolution parts applied `amount` times in sequence (Subspace Battle). */
+  parts?: Part[];
+  /**
+   * An onActivation move undone if the activation is negated, as a negated activation was never made: the lock of "You
+   * cannot Special Summon … the turn you activate this effect" (EFFECT_FLAG_OATH, as a Limit's oath; ruling:
+   * activation-turn-locks-are-oaths). Without it, what is done on activation stays (a reveal).
+   */
+  oath?: true;
   /**
    * GIVE_EFFECT, PLAYER_EFFECT, REMEMBER a flag: when it ends. The card's events: LEAVES_FIELD_OR_FLIPS
    * (RESETS_STANDARD: it leaves the field or is flipped face-down), LEAVES_FIELD (not flipping),
-   * LEAVES_FIELD_EXCEPT_TO_FIELD, or each event by name (RESET_TOGRAVE...); a phase (END_PHASE,
-   * STANDBY_PHASE...); NEXT_OWN_BATTLE_PHASE (its player's next Battle Phase they are able to enter, as Runick's
-   * "skip your next Battle Phase after activation": multiple skips collapse onto that same Battle Phase, matching
-   * Konami's FAQ and c20618850.lua); OWN_NEXT_TURN_END, the End Phase of its player's next turn (Fydraulis Harmonia's
-   * "until the end of your next turn": RESET_SELF_TURN, twice on its player's turn); CHAIN_END; and RESET_DISABLE,
-   * RESET_SELF_TURN, RESET_OPPO_TURN... by name.
+   * LEAVES_FIELD_EXCEPT_TO_FIELD, or each event by name (RESET_TOGRAVE...); delayed-trigger / phase tokens:
+   * - same-turn or very next occurrence: END_PHASE, STANDBY_PHASE, DRAW_PHASE, BATTLE_PHASE, BATTLE_START;
+   * - strictly next turn (never fires on the activation turn, e.g. DPE "during the Standby Phase of the next turn"):
+   *   NEXT_TURN_END_PHASE, NEXT_TURN_STANDBY_PHASE, NEXT_TURN_DRAW_PHASE;
+   * - player-owned next turn (paired with requires: [{ turn: "OWN" | "OPPONENT" }] on the inner AUTO effect):
+   *   OWN_NEXT_TURN_END, OWN_NEXT_STANDBY_PHASE, OWN_NEXT_DRAW_PHASE,
+   *   OPPONENT_NEXT_END_PHASE, OPPONENT_NEXT_STANDBY_PHASE, OPPONENT_NEXT_DRAW_PHASE;
+   * - NEXT_OWN_BATTLE_PHASE (its player's next Battle Phase they are able to enter, as Runick's
+   *   "skip your next Battle Phase after activation": multiple skips collapse onto that same Battle Phase, matching
+   *   Konami's FAQ and c20618850.lua);
+   * - WHILE_TARGETING, for as long as this card keeps targeting them (CARD_IT_TARGETS: it ends when this card leaves
+   *   the field or stops targeting them, and doesn't apply while this card's effects are negated, as this card's rules
+   *   on its target don't: Shattered Axe's "It loses 500 ATK" each Standby Phase, whose FAQ says "as long as this card
+   *   is in the Spell & Trap Zone"); CHAIN_END; and RESET_DISABLE, RESET_SELF_TURN, RESET_OPPO_TURN... by name.
    * Empty for one that never ends. CHAIN_LIMIT: CHAIN_END, THIS_CHAIN_LINK, or SUMMON: the chain that responds to the
    * Summon of its cards (Theorealize Past Lull's "Your opponent cannot activate cards or effects when that monster is
    * Special Summoned"). BANISH: when the cards come back, for a banishment that lasts until then ("banish both until
@@ -793,6 +970,13 @@ export interface Move {
    * not once (END_PHASE 2: the end of the next turn).
    */
   times?: number;
+  /**
+   * PLAYER_EFFECT of an AUTO effect: which time its event comes, counted from now on the turns its requires allow, it
+   * applies on, when not the first. Gold Sarcophagus's "During your 2nd Standby Phase after this card's activation": 2,
+   * with until STANDBY_PHASE and RESET_SELF_TURN, times 2, so only its player's Standby Phases count (c75500286.lua
+   * counts them in its effect's label).
+   */
+  occurrence?: number;
   /** REMEMBER a flag: its EFFECT_FLAG_s (CLIENT_HINT: shown on the card, with description; OATH). */
   flags?: string[];
   /** REMEMBER a flag with CLIENT_HINT: the string shown on the card. */
@@ -801,6 +985,8 @@ export interface Move {
   canRespond?: "NONE" | "YOU";
   /** What this move needs besides its part's. */
   requires?: Condition[];
+  /** Cost paid only if its player chooses to on activation ("When you activate this card, you can also Tribute 1 Plant monster"). */
+  optional?: true;
   /**
    * What the cards its pick takes must be together, as they are picked (S:P Little Knight's two targets, "including a
    * monster you control"; Elfnote June Pride's "up to 1 ... each from your hand, Deck, and GY"): its cards is the pick.
@@ -814,7 +1000,12 @@ export interface Applied {
    * effect its label object holds, as their own (EFFECT_TYPE_GRANT: the Weather Painter's Canvases). Or a rule no
    * engine has an EFFECT_ for: ACTIVATE_AS_QUICK, the Ignition Effects of the cards it reaches can be activated as
    * Quick Effects (Ars Magna - "Citrinitas"; YGOPro's scripts give each "Ars Magna" monster a Quick copy of its
-   * effect that checks for Citrinitas's own number).
+   * effect that checks for Citrinitas's own number). COPY_EFFECTS: the cards it reaches gain, as their own, every
+   * effect printed on the card whose number its value is, continuous ones included, as that card's text is read
+   * (ruling: copied-effects-are-the-printed-ones): "replace this effect with that monster's original effects"
+   * (Phantom of Chaos), "this card gains that monster's effects" (Raidraptor - Rising Rebellion Falcon). Its value is
+   * fixed by the effect that gives it, so the copy stays when that card leaves where it was. What the copied effects
+   * say of "this card" is the card that has them. The scripts' c:CopyEffect(code, reset).
    */
   effect: string;
   /**
@@ -828,6 +1019,8 @@ export interface Applied {
   to:
     | "THIS_CARD"
     | "EQUIPPED_MONSTER"
+  /** The monster(s) equipped to this card by its own effect (Relinquished, Relinquished Anima). */
+  | "EQUIPPED_BY_THIS"
     | "ATTACHED_TO"
     | "CARD_IT_TARGETS"
     | "DUEL"
@@ -855,11 +1048,37 @@ export interface Applied {
   /** Checks of its value or target function that aren't about a card (an immunity's: the kind of effect it is immune to). */
   requires?: Condition[];
   /**
+   * MODIFY_EFFECT: surgical changes applied to the effects of the cards this rule reaches, without overwriting other
+   * fields or dropping untouched `requires` clauses (PSY-Framelord Lambda's waiving of "you control no monsters" on
+   * "PSY-Framegear" monsters in the hand; also generalizes speed/zone/condition modifications for custom or new cards).
+   */
+  modifies?: EffectPatch;
+  /**
    * INDESTRUCTABLE_COUNT: its count of destructions is never given back (EFFECT_FLAG_NO_TURN_RESET). Without it the count
    * starts again each turn, as "the first time ... would be destroyed ... each turn" says; "the first time" with no turn
    * counts once for as long as the effect applies (Empty Machine's).
    */
   noTurnReset?: true;
+  /**
+   * COPY_EFFECTS given by a move: the copied effects take the place of the effect whose resolution gives them, for as
+   * long as they last ("replace this effect with that monster's original effects"), so the card doesn't have that
+   * effect until then. Where the GIVE_EFFECT is says which effect that is, so it isn't named here. A printed effect
+   * read as twins (Infernoid Decatron's "If this card is Normal or Special Summoned") names the twin that resolved; the
+   * other's event, this card's Summon, can't happen while it is on the field to have the copy. The scripts don't
+   * remove it: they rely on its once per turn (Phantom of Chaos's c30312361.lua).
+   */
+  replacing?: true;
+}
+
+export interface EffectPatch {
+  /** Override the target effect's kind (e.g. IGNITION -> QUICK). */
+  kind?: EffectKind;
+  /** Additional places the target effect can be activated from (e.g. HAND). */
+  addFrom?: Place[];
+  /** Specific condition clauses removed from the target effect's `requires` (leaving all other clauses intact). */
+  removeRequires?: Condition[];
+  /** Additional condition clauses added to the target effect's `requires`. */
+  addRequires?: Condition[];
 }
 
 /**
@@ -942,6 +1161,7 @@ export interface Range {
 /** The numbers of a card a filter can check. */
 export type CardNumber =
   | "LEVEL"
+  | "ORIGINAL_LEVEL"
   /** Its Level as printed, whatever changes it (GetOriginalLevel: Vidolium's "whose original Level is 12"). */
   | "ORIGINAL_LEVEL"
   | "RANK"
@@ -953,11 +1173,25 @@ export type CardNumber =
   | "PRINTED_ATTACK"
   | "PRINTED_DEFENSE"
   | "MATERIALS"
+  /** How many Xyz Materials it had before leaving the field (Laevatein, Generaider Boss of Shadows). */
+  | "PREVIOUS_MATERIALS"
+  /** How many Equip Cards are equipped to it (c:GetEquipCount(): Jupiter's "equipped with 3 or more Equip Cards"). */
+  | "EQUIPS"
   | "SEQUENCE"
+  /**
+   * Its zone's number before it left the field (GetPreviousSequence): 5 or more for an Extra Monster Zone, as SEQUENCE is
+   * where it is now (Sky Striker Ace - Roze's "an opponent's monster in the Extra Monster Zone is destroyed by battle").
+   */
+  | "PREVIOUS_SEQUENCE"
   /** This turn: how many monsters it has battled (GetBattledGroupCount), attacks declared (GetAttackAnnouncedCount), attacks made (GetAttackedCount). */
   | "BATTLED"
   | "ATTACKS_DECLARED"
-  | "ATTACKS";
+  | "ATTACKS"
+  /**
+   * The number in its name ("Number 101: Silent Honor ARK", "Number C39: Utopia Ray": aux.GetXyzNumber): Seventh One's "a
+   * number between "101" and "107" in its name". A card with no number in its name has none, so no range holds.
+   */
+  | "NAME_NUMBER";
 
 /**
  * What a card has to be. Every field present is a check, ANDed with the others; a field left out
@@ -982,16 +1216,33 @@ export interface CardFilter {
   originalArchetypes?: number[];
   /** Any of these card numbers, or names worked out when it is checked (a name kept: c:IsCode(e:GetLabel())). */
   names?: Value[];
-  /** Its text mentions one of these (aux.IsCodeListed). */
-  mentions?: number[];
+  /** Any of these as its printed original name (IsOriginalCodeRule: Called by the Grave). */
+  originalNames?: Value[];
+  /** Its text mentions one of these (aux.IsCodeListed), or a name worked out when it is checked (Vidolia's "that revealed monster's name"). */
+  mentions?: Value[];
+  /**
+   * Its text mentions one of these counters, by code: its rules' listed.countersMentioned (Spell Power Attainment's "1 card
+   * ... that mentions "Spell Counter" in its text": aux.IsCounterAdded, mentioned_counter, EDOPro's s.counter_list).
+   */
+  mentionsCounters?: number[];
   /** The text of one of these cards mentions it (aux.IsCodeListed(ec,c:GetCode()): Exosister Betrayal's "1 "Exosister" monster mentioned on that monster"). */
   mentionedBy?: CardRef[];
+  /** One of these cards lists its name as material (aux.IsMaterialListCode(ec,c:GetCode()): Sorcerer of the Swamp). */
+  materialOf?: CardRef[];
+  /** In the same column as one of these cards (c:GetColumnGroup(): Junora's "monsters your opponent controls in the same column as the "Elfnote" monster(s) you control"). */
+  sameColumnAs?: CardRef;
+  /** In a Monster Zone or Spell & Trap Zone adjacent to one of these cards (Angelechy Disturbance). */
+  adjacentTo?: CardRef;
   /** It lists one of these as material (aux.IsMaterialListCode). */
   listsAsMaterial?: number[];
+  /** Any of these Attributes (DARK), or DECLARED: the Attribute this card's activation declared (DECLARE; "that Attribute"). */
   attributes?: string[];
   /** Any of these as its printed Attribute, whatever changes it (GetOriginalAttribute: Chaos Angel's materials). */
   originalAttributes?: string[];
+  /** Any of these Types (ZOMBIE), or DECLARED: the Type this card's activation declared (DECLARE; "Monsters of that Type"). */
   races?: string[];
+  /** Any of these as its printed Type, whatever changes it (GetOriginalRace: Haggard Lizardose's "a monster that was originally Reptile"). */
+  originalRaces?: string[];
   numbers?: Partial<Record<CardNumber, Range>>;
   /** Where it is, and where it was. */
   places?: Place[];
@@ -1008,15 +1259,26 @@ export interface CardFilter {
   detachable?: { count: number; reasons: string[] };
   /**
    * What it is now: FACEUP, FACEDOWN, NEGATED, REVEALED, FORBIDDEN, IN_BATTLE, LINKED, LINKED_TO_THIS (a monster this card
-   * points to), GEMINI_STATUS (a Gemini monster Normal Summoned again: an Effect Monster), STILL_ON_CHAIN, IMMUNE_TO_THIS,
+   * points to), POINTED_TO (in a zone any Link Monster points to: Duel.GetLinkedZone), CO_LINKED (it and a Link Monster
+   * point to each other: c:GetMutualLinkedGroupCount()>0), SAME_COLUMN (in this card's column), GEMINI_STATUS (a Gemini monster Normal Summoned again: an Effect Monster), STILL_ON_CHAIN, IMMUNE_TO_THIS,
    * ONLY_ONE_ALLOWS, HAS_FUSION_MATERIALS, NOT_SELF, LEAVES_FREE_MZONE, ARRIVED_THIS_TURN (it came to where it is this turn,
    * c:GetTurnID()==Duel.GetTurnCount(): Clown Crew Malabarisme's "except the turn it was sent there"), ACTIVATED_THIS_TURN
-   * (a card activated this turn: Continuous/Field/Pendulum Spells' "if this card was activated this turn")...
+   * (a card activated this turn: Continuous/Field/Pendulum Spells' "if this card was activated this turn"), ACTIVATED_EFFECT_IN_MZONE_THIS_TURN
+   * (a monster that activated its effect(s) in the Monster Zone this turn: Dark Ceruvim Irisfil's "that did not activate its effects in the Monster Zone this turn"), IN_DECLARED_ZONE
+   * (in the zone this card's activation chose, DECLARE UNUSED_MZONE: Boompoline!!'s "that zone"), IN_CHOSEN_ZONES
+   * (in the zones this effect's activation chose, DECLARE USED_OPPONENT_MZONE: Sun God of Darkness's "those zones"), FLIPPED_FACE_UP
+   * (was flipped face-up since it came to the field / was last flipped face-down: Enneacraft's "After this card was
+   * flipped face-up, while it is in the Monster Zone")...
    */
   states?: string[];
   controller?: Side;
   wasController?: Side;
-  /** SUMMON_TYPE_ names: ADVANCE is a Tribute Summon. */
+  /** Original owner of the card (c:GetOwner(): Angelechy Problem's "Monster Card you own"). */
+  owner?: Side;
+  /**
+   * SUMMON_TYPE_ names: ADVANCE is a Tribute Summon. SELF: Special Summoned by its card's own effect, as a Spell or Trap
+   * Summons itself as a monster ("If Summoned this way": Move.summonType SELF).
+   */
   summonedBy?: string[];
   summonedFrom?: Place[];
   summonedByPlayer?: Side;
@@ -1024,12 +1286,19 @@ export interface CardFilter {
   reasons?: string[];
   /** Whose card or effect moved it (c:GetReasonPlayer(): Wind Pegasus @Ignister's "destroyed by ... an opponent's card effect"). */
   reasonPlayer?: Side;
+  /** The card whose effect moved it (c:GetReasonEffect():GetHandler(): Whisker Blitzclique's "destroyed by your "Blitzclique" card effect"). */
+  reasonCard?: CardFilter;
   statuses?: string[];
   /** Effects on it (IsHasEffect). */
   hasEffects?: string[];
   /** Flags earlier effects put on it (REMEMBER: Memory names them): set or not. */
   flags?: { flag: string; set: boolean }[];
   counters?: string[];
+  /**
+   * This many counters of each of these kinds can be placed on it now (c:IsCanAddCounter(counter,count): Pitch-Black Power
+   * Stone's "1 other face-up card on the field that you can place a Spell Counter on").
+   */
+  canPlaceCounters?: { counter: number; count: number }[];
   /** It is equipped with a card matching this filter (c:GetEquipGroup():IsExists(...): Fateful Adventure's "a monster ... equipped with an Equip Spell"). */
   equipped?: CardFilter;
   /** Other cards it needs (Rhapsodia's cost: an "Elfnote" in the GY with another Attribute). */
@@ -1065,6 +1334,12 @@ export interface Need {
    * filter checks (CHECKED_CARD), or of the card a continuous effect applies to (AFFECTED_CARD): c:GetControler().
    */
   viewOf?: "CHECKED_CARD" | "AFFECTED_CARD";
+  /**
+   * What the count cards must be together, as a move's pickRequires (its cards are the ones picked): a target no move
+   * takes, only cards among it (Secreterion Dragon's "target 1 Dragon and 1 Spellcaster monster in your GY; Special
+   * Summon 1, and if you do, place the other on the bottom of the Deck").
+   */
+  pickRequires?: Condition[];
 }
 
 /**
@@ -1082,6 +1357,15 @@ export type CardRef =
    */
   | { who: Who; of?: CardRef; role?: "TUNER" | "NON_TUNER"; by?: CardNumber }
   | { cards: CardRef[] }
+  /**
+   * The cards the last earlier move of the effect with this name (in its cost or resolution) put where it sends them, of
+   * those it was to move: not one it couldn't move, nor one that went elsewhere instead (a replacement, "banish it if it
+   * leaves the field"). Enneacraft Reverth's "draw cards equal to the number shuffled" (its script counts the cards now in
+   * the Deck or Extra Deck, g:FilterCount(Card.IsLocation,nil,LOCATION_DECK+LOCATION_EXTRA), not its operated group);
+   * Enneacraft - Atori.MAR's "Change all your opponent's monsters to face-down Defense Position. The monsters that were,
+   * cannot change their battle positions." (a monster already face-down wasn't).
+   */
+  | { moved: MoveName; by?: Side }
   /** The cards a memory keeps (an effect's OBJECT). */
   | { memory: Memory }
   | { token: number }
@@ -1090,16 +1374,19 @@ export type CardRef =
   /** Every card that matches, in places, as a group no move picks (Artmage Diactorus: the monsters on your field, for how many Types they have). */
   | { all: { from: Places; card: CardFilter } }
   /**
-   * The cards these events happened to in a turn, once for each time (a monster Summoned twice is there twice), that
-   * matched card as it happened: this turn, or turnsAgo turns before (1: the turn before). Nibiru, the Primal Being's "if
-   * your opponent Normal or Special Summoned 5 or more monsters this turn"; YGOPro's scripts count them with global checks.
+   * The cards these events happened to in a turn (or across the whole duel when duringDuel is true), once for each time
+   * (a monster Summoned twice is there twice), that matched card as it happened: this turn, or turnsAgo turns before
+   * (1: the turn before). Nibiru, the Primal Being's "if your opponent Normal or Special Summoned 5 or more monsters
+   * this turn"; Raise Moon's "during the Duel you activate this effect". YGOPro's scripts count them with global checks.
    */
-  | { happened: { events: string[]; card?: CardFilter; turnsAgo?: number } }
+  | { happened: { events: string[]; card?: CardFilter; turnsAgo?: number; duringDuel?: true } }
   | { unread: string };
 
 export type Who =
   | "THIS_CARD"
   | "EVENT_CARDS"
+  /** Of a SEND_REPLACE: the cards it keeps from where they would go, each one it replaces (not every card being sent). */
+  | "REPLACED_CARDS"
   | "CHAIN_LINK"
   | "CHAIN_LINK_CARD"
   /** The cards the chain link responded to targets (Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS)). */
@@ -1107,12 +1394,19 @@ export type Who =
   /** The chain link before the one responded to, and its card (Zalen the Shackled Dragon's "the first effect"). */
   | "PREVIOUS_CHAIN_LINK"
   | "PREVIOUS_CHAIN_LINK_CARD"
+  /** All chain links activated before this effect in this Chain, and their cards (Enneacraft - Atil.SPIA). */
+  | "PRECEDING_CHAIN_LINKS"
+  | "PRECEDING_CHAIN_LINK_CARDS"
   /** of: the monster whose Summon used them as material (c:GetMaterial(): "the materials used for its Synchro Summon"). */
   | "SUMMON_MATERIALS"
+  /** The monster this card was used as material for (c:GetReasonCard(), on BE_MATERIAL). */
+  | "REASON_CARD"
   | "ATTACKER"
   | "ATTACK_TARGET"
   | "BATTLE_TARGET"
   | "EQUIPPED_MONSTER"
+  /** The monster(s) equipped to this card by its own effect (Relinquished, Relinquished Anima). */
+  | "EQUIPPED_BY_THIS"
   | "CARD_IT_TARGETS"
   | "MOVED_BY_LAST_STEP"
   | "TRIBUTABLE"
@@ -1128,6 +1422,8 @@ export type Who =
   | "OPPONENT_BATTLING_MONSTER"
   /** of: the Xyz Monster whose materials they are. */
   | "MATERIALS_OF"
+  /** of: the monster whose equipped cards they are (c:GetEquipGroup(): Galaxy-Eyes Full Armor Photon Dragon's "Equip Cards equipped to this card"). */
+  | "EQUIPS_OF"
   /** of: the group, the highest or lowest by a number. */
   | "HIGHEST"
   | "LOWEST";
@@ -1150,8 +1446,11 @@ export type Counted =
    */
   | { cardTypes: { cards: CardRef; among: string[] } }
   | { freeZones: Places; forExtraDeck: boolean }
-  /** Cards an earlier move of the effect moved (SUCCEEDED), or the counters a REMOVE_COUNTER removed ("for each Black Feather Counter removed"). */
-  | { moved: MoveName }
+  /**
+   * Cards an earlier move of the effect moved, as CardRef's { moved } says ("the number shuffled", "the number banished"),
+   * or the counters a REMOVE_COUNTER removed ("for each Black Feather Counter removed").
+   */
+  | { moved: MoveName; by?: Side }
   /** A coin's or die's result. */
   | { result: MoveName };
 
@@ -1163,6 +1462,7 @@ export type Property =
   | "ATTRIBUTE"
   | "RACE"
   | "LEVEL"
+  | "ORIGINAL_LEVEL"
   | "RANK"
   /** Where it is (Elfnote June Pride: at most 1 from each of the hand, Deck and GY). */
   | "PLACE";
@@ -1205,6 +1505,16 @@ export type Condition =
   | { phase: string[] }
   /** In the Damage Step, damage has been calculated. */
   | { damageCalculated: true }
+  /**
+   * This held as the effect was activated, whatever holds as it resolves (Knightmare Phoenix's "then, if this card was
+   * co-linked when this effect was activated, you can draw 1 card"): a writer checks it then and keeps the answer.
+   */
+  | { whenActivated: Condition }
+  /**
+   * Nothing has been done yet in the current phase: no card or effect activated, no Summon (not
+   * Duel.CheckPhaseActivity()): "At the start of your Main Phase 1" (Pot of Extravagance, Amabie).
+   */
+  | { phaseStart: true }
   /** The turn player can still enter their Battle Phase this turn (Duel.IsAbleToEnterBP). */
   | { canEnterBattlePhase: true }
   /**
@@ -1231,6 +1541,13 @@ export type Condition =
         from?: Place[];
         negatable?: "EFFECT" | "ACTIVATION";
         card?: CardFilter;
+        /**
+         * It was activated while this card was face-up on the field, and this card hasn't left the field or been turned
+         * face-down since: for a CHAIN_SOLVED effect, a chain link this card saw activated (YGOPro's aux.chainreg flag;
+         * Royal Magical Library's "Each time a Spell Card is activated, place 1 Spell Counter on this card when that Spell
+         * resolves", ruling placing-counters-each-time-makes-no-chain-link).
+         */
+        activatedWhileOnField?: true;
       };
     }
   | { chainLinks: number }
@@ -1265,13 +1582,24 @@ export type Condition =
   /** The effect being of these EFFECT_TYPE_s (ACTIVATE: the card's own activation). */
   | { effectIs: string[] }
   | { summonType: string[] }
+  /**
+   * A lock's Summon being in one of these positions (FACEDOWN_DEFENSE...): the Enneacraft monsters' "You cannot Special
+   * Summon ..., except in face-down Defense Position" locks Summons in any other (YGOPro's
+   * EFFECT_LIMIT_SPECIAL_SUMMON_POSITION, whose target is given sumpos).
+   */
+  | { summonPosition: string[] }
   | { mode: number }
   | { optional: true }
   /** Never holds (aux.FALSE: a card that can't be Special Summoned at all). */
   | { never: true }
+  /** This card's activation chose this one of the words of its { oneOf } DECLARE (7 Completed's ATTACK: "depending on the choice"). */
+  | { declared: string }
   | { unread: string };
 
-/** A monster's stats as a check gives them, for one that isn't a card yet (a Token). */
+/**
+ * A monster's stats as a check gives them, for one that isn't a card yet (a Token). Its races and attributes can be
+ * DECLARED, as a filter's: what this card's activation declared (Quantum Cat's "with that Type and Attribute").
+ */
 export interface MonsterStats {
   name: number;
   archetypes?: number[];

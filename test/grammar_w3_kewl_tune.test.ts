@@ -7,6 +7,8 @@ import { test } from "node:test";
 import { Reader } from "../src/builders/EnglishReader/engine.js";
 import { GRAMMAR } from "../src/builders/EnglishReader/grammar.js";
 import { konamiReader } from "../src/builders/EnglishReader/konamiReader.js";
+import { replaceNames } from "../src/builders/EnglishReader/parts.js";
+import { effectCategories } from "../src/builders/scriptWriters/library/categories.js";
 import type { CardSchema, EffectSchema, Move } from "../src/lib/cardSchema.js";
 import { openLibrary } from "../src/lib/library.js";
 import { readingWith } from "../src/lib/ruled.js";
@@ -63,11 +65,12 @@ test("the hand Synchro Material sentence is no effect: CONDITION, which nothing 
 test("Kewl Tune Synchro: a Special Summon lock split by its duration, after the card resolves", () => {
   const [activation] = effects(78058681);
   assert.equal(activation.kind, "ACTIVATE");
-  assert.deepEqual(activation.categories, ["TOHAND", "SPECIAL_SUMMON", "SEARCH"]);
+  assert.deepEqual(effectCategories(card(78058681), activation), ["TOHAND", "SPECIAL_SUMMON", "SEARCH"]);
   const lock = activation.does!.at(-1)!;
   assert.deepEqual(lock.moves, [
     {
       move: "PLAYER_EFFECT",
+      reasons: ["EFFECT"],
       player: "OWN",
       until: ["END_PHASE"],
       effect: {
@@ -86,7 +89,7 @@ test("Kewl Tune Synchro: a Special Summon lock split by its duration, after the 
 test("Kewl Tune Playlist: its bullets applied in sequence, APPLY_EFFECT, then the lock", () => {
   const [activation] = effects(40847034);
   assert.equal(activation.modes, undefined);
-  assert.deepEqual(activation.categories, ["TOHAND"]);
+  assert.deepEqual(effectCategories(card(40847034), activation), ["TOHAND"]);
   assert.deepEqual(
     activation.does!.map((part) => [part.link, part.moves!.map((move) => move.move)]),
     [
@@ -114,11 +117,12 @@ test("Kewl Tune Loudness War: rules on the same cards after ', also', and the ba
   assert.deepEqual(rules.applies![1].requires, [{ effect: { player: "OPPONENT" } }]);
   assert.equal(copy.kind, "QUICK");
   assert.equal(copy.event, "CHAINING");
-  assert.equal(copy.categories, undefined);
+  assert.deepEqual(effectCategories(card(41069676), copy), []);
   assert.deepEqual(copy.cost![0].cards, { ref: "CHOSEN1" });
   assert.deepEqual(moves(copy), [
     {
       move: "APPLY_EFFECT",
+      reasons: ["EFFECT"],
       cards: { ref: "CHOSEN1" },
       appliedEffect: { event: "BE_MATERIAL", card: { places: ["GRAVE"], reasons: ["SYNCHRO"] } },
     },
@@ -127,10 +131,11 @@ test("Kewl Tune Loudness War: rules on the same cards after ', also', and the ba
 
 test("Kewl Tune Crackle: the opponent's Extra Deck looked at, banished from until the End Phase, and that monster's ATK", () => {
   const [onSummon, onGrave] = effects(39576656);
-  assert.deepEqual(onSummon.categories, ["REMOVE", "ATKCHANGE"]);
+  assert.deepEqual(effectCategories(card(39576656), onSummon), ["REMOVE", "ATKCHANGE"]);
   const [look, banish, gain] = moves(onSummon);
   assert.deepEqual(look, {
     move: "REVEAL",
+    reasons: ["EFFECT"],
     cards: { ref: "ALL1" },
     pick: "ALL",
     count: "ALL",
@@ -141,11 +146,13 @@ test("Kewl Tune Crackle: the opponent's Extra Deck looked at, banished from unti
   assert.equal(onSummon.does![1].link, "AND_IF_YOU_DO");
   assert.deepEqual(banish, {
     move: "BANISH",
+    reasons: ["EFFECT", "TEMPORARY"],
     cards: { ref: "CHOSEN1" },
     pick: "CHOSEN",
     count: { min: 1, max: 1 },
     card: { among: [{ ref: "ALL1" }] },
-    from: {},
+    // Among the cards looked at, so from where they were (finish.ts fromAmong)
+    from: { opponent: ["EXTRA"] },
     position: ["FACEUP"],
     until: ["END_PHASE"],
   });
@@ -159,7 +166,7 @@ test("Kewl Tune Crackle: the opponent's Extra Deck looked at, banished from unti
     { effect: "UPDATE_ATTACK", to: "THIS_CARD", value: { fixed: { number: "ATTACK", of: { ref: "CHOSEN1" } } } },
   ]);
   // "then you can apply this effect. ● ...": the bullet is one optional part after the Special Summon
-  assert.deepEqual(onGrave.categories, ["REMOVE", "SPECIAL_SUMMON", "GRAVE_SPSUMMON"]);
+  assert.deepEqual(effectCategories(card(39576656), onGrave), ["REMOVE", "SPECIAL_SUMMON", "GRAVE_SPSUMMON"]);
   assert.deepEqual(
     onGrave.does!.map((part) => [part.link, part.optional, part.moves!.map((move) => move.move)]),
     [
@@ -172,10 +179,11 @@ test("Kewl Tune Crackle: the opponent's Extra Deck looked at, banished from unti
 
 test("Kewl Tune Clip: 1 random face-down card of the opponent's Extra Deck, banished face-up", () => {
   const [, , onMaterial] = effects(43904702);
-  assert.deepEqual(onMaterial.categories, ["REMOVE"]);
+  assert.deepEqual(effectCategories(card(43904702), onMaterial), ["REMOVE"]);
   assert.deepEqual(moves(onMaterial), [
     {
       move: "BANISH",
+      reasons: ["EFFECT"],
       cards: { ref: "RANDOM1" },
       pick: "RANDOM",
       count: { min: 1, max: 1 },
@@ -204,10 +212,11 @@ test("Kewl Tune B2B: 'add it to your hand or Special Summon it', modes chosen as
 
 test("Kewl Tune Remix: 2 chosen, 1 of them added to the hand, and the other Special Summoned", () => {
   const quick = effects(88170262)[1];
-  assert.deepEqual(quick.categories, ["TOHAND", "SPECIAL_SUMMON", "GRAVE_ACTION", "GRAVE_SPSUMMON"]);
+  assert.deepEqual(effectCategories(card(88170262), quick), ["TOHAND", "SPECIAL_SUMMON", "GRAVE_ACTION", "GRAVE_SPSUMMON"]);
   const [choose, toHand, summon] = moves(quick);
   assert.deepEqual(choose, {
     move: "CHOOSE",
+    reasons: ["EFFECT"],
     cards: { ref: "CHOSEN1" },
     pick: "CHOSEN",
     count: { min: 2, max: 2 },
@@ -220,6 +229,7 @@ test("Kewl Tune Remix: 2 chosen, 1 of them added to the hand, and the other Spec
   assert.equal(quick.does![1].link, "AND_IF_YOU_DO");
   assert.deepEqual(summon, {
     move: "SPECIAL_SUMMON",
+    reasons: ["EFFECT"],
     cards: { ref: "ALL1" },
     pick: "ALL",
     count: "ALL",
@@ -291,4 +301,25 @@ test("face-down cards: the words decide, and only the choice that needs it is ma
     card: { positions: ["FACEDOWN_DEFENSE"], types: ["MONSTER"] },
     monster: true,
   });
+});
+
+test("lock exception before duration (Orcust Knightmare) and 'except \"X\" cards or effects' (Trirealm Rift)", () => {
+  const orcust = read<{ effect: { applies: unknown[] }; until: string[] }[]>(
+    "lingeringPlayerMove",
+    "you cannot Special Summon, except DARK monsters, for the rest of this turn",
+  );
+  assert.ok(orcust && orcust.length === 1);
+  assert.deepEqual(orcust[0].until, ["END_PHASE"]);
+  assert.deepEqual(orcust[0].effect.applies, [
+    {
+      effect: "CANNOT_SPECIAL_SUMMON",
+      to: { players: "OWN" },
+      cards: { none: [{ attributes: ["DARK"] }] },
+    },
+  ]);
+
+  const named = replaceNames(library, 'except "Kewl Tune" cards or effects');
+  assert.ok("text" in named);
+  const exceptArchetype = read<{ card: object }>("lockExcept", named.text);
+  assert.ok(exceptArchetype && "archetypes" in exceptArchetype.card);
 });

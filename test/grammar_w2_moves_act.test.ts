@@ -5,6 +5,7 @@ import { GRAMMAR } from "../src/builders/EnglishReader/grammar.js";
 import { konamiReader } from "../src/builders/EnglishReader/konamiReader.js";
 import { TextStop } from "../src/builders/EnglishReader/parts.js";
 import type { MoveDraft } from "../src/builders/EnglishReader/phrases.js";
+import { effectCategories } from "../src/builders/scriptWriters/library/categories.js";
 import type { EffectSchema, Move } from "../src/lib/cardSchema.js";
 import { openLibrary } from "../src/lib/library.js";
 import { readingWith } from "../src/lib/ruled.js";
@@ -15,6 +16,9 @@ const reader = new Reader(GRAMMAR);
 /** A card's effects as read. */
 const effects = (code: number): EffectSchema[] =>
   konamiReader(library, code, "test").effects!;
+/** The categories the writers declare for a card's effect (ocgcore's: a bridge encoding, so not in RML). */
+const categories = (code: number, effect: EffectSchema): string[] =>
+  effectCategories(konamiReader(library, code, "test"), effect);
 /** The moves of an effect's resolution, part by part. */
 const moves = (effect: EffectSchema): Move[][] =>
   effect.does!.map((part) => part.moves!);
@@ -47,8 +51,8 @@ test('"pay half your LP" pays half its player\'s LP rounded down, as the half ke
   // A Hero Lives: "If you control no face-up monsters: Pay half your LP; Special Summon 1 Level 4 or lower "Elemental
   // HERO" monster from your Deck."
   const [effect] = effects(8949584);
-  assert.deepEqual(effect.cost, [{ move: "PAY_LP", amount: HALF_LP, player: "OWN" }]);
-  assert.deepEqual(effect.categories, ["SPECIAL_SUMMON"]);
+  assert.deepEqual(effect.cost, [{ move: "PAY_LP", reasons: ["COST"], amount: HALF_LP, player: "OWN" }]);
+  assert.deepEqual(categories(8949584, effect), ["DECKDES", "SPECIAL_SUMMON"]);
 });
 
 test('Kewl Tune Cue excavates 2 of the opponent\'s cards, banishes 1 of them, and places the other on the top or bottom of the Deck', () => {
@@ -58,6 +62,7 @@ test('Kewl Tune Cue excavates 2 of the opponent\'s cards, banishes 1 of them, an
     [
       {
         move: "REVEAL",
+        reasons: ["EFFECT"],
         cards: { ref: "DECK_TOP1" },
         pick: "DECK_TOP",
         count: { min: 2, max: 2 },
@@ -67,14 +72,17 @@ test('Kewl Tune Cue excavates 2 of the opponent\'s cards, banishes 1 of them, an
       },
       {
         move: "BANISH",
+        reasons: ["EFFECT"],
         cards: { ref: "CHOSEN1" },
         pick: "CHOSEN",
         count: { min: 1, max: 1 },
         card: { among: [{ ref: "DECK_TOP1" }] },
-        from: {},
+        // Among the excavated cards, so from where they were (finish.ts fromAmong)
+        from: { opponent: ["DECK"] },
       },
       {
         move: "TO_DECK",
+        reasons: ["EFFECT"],
         cards: { ref: "ALL1" },
         pick: "ALL",
         count: "ALL",
@@ -86,14 +94,14 @@ test('Kewl Tune Cue excavates 2 of the opponent\'s cards, banishes 1 of them, an
     ],
   ]);
   // Cards already in the Deck are only put in another order: no TODECK, as its script has only REMOVE
-  assert.deepEqual(effect.categories, ["REMOVE"]);
+  assert.deepEqual(categories(16387555, effect), ["REMOVE"]);
 });
 
 test('"on (either) the top or bottom of the Deck" is a choice of DECKTOP or DECKBOT, for "place" and "return" alike', () => {
   // Jar of Generosity: "Place 1 card from your hand on either the top or bottom of the Deck."
   const [effect] = effects(22454453);
   assert.deepEqual(moves(effect)[0][0].deckPlace, ["DECKTOP", "DECKBOT"]);
-  assert.deepEqual(effect.categories, ["TODECK"]);
+  assert.deepEqual(categories(22454453, effect), ["TODECK"]);
   assert.deepEqual(read("return it to either the top or bottom of the Deck"), [
     { move: "TO_DECK", cards: { ref: "?back-one" }, deckPlace: ["DECKTOP", "DECKBOT"] },
   ]);
@@ -166,7 +174,7 @@ test('"during the End Phase of this turn" makes its moves once at that End Phase
   );
   assert.equal(later.effect?.does?.[0].moves?.[0].move, "TO_HAND");
   // What it adds is a search of this effect's
-  assert.deepEqual(effect.categories, ["TOHAND", "SEARCH"]);
+  assert.deepEqual(categories(5506791, effect), ["TOHAND", "SEARCH"]);
   // Pronouns inside delayed End Phase clauses read cleanly and resolve against the outer effect in finish.ts
   const endPhaseClause = readingWith(library.rulings, () =>
     reader.read<{ moves?: MoveDraft[] }>("clause", "destroy it during the End Phase of this turn"),

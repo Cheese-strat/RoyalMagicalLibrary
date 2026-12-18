@@ -96,7 +96,7 @@ test('Contact Fusion: "the above cards" are the materials line\'s, which then Fu
       method: "PROCEDURE",
       kind: "CONDITION",
       from: ["EXTRA"],
-      cost: [{ move: "BANISH", cards: MATERIALS }],
+      cost: [{ move: "BANISH", reasons: ["COST"], cards: MATERIALS }],
       materials: undefined,
     },
   );
@@ -114,7 +114,7 @@ test('Contact Fusion: "the above cards" are the materials line\'s, which then Fu
   );
   // Elemental HERO Grand Neos: shuffled into the Deck
   assert.deepEqual(read(48996569).summons![0].cost, [
-    { move: "TO_DECK", cards: MATERIALS, deckPlace: ["DECKSHUFFLE"] },
+    { move: "TO_DECK", reasons: ["COST"], cards: MATERIALS, deckPlace: ["DECKSHUFFLE"] },
   ]);
 });
 

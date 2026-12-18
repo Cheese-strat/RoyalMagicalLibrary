@@ -9,6 +9,7 @@ import type {
   Limit,
   MoveName,
   Place,
+  Places,
   Side,
   Value,
 } from "../../../lib/cardSchema.js";
@@ -40,6 +41,8 @@ export interface Some {
   noun: Noun;
   /** "up to n": alone it takes at least 1, and with another pick ("up to 1 X and up to 1 Y") it can take none. */
   upTo?: true;
+  /** Indeterminate "a/an/another ... (s)": matches events, conditions, and replacements, never a move's pick. */
+  pluralOptional?: true;
 }
 /** A phrase that adds to an effect: requires, where this card is, its kind... */
 export type Fragment = Partial<Draft>;
@@ -48,6 +51,8 @@ export interface Clause {
   moves?: MoveDraft[];
   modes?: MoveDraft[][];
   optional: boolean;
+  /** Leading delayedTiming ("during the End Phase, A, then B"): fold following links into the delayed PLAYER_EFFECT. */
+  delayedLeading?: true;
 }
 /** A mode of an effect, as a bullet holds it: its parts, and what it targets ("● You can target 1 ...; add it to your hand."). */
 export interface ModeDraft {
@@ -109,6 +114,12 @@ export const where = (
   faceUp: Place[] = [],
 ): Where => ({ side, places, faceUp });
 export const FIELD = (side: Where["side"]) => where(side, ["ONFIELD"]);
+/** How long what a card gives the card it keeps targeting lasts: while it targets it (Move.until). */
+export const WHILE_TARGETING = "WHILE_TARGETING";
+/** Either player's Monster Zones. */
+export const FIELD_MONSTERS: Places = { own: ["MZONE"], opponent: ["MZONE"] };
+/** What a card is in the zone this card's activation chose (DECLARE UNUSED_MZONE: "that zone"). */
+export const IN_DECLARED_ZONE = "IN_DECLARED_ZONE";
 /** A counter's code as a move names it ("0x1", as YGOPro's scripts write it); a number of counters names it by its number. */
 export const counterName = (counter: number) => `0x${counter.toString(16)}`;
 /** The cards on its player's field, for the counters on all of them ("Gains 100 ATK for each Bushido Counter on your field"). */
@@ -126,6 +137,15 @@ export const merge = (...fragments: Fragment[]): Fragment =>
     }),
     {},
   );
+/**
+ * An activation that includes an effect that adds a card from the Deck to the hand, any of these: drawing is one too
+ * (Ash Blossom & Joyous Spring's list; the Enneacraft monsters' "includes an effect that adds a card(s) from the Deck to
+ * the hand").
+ */
+export const ADDS_FROM_DECK: Condition[] = [
+  { chainLink: { declaredFrom: { category: ["TOHAND"], places: ["DECK"] } } },
+  { chainLink: { declares: ["DRAW"] } },
+];
 export const requires = (...conditions: Condition[]): Fragment => ({
   requires: conditions,
 });
@@ -140,27 +160,25 @@ export function modified(mod: Partial<Noun>, noun: Noun): Noun {
   let filter: CardFilter;
   if (card.types && noun.card.types) {
     const { types, ...rest } = noun.card;
-    filter = both(
-      { ...rest, allTypes: [...card.types, ...types] },
-      (({ types: _, ...r }) => r)(card),
-    );
+    const withoutTypes = (({ types: _, ...r }) => r)(card);
+    filter =
+      card.types.length === types.length && card.types.every((t, i) => t === types[i])
+        ? both(withoutTypes, noun.card)
+        : both({ ...rest, allTypes: [...new Set([...card.types, ...types])] }, withoutTypes);
+  } else if (card.numbers?.RANK) {
+    // Keep noun keys before RANK so altXyzSummonOne's Rank rule and quantifiedCards deduplicate identically
+    filter = both(noun.card, card);
   } else filter = both(card, noun.card);
   return {
     card: filter,
-    monster: noun.monster || !!mod.monster,
+    monster: noun.asPrinted ? false : noun.monster || !!mod.monster,
     faceUp: noun.faceUp || mod.faceUp || undefined,
+    ...(noun.asPrinted ? { asPrinted: true as const } : {}),
   };
 }
 export const except = (pick: PickDraft, names: number[]): PickDraft => ({
   ...pick,
   card: both(pick.card, { none: [{ names }] }),
-});
-/** "with a different original Attribute": from the cards mentioned before it. */
-export const differentAttribute = (noun: Noun): Noun => ({
-  ...noun,
-  card: both(noun.card, {
-    relations: [{ property: "ORIGINAL_ATTRIBUTE", differsFrom: BACK }],
-  }),
 });
 /** The parts of a resolution's first clause: one, or one for each mode, chosen on resolution. */
 export const partsOf = (clause: Clause): PartDraft[] =>
@@ -191,7 +209,10 @@ export const IMMUNE = (
   ...rest,
   requires: [{ effect }],
 });
-/** "you can Normal Summon 1 X ... in addition to your Normal Summon/Set": one Normal Summon more, of those cards. */
+/**
+ * "you can Normal Summon 1 X ... in addition to your Normal Summon/Set": one Normal Summon more, of those cards, which
+ * can be a face-up Gemini monster's Gemini Summon (ruling: an-extra-normal-summon-can-be-a-gemini-summon).
+ */
 export const extraNormalSummon = (some: Some): Applied[] | undefined =>
   some.count !== "ALL" && some.count.min === 1 && some.count.max === 1
     ? [
@@ -227,20 +248,34 @@ export const attackLock = (
     ...(except ? { cards: { none: [except] } } : {}),
   },
 ];
-/** What a lock on players still lets them do, after "except": with cards that match, or, for an attack lock, attack with them ("except with"). */
-export interface Excepted {
-  card: CardFilter;
-  with?: true;
-}
+/**
+ * What a lock on players still lets them do, after "except": with cards that match, or, for an attack lock, attack with
+ * them ("except with"); or, for a Special Summon lock, Summon in these positions ("except in face-down Defense Position").
+ */
+export type Excepted =
+  | { card: CardFilter; with?: true }
+  | { position: string[] }
+  | { byDrawing: true };
 /**
  * A lock on players (rules.ts `lock`) and what it spares (`lockExcept`), wherever the text puts the two: the Summons
  * of the monsters that match, the activations of effects whose card matches, or the attacks of the monsters that match.
  * A rule that isn't a lock, or an exception that isn't one of its own ("except with" is an attack lock's), doesn't read.
  */
-export const excepting = (
-  locks: Applied[],
-  { card, with: attacking }: Excepted,
-): Applied[] | undefined => {
+export const excepting = (locks: Applied[], excepted: Excepted): Applied[] | undefined => {
+  if ("byDrawing" in excepted)
+    return locks.length === 2 &&
+      locks[0].effect === "CANNOT_TO_HAND" &&
+      locks[1].effect === "CANNOT_DRAW"
+      ? [locks[0]]
+      : undefined;
+  if ("position" in excepted)
+    return locks.every((lock) => lock.effect === "CANNOT_SPECIAL_SUMMON")
+      ? locks.map((lock) => ({
+          ...lock,
+          requires: [...(lock.requires ?? []), { not: { summonPosition: excepted.position } }],
+        }))
+      : undefined;
+  const { card, with: attacking } = excepted;
   const spared: CardFilter = { none: [card] };
   const out: Applied[] = [];
   for (const lock of locks) {
@@ -277,26 +312,67 @@ const LOCKS_ON_CARDS = new Set([
  * ("but you can only use each effect of X once per turn"; ruling: each-mode-is-limited-on-its-own), given its counter
  * once the text is read (assemble).
  */
+const isBackTargetRef = (cards: CardRef | undefined): boolean =>
+  typeof cards === "object" && cards !== null && "ref" in cards && cards.ref.startsWith("?back");
+
 export const modesOf = (
   modes: ModeDraft[],
   modeLimit?: Omit<Limit, "counter">,
-): Fragment => ({
-  does: modes.flatMap((mode, i) =>
-    mode.parts.map((part) => ({
-      ...part,
-      mode: i + 1,
-      chosenOn: "ACTIVATION" as const,
-    })),
-  ),
-  ...(modes.some((mode) => mode.targets)
-    ? { targets: modes.flatMap((mode) => mode.targets ?? []) }
-    : {}),
-  ...(modeLimit
-    ? holds("each-mode-is-limited-on-its-own")
-      ? { modeLimit }
-      : { limit: { ...modeLimit, counter: 0 } }
-    : {}),
-});
+): Fragment => {
+  const multiModeTargets = modes.filter((mode) => mode.targets?.length).length > 1;
+  let targetOffset = 0;
+  return {
+    does: modes.flatMap((mode, i) => {
+      // When several modes each declare their own target, bind that mode's back-reference directly to its own PickDraft
+      // so later modes' targets don't shadow earlier ones in finish.ts's flat draft.targets list
+      const myTargetIndex = mode.targets?.length ? targetOffset + 1 : undefined;
+      targetOffset += mode.targets?.length ?? 0;
+      let ownTarget = multiModeTargets && mode.targets?.length === 1 ? mode.targets[0] : undefined;
+      const modeTargetRef: CardRef | undefined =
+        multiModeTargets && myTargetIndex !== undefined ? { ref: `?target-${myTargetIndex}` } : undefined;
+      return mode.parts.map((part) => ({
+        ...part,
+        ...((ownTarget || modeTargetRef) && part.moves
+          ? {
+              moves: part.moves.map((move) => {
+                if (ownTarget && !move.picked && isBackTargetRef(move.cards)) {
+                  const picked = ownTarget;
+                  ownTarget = undefined;
+                  return { ...move, cards: PICKED, picked };
+                }
+                if (modeTargetRef && move.picked?.card.among?.some((r) => "ref" in r && r.ref === "?back-target")) {
+                  ownTarget = undefined;
+                  return {
+                    ...move,
+                    picked: {
+                      ...move.picked,
+                      card: {
+                        ...move.picked.card,
+                        among: move.picked.card.among.map((r) =>
+                          "ref" in r && r.ref === "?back-target" ? modeTargetRef : r,
+                        ),
+                      },
+                    },
+                  };
+                }
+                return move;
+              }),
+            }
+          : {}),
+        mode: i + 1,
+        chosenOn: "ACTIVATION" as const,
+      }));
+    }),
+    ...(modes.some((mode) => mode.targets)
+      ? { targets: modes.flatMap((mode) => mode.targets ?? []) }
+      : {}),
+    ...(modeLimit
+      ? holds("each-mode-is-limited-on-its-own")
+        ? { modeLimit }
+        : { limit: { ...modeLimit, counter: 0 } }
+      : {}),
+  };
+};
 /** "you cannot activate the effects of monsters ...": monster effects of cards that match. */
 export const cannotActivate = (
   players: Side | "BOTH",
@@ -324,6 +400,21 @@ export const happened = (
 export type Moved = Pick<MoveDraft, "cards" | "picked" | "where" | "count" | "tokenStats">;
 /** What a rule applies to each card it reaches, without those cards: its subject says them. */
 export type Rule = Omit<Applied, "to">;
+/**
+ * Another card's effects, copied (Applied COPY_EFFECTS): the ones printed on it, whether its words say "original" or not
+ * (ruling: copied-effects-are-the-printed-ones), worked out as the effect that gives them resolves (giving's fixed).
+ */
+export const copiedEffects = (card: CardRef, original: boolean, replacing = false): Rule => ({
+  effect: "COPY_EFFECTS",
+  value: {
+    value: {
+      code: card,
+      ...(original || holds("copied-effects-are-the-printed-ones") ? { original: true as const } : {}),
+    },
+  },
+  ...(replacing ? { replacing: true as const } : {}),
+});
+
 /** The cards a rule reaches. */
 export type Reached = Pick<Applied, "to" | "cards">;
 /** A rule on the cards its subject names. */
@@ -358,6 +449,56 @@ export const either = (a: PickDraft, b: PickDraft): PickDraft | undefined => {
   };
 };
 /**
+ * Two picks from places of their own ("1 "Witchcrafter" monster you control and 1 card your opponent controls"):
+ * one pick of both groups' cards, each group's count of its own cards among them, and each card in its own places on its own side.
+ */
+export const bothPicks = (
+  a: PickDraft,
+  b: PickDraft,
+  pick: PickDraft["pick"] = "CHOSEN",
+): PickDraft | undefined => {
+  const counts = [a.count, b.count].map((count: PickDraft["count"]) =>
+    typeof count === "object" &&
+    typeof count.min === "number" &&
+    count.min === count.max
+      ? count.min
+      : undefined,
+  );
+  if (counts.includes(undefined)) return undefined;
+  const [m, n] = counts as number[];
+  const own = (p: PickDraft): CardFilter[] =>
+    (["own", "opponent"] as const)
+      .filter((side) => p.from[side])
+      .map((side) =>
+        both(p.card, {
+          places: p.from[side],
+          controller: side === "own" ? "OWN" : "OPPONENT",
+        }),
+      );
+  const [cardsA, cardsB] = [own(a), own(b)];
+  const from = { ...a.from };
+  for (const side of ["own", "opponent"] as const)
+    if (b.from[side])
+      from[side] = [...new Set([...(from[side] ?? []), ...b.from[side]!])];
+  const among = (cards: CardFilter[], k: number): Condition => ({
+    atLeast: k,
+    of: {
+      among: {
+        cards: THIS_PICK,
+        card: cards.length === 1 ? cards[0] : { anyOf: cards },
+      },
+    },
+  });
+  return {
+    pick,
+    count: { min: m + n, max: m + n },
+    from,
+    card: { anyOf: [...cardsA, ...cardsB] },
+    pickRequires: [among(cardsA, m), among(cardsB, n)],
+    monster: (a.monster && b.monster) || undefined,
+  };
+};
+/**
  * Two picks made as one ("1 X and 1 Y", "up to 1 X and up to 1 Y"): their cards together, each pick's count of its own
  * cards among them (a card that is both can be either's), and at least 1 card in all.
  */
@@ -367,7 +508,8 @@ export const together = (
   at: Where,
   make: MakePick,
 ): PickDraft | undefined => {
-  if (a.count === "ALL" || b.count === "ALL") return undefined;
+  if (a.count === "ALL" || b.count === "ALL" || a.pluralOptional || b.pluralOptional) return undefined;
+  const bothMonsters = a.noun.monster && b.noun.monster;
   const among = (card: CardFilter, k: number): Condition => ({
     atLeast: k,
     of: { among: { cards: THIS_PICK, card } },
@@ -377,23 +519,25 @@ export const together = (
     { ...b, count: b.count },
   ].map((s) => {
     const least = s.upTo ? 0 : s.count.min;
-    const card = make(s.count, s.noun, at).card;
+    const noun = s.noun.monster === bothMonsters ? s.noun : { ...s.noun, monster: false };
+    const card = make(s.count, noun, at).card;
     const own = [
       ...(least > 0 ? [among(card, least)] : []),
       ...(s.upTo ? [{ not: among(card, s.count.max + 1) }] : []),
     ];
     return { least, most: s.count.max, card, own };
   });
+  const firstNoun = a.noun.monster === bothMonsters ? a.noun : { ...a.noun, monster: false };
   return {
     pick: "CHOSEN",
     count: {
       min: Math.max(1, one.least + two.least),
       max: one.most + two.most,
     },
-    from: make(a.count, a.noun, at).from,
+    from: make(a.count, firstNoun, at).from,
     card: { anyOf: [one.card, two.card] },
     pickRequires: [...one.own, ...two.own],
-    monster: (a.noun.monster && b.noun.monster) || undefined,
+    monster: bothMonsters || undefined,
   };
 };
 /** This card has a material of a noun ("this card has a "Photon" card as material"). */
@@ -427,12 +571,59 @@ export const tribute: MakePick = (count, noun, at) =>
     at,
     { revealed: true },
   );
+/** What follows a pick's places (`pickTail` in cards.ts): post-modifiers (before located) and/or excluded names (after located). */
+export interface PickTail {
+  mod?: CardFilter;
+  exceptNames?: number[];
+}
+/** Makes a pick from `s` and `at`, folding any post-place modifiers before `make` and any `, except X` names after `make`. */
+export const makePickWithTail = (
+  s: Some,
+  at: Where,
+  make: MakePick,
+  tail?: PickTail,
+): PickDraft | undefined => {
+  if (s.pluralOptional) return undefined;
+  const noun = tail?.mod ? { ...s.noun, card: both(s.noun.card, tail.mod) } : s.noun;
+  const pick = make(s.count, noun, at);
+  return tail?.exceptNames ? except(pick, tail.exceptNames) : pick;
+};
 /** The ways a pick is written, its cards taken from places the way make takes them. */
 export const picks = (make: MakePick): Pattern[] => [
-  ["{s:quantifiedCardsOr} {at:fromOrInPlaces}", ({ s, at }) => make(s.count, s.noun, at)],
+  ...["", " ,"].flatMap((comma): Pattern[] => [
+    [`{s:quantifiedCardsOr}${comma} {at:fromOrInPlaces}`, ({ s, at }) => makePickWithTail(s, at, make)],
+    [
+      `{s:quantifiedCardsOr}${comma} {at:fromOrInPlaces} {t:pickTail}`,
+      ({ s, at, t }) => makePickWithTail(s, at, make, t),
+    ],
+  ]),
+  [
+    "{s:quantifiedCardsOr} , except {x:cardNames} , {at:fromOrInPlaces}",
+    ({ s, x, at }) => {
+      const p = makePickWithTail(s, at, make);
+      return p && except(p, x);
+    },
+  ],
+  // Cards equipped to this card (Galaxy-Eyes Full Armor Photon Dragon's "up to 2 Equip Cards equipped to this card")
+  [
+    "{s:quantifiedCards} equipped to this card",
+    ({ s }) =>
+      make(
+        s.count,
+        { ...s.noun, card: both(s.noun.card, { among: [{ who: "EQUIPS_OF", of: THIS }] }) },
+        where("BOTH", ["SZONE"]),
+      ),
+  ],
   ["{a:quantifiedCards} and {b:quantifiedCards} {at:fromOrInPlaces}", ({ a, b, at }) => together(a, b, at, make)],
   [
-    "{a:quantifiedCards} and {b:quantifiedCards} , except {x:cardName} , {at:fromOrInPlaces}",
+    "{a:quantifiedCards} and {b:quantifiedCards} {at:fromOrInPlaces} , except {x:cardNames}",
+    ({ a, b, at, x }) => {
+      const p = together(a, b, at, make);
+      return p && except(p, x);
+    },
+  ],
+  [
+    "{a:quantifiedCards} and {b:quantifiedCards} , except {x:cardNames} , {at:fromOrInPlaces}",
     ({ a, b, x, at }) =>
       together(
         a,
@@ -447,35 +638,118 @@ export const picks = (make: MakePick): Pattern[] => [
         make,
       ),
   ],
-  // \"1 of your banished DARK monsters\": taken from the banishment, as \"from your banishment\" does
+  // "1 of your (face-down) banished DARK monsters", "up to 2 of your face-down banished ... with different names(, except ...)"
+  ...(
+    [
+      ["your", "OWN"],
+      ["your opponent's", "OPPONENT"],
+    ] as const
+  ).flatMap(([whose, side]): Pattern[] =>
+    (
+      [
+        ["banished", undefined],
+        ["face-down banished", "FACEDOWN"],
+      ] as const
+    ).flatMap(([banishedWords, faceState]): Pattern[] =>
+      (
+        [
+          ["{n:number}", (n: number): Count => exactly(n)],
+          ["up to {n:number}", (n: number): Count => ({ min: 1, max: n })],
+        ] as const
+      ).flatMap(([qty, toCount]): Pattern[] => {
+        const nounWith = (x: Noun): Noun =>
+          faceState ? { ...x, card: both(x.card, { states: [faceState] }) } : x;
+        const at = where(side, ["REMOVED"]);
+        const diffNames: Condition = {
+          compare: {
+            value: { countOf: { different: { cards: THIS_PICK, by: "NAME" } } },
+            is: "EQUAL",
+            to: { countOf: { cards: THIS_PICK } },
+          },
+        };
+        return [
+          [
+            `${qty} of ${whose} ${banishedWords} {x:cardPhrase}`,
+            ({ n, x }) => make(toCount(n), nounWith(x), at),
+          ],
+          [
+            `${qty} of ${whose} ${banishedWords} {x:cardPhrase} {e:pickExcept}`,
+            ({ n, x, e }) => makePickWithTail({ count: toCount(n), noun: nounWith(x) }, at, make, e),
+          ],
+          [
+            `${qty} of ${whose} ${banishedWords} {x:cardPhrase} with different names`,
+            ({ n, x }) => ({
+              ...make(toCount(n), nounWith(x), at),
+              pickRequires: [diffNames],
+            }),
+          ],
+          [
+            `${qty} of ${whose} ${banishedWords} {x:cardPhrase} with different names {e:pickExcept}`,
+            ({ n, x, e }) => {
+              const p = makePickWithTail({ count: toCount(n), noun: nounWith(x) }, at, make, e);
+              return p && { ...p, pickRequires: [diffNames] };
+            },
+          ],
+        ];
+      }),
+    ),
+  ),
+  // Cards from GY and/or the top of the Deck ("5 cards from your GY and/or the top of your Deck": Trirealm Rift Gospel / Territory)
   [
-    "{n:number} of your banished {x:cardPhrase}",
-    ({ n, x }) => make(exactly(n), x, where("OWN", ["REMOVED"])),
+    "{s:quantifiedCards} from your GY and / or the top of your Deck",
+    ({ s }) =>
+      s.pluralOptional
+        ? undefined
+        : make(
+            s.count,
+            {
+              ...s.noun,
+              card: both(s.noun.card, {
+                anyOf: [{ places: ["GRAVE"] }, { places: ["DECK"], states: ["DECK_TOP"] }],
+              }),
+            },
+            where("OWN", ["GRAVE", "DECK"]),
+          ),
   ],
+  // Banished, or in places ("1 of your "Lunalight" monsters that is banished or in your GY")
+  ...["that is banished or", "that is banished , or", "that are banished and / or"].flatMap(
+    (words): Pattern[] => [
+      [
+        `{n:number} of your {x:cardPhrase} ${words} in your {l:placeList}`,
+        ({ n, x, l }) => make(exactly(n), x, where("OWN", ["REMOVED", ...l.places], l.faceUp)),
+      ],
+      [
+        `{n:number} of your {x:cardPhrase} ${words} in your {l:placeList} {t:pickTail}`,
+        ({ n, x, l, t }) =>
+          makePickWithTail(
+            { count: exactly(n), noun: x },
+            where("OWN", ["REMOVED", ...l.places], l.faceUp),
+            make,
+            t,
+          ),
+      ],
+      [
+        `{s:quantifiedCards} ${words} in either GY`,
+        ({ s }) => (s.pluralOptional ? undefined : make(s.count, s.noun, where("BOTH", ["REMOVED", "GRAVE"]))),
+      ],
+    ],
+  ),
+  // Player's own monsters this card points to ("1 of your Link Monsters this card points to")
   [
-    "{n:number} of your opponent's banished {x:cardPhrase}",
-    ({ n, x }) => make(exactly(n), x, where("OPPONENT", ["REMOVED"])),
+    "{n:number} of your {x:cardPhrase} this card points to",
+    ({ n, x }) => make(exactly(n), x, { ...where("OWN", ["MZONE"]), card: pointedTo }),
   ],
-  [
-    "{s:quantifiedCards} {at:fromOrInPlaces} with a Level equal to {v:amount}",
-    ({ s, at, v }) =>
-      make(
-        s.count,
-        {
-          ...s.noun,
-          card: both(s.noun.card, { numbers: { LEVEL: { is: [v] } } }),
-        },
-        at,
-      ),
-  ],
-  [
-    "{s:quantifiedCards} {at:fromOrInPlaces} , except {x:cardName}",
-    ({ s, at, x }) => except(make(s.count, s.noun, at), x),
-  ],
-  [
-    "{s:quantifiedCards} {at:fromOrInPlaces} with a different original Attribute",
-    ({ s, at }) => make(s.count, differentAttribute(s.noun), at),
-  ],
+  // Mixed own places or opponent's field ("1 Effect Monster in your GY or your opponent controls")
+  ...["in", "from"].map((prep): Pattern => [
+    `{s:quantifiedCards} ${prep} your {l:placeList} or your opponent controls`,
+    ({ s, l }): PickDraft | undefined => {
+      if (s.pluralOptional) return undefined;
+      return either(
+        make(s.count, s.noun, { side: "OWN", ...l }),
+        make(s.count, s.noun, FIELD("OPPONENT")),
+      );
+    },
+  ]),
 ];
 /** The Extra Monster Zones and the Main Monster Zones, as filters of the Monster Zone's cards. */
 export const EXTRA_MONSTER_ZONE: CardFilter = {
@@ -613,17 +887,28 @@ export function summonCondition(conditions: Condition[]): Draft {
 }
 /**
  * "Normal or Special Summoned" is two effects, one on each event, that share their limit; what an event needs goes before
- * the effect's own requires, on its effect only.
+ * the effect's own requires, on its effect only. So is "This is a Quick Effect if ...": an Ignition Effect while the
+ * condition doesn't hold, and a Quick Effect while it does.
  */
 export function twins(effect: Draft): Draft[] {
-  const { eventRequires, ...rest } = effect;
-  return (effect.events ?? [undefined]).map((event) => {
+  const { eventRequires, quickIf, ...rest } = effect;
+  const byEvent = (effect.events ?? [undefined]).map((event) => {
     const twin = structuredClone(rest);
-    if (event) twin.events = [event];
+    if (event) {
+      twin.events = [event];
+      // Phase events are always FIELD ("ANY") triggers even when paired with a SELF event (Nightmare-Eyes Restrict)
+      if (event.startsWith("PHASE_")) twin.eventOf = "ANY";
+    }
     const needs = event ? (eventRequires?.[event] ?? []) : [];
     if (needs.length) twin.requires = [...needs, ...(twin.requires ?? [])];
     return twin;
   });
+  if (!quickIf) return byEvent;
+  const unless: Condition = { not: quickIf.length === 1 ? quickIf[0] : { all: quickIf } };
+  return byEvent.flatMap((twin) => [
+    { ...twin, requires: [unless, ...(twin.requires ?? [])] },
+    { ...structuredClone(twin), kind: "QUICK", requires: [...structuredClone(quickIf), ...(twin.requires ?? [])] },
+  ]);
 }
 
 /**
@@ -656,5 +941,42 @@ export function keptActivation(
         optional: false,
       },
     ],
+  };
+}
+
+/** When a delayed PLAYER_EFFECT's inner AUTO effect fires and resets. */
+export interface DelayedTiming {
+  event: string;
+  until: string[];
+  turn?: "OWN" | "OPPONENT";
+  times?: number;
+  /** Which time the event comes it applies on, when not the first (Move.occurrence). */
+  occurrence?: number;
+}
+
+/**
+ * A delayed move made at a future phase ("during the End Phase", "during the Standby Phase of the next turn",
+ * "at the end of this Battle Phase"): a PLAYER_EFFECT wrapping a once-per-turn AUTO effect on that phase event,
+ * reset when that timing passes. finishEffect inherits the outer effect's References so pronouns resolve cleanly.
+ */
+export function delayedPlayerMove(
+  moves: MoveDraft[],
+  timing: DelayedTiming,
+  optional = false,
+): MoveDraft {
+  return {
+    move: "PLAYER_EFFECT",
+    player: "OWN",
+    effect: {
+      kind: "AUTO",
+      events: [timing.event],
+      eventOf: "ANY",
+      limit: { count: 1, per: "TURN", shared: "COPY", counter: 0, oath: false },
+      ...(timing.turn ? { requires: [{ turn: timing.turn }] } : {}),
+      does: [{ moves, optional }],
+    },
+    until: timing.until,
+    ...(timing.times ? { times: timing.times } : {}),
+    ...(timing.occurrence ? { occurrence: timing.occurrence } : {}),
   };
 }

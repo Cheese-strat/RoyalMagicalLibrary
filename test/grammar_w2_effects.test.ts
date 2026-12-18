@@ -14,8 +14,8 @@ import { readingWith } from "../src/lib/ruled.js";
 
 const library = await openLibrary();
 const reader = new Reader(GRAMMAR);
-const MONSTER: Context = { kind: "MONSTER", extraDeck: false, pendulum: false };
-const EQUIP_SPELL: Context = { kind: "SPELL", subType: "EQUIP", extraDeck: false, pendulum: false };
+const MONSTER: Context = { kind: "MONSTER", pendulum: false };
+const EQUIP_SPELL: Context = { kind: "SPELL", subType: "EQUIP", pendulum: false };
 
 const untagged = <T>(value: T): T =>
   value === undefined
@@ -36,8 +36,8 @@ const opponentCannotActivate = (...requires: Condition[]) => [
   { effect: "CANNOT_ACTIVATE", to: { players: "OPPONENT" }, ...(requires.length ? { requires } : {}) },
 ];
 
-test('a Gemini monster is a Normal Monster "while face-up on the field or in the GY": unclassified, from both', () => {
-  const gemini = effect("This card is treated as a Normal Monster while face-up on the field or in the GY.")!;
+test('a Gemini monster is a Normal Monster "while on the field or in the GY": unclassified, from both', () => {
+  const gemini = effect("This card is treated as a Normal Monster while on the field or in the GY.")!;
   assert.deepEqual(
     [gemini.kind, gemini.from, gemini.applies],
     [
@@ -79,7 +79,7 @@ test('"if this card was Normal or Special Summoned this turn" is a condition, an
   // Yosenju Magat: "During the End Phase, if this card was Special Summoned this turn: Return it to the hand."
   const magat = card(49249907).effects!.find((e) => e.event === "PHASE_END")!;
   assert.deepEqual(magat.requires, [happenedToThis("SPSUMMON_SUCCESS")]);
-  assert.deepEqual(magat.does![0]!.moves![0], { move: "TO_HAND", cards: { who: "THIS_CARD" }, pick: "THIS_CARD" });
+  assert.deepEqual(magat.does![0]!.moves![0], { move: "TO_HAND", reasons: ["EFFECT"], cards: { who: "THIS_CARD" }, pick: "THIS_CARD" });
   // A phase happens to no cards: with nothing else mentioned, "it" means nothing
   assert.throws(() => effect("During the End Phase: Return it to the hand."), Unresolved);
 });
@@ -104,8 +104,11 @@ test("a rule while a monster battles lasts from its attack's declaration to the 
       ],
     ],
   );
-  // Dinomic Powerload: a monster of its player's is the battling one
-  const powerload = card(41128647).effects!.find((e) => e.applies?.[0]?.effect === "CANNOT_ACTIVATE")!;
+  // A monster of its player's is the battling one (Field Spell)
+  const powerload = effect(
+    "If a {a#0xd8} monster you control battles, your opponent cannot activate cards or effects until the end of the Damage Step.",
+    { kind: "SPELL", subType: "FIELD", pendulum: false },
+  )!;
   assert.deepEqual(
     [powerload.from, powerload.requires],
     [["FZONE"], [{ is: { cards: { who: "OWN_BATTLING_MONSTER" }, filter: { archetypes: [0xd8], states: ["FACEUP"] } } }]],
@@ -154,26 +157,26 @@ test('"If this card attacks, your opponent cannot activate ..." is a rule while 
   );
 });
 
-test("a detach cost replaced: 1 of the materials an Xyz Monster you control would detach (Number 19: Freezadon, Daruma Dropper)", () => {
-  // "Once per turn, if an Xyz Monster you control would activate an effect by detaching an Xyz Material(s), you can
-  // detach 1 Xyz Material from this card instead of 1 of those Xyz Materials."
-  const [freezadon] = card(55067058).effects!;
+test("a detach cost replaced: 1 of the materials an Xyz Monster you control would detach (Daruma Dropper)", () => {
+  const detachReplace = effect(
+    "Once per turn, if an Xyz Monster you control would activate an effect by detaching material(s), you can detach 1 material from this card instead of 1 of those materials.",
+  )!;
   assert.deepEqual(
-    [freezadon!.kind, freezadon!.event, freezadon!.from, freezadon!.limit?.shared],
+    [detachReplace.kind, detachReplace.event, detachReplace.from, detachReplace.limit?.shared],
     ["AUTO", "COST_REPLACE", ["MZONE"], "COPY"],
   );
-  assert.deepEqual(freezadon!.replaces, {
+  assert.deepEqual(detachReplace.replaces, {
     cost: "DETACH",
     forEffect: { player: "OWN", card: { types: ["XYZ"], controller: "OWN", states: ["FACEUP"], places: ["MZONE"] } },
     count: { min: 1, max: 1 },
   });
-  assert.equal(freezadon!.does![0]!.optional, true);
+  assert.equal(detachReplace.does![0]!.optional, true);
   // Daruma Dropper's, from the GY from the turn after it was sent there
   const daruma = effect(
     "If an Xyz Monster you control would activate an effect by detaching material(s), except the turn this card was sent to the GY, you can banish this card from your GY instead of 1 of those materials.",
   )!;
   assert.deepEqual(
-    [daruma.kind, daruma.from, daruma.replaces?.count, (daruma.replaces as { cost: string }).cost],
+    [daruma.kind, daruma.from, (daruma.replaces as { count: unknown } | undefined)?.count, (daruma.replaces as { cost: string }).cost],
     ["UNCLASSIFIED", ["GRAVE"], { min: 1, max: 1 }, "DETACH"],
   );
 });
@@ -181,7 +184,7 @@ test("a detach cost replaced: 1 of the materials an Xyz Monster you control woul
 test('"would Tribute itself to activate its effect": the monster whose effect it is moves itself (Cosmic Flare)', () => {
   const flare = effect(
     "If a {a#0xa3} Synchro Monster you control would Tribute itself to activate its effect, you can banish this card from your GY instead.",
-    { kind: "TRAP", subType: "NORMAL", extraDeck: false, pendulum: false },
+    { kind: "TRAP", subType: "NORMAL", pendulum: false },
   )!;
   assert.deepEqual(flare.replaces, {
     cost: "TRIBUTE",

@@ -145,8 +145,10 @@ test("words that read but don't make sense together stop the reading at their pa
     stopOf(91989718).reason,
     /a second sentence that is the card's activation/,
   );
-  // Enneacraft Release: a pronoun with no card before it
-  assert.match(stopOf(54020393).reason, /refers back to cards/);
+  // Flash Fusion: a pronoun with no card before it ("Destroy it during the End Phase.", a sentence of its own). Enneacraft
+  // Release's "If this card is in your GY, except the turn it was sent there: You can banish it" was this example until
+  // its condition, which names this card, came to mention it (task 017)
+  assert.match(stopOf(17236839).reason, /refers back to cards/);
   // Cyber Revsystem: "It", the card the sentence before Special Summoned, which this reader doesn't carry between sentences
   assert.equal(stopOf(33041277).stage, "sentences");
 });
@@ -181,13 +183,12 @@ test("a Normal Pendulum's monster section is flavor; its Pendulum Effect is read
   assert.ok(printed.kind === "MONSTER" && printed.flavor !== undefined);
 });
 
-test("a name the reader doesn't know stops it at the names stage, at that name", () => {
+test("a quoted name the reader doesn't know keeps its quotes and passes to the sentences stage", () => {
   const stop = stopOf(22873798); // Hyena: '... any number of "Hyenas" from your Deck.'
   const part = stop.parts[stop.part];
-  assert.equal(stop.stage, "names");
+  assert.equal(stop.stage, "sentences");
   assert.equal(part.label, "monster effect");
-  assert.equal(part.text.slice(stop.at, stop.at + stop.length), '"Hyenas"');
-  assert.equal(stop.reason, 'no card or archetype is named "Hyenas"');
+  assert.ok(part.replaced!.includes('"Hyenas"'));
 });
 
 test("Kewl Tune hand-Synchro keeps Tuners in Synchro materials, and is a CONDITION (no effect) that no limitation counts", () => {
@@ -245,6 +246,7 @@ test('"Activate this card by targeting" keeps the target: the card\'s rules and 
     moves: [
       {
         move: "KEEP_TARGETING",
+        reasons: ["EFFECT"],
         cards: { who: "THIS_CARD" },
         pick: "THIS_CARD",
         to: { ref: "TARGET" },
@@ -289,7 +291,7 @@ test('"Activate this card by {gerunds}" is the activation, with the gerunds as i
   const [activation] = konamiReader(library, 15259703, "test").effects!;
   assert.deepEqual(
     [activation!.kind, activation!.cost, activation!.does],
-    ["ACTIVATE", [{ move: "PAY_LP", amount: 1000, player: "OWN" }], undefined],
+    ["ACTIVATE", [{ move: "PAY_LP", reasons: ["COST"], amount: 1000, player: "OWN" }], undefined],
   );
 });
 
@@ -300,13 +302,13 @@ test('"If ... would be destroyed, you can ... instead" replaces the destruction 
   // opponent's card effect, you can destroy this card instead."
   const [pteran] = replacement(64973287);
   assert.deepEqual(
-    [pteran!.kind, pteran!.event, pteran!.eventOf, pteran!.from, pteran!.replaces!.count],
+    [pteran!.kind, pteran!.event, pteran!.eventOf, pteran!.from, (pteran!.replaces as { count: unknown }).count],
     ["AUTO", "DESTROY_REPLACE", "ANY", ["PZONE"], "ALL"],
   );
   assert.deepEqual(pteran!.does![0]!.optional, true);
   // Blockout Curtain: "... instead of 1 of those cards", from the field and from the GY
   assert.deepEqual(
-    replacement(53167658).map((effect) => [effect.from, effect.replaces!.count]),
+    replacement(53167658).map((effect) => [effect.from, (effect.replaces as { count: unknown }).count]),
     [
       [["SZONE"], { min: 1, max: 1 }],
       [["GRAVE"], { min: 1, max: 1 }],
@@ -329,4 +331,65 @@ test("words about the card this card targets stop a card whose activation doesn'
   // Release from Stone's "Target 1 of your banished Rock monsters; Special Summon it. When this card leaves the field,
   // destroy that monster.": its script keeps the target, but its text doesn't say "Activate this card by targeting"
   assert.match(stopOf(26956670).message, /keeps no target/);
+});
+
+test("rules.listed reads mentions, mentionsArchetypes, mentionsMonsterArchetypes, materials, and a Ritual Monster's Ritual Spell", () => {
+  // Q1 & Q2: Junoldo mentions Junora (5914858), excludes "except <Self>" and "(This card is always treated as 'Elfnote')"
+  assert.deepEqual(konamiReader(library, 10266279, "test").rules.listed, {
+    mentions: [5914858],
+    mentionsArchetypes: [462, 472],
+    mentionsMonsterArchetypes: [462],
+  });
+
+  // Q1: direct effect-body self-mention is included; HOPT-only cards don't mention themselves
+  assert.deepEqual(konamiReader(library, 2656842, "test").rules.listed, {
+    mentions: [2656842],
+    mentionsMonsterArchetypes: [368],
+  });
+  assert.equal(konamiReader(library, 14558127, "test").rules.listed, undefined);
+
+  // Rose Bud (25090294): naming Elemental HERO monsters populates mentionsMonsterArchetypes (0x3008 = 12296) for IsSetNameMonsterListed, not mentionsArchetypes
+  assert.deepEqual(konamiReader(library, 25090294, "test").rules.listed, {
+    mentions: [51085303, 62107981],
+    mentionsMonsterArchetypes: [12296],
+  });
+
+  // E - Emergency Call (213326): naming an archetype populates mentionsArchetypes only (not mentionsMonsterArchetypes)
+  assert.deepEqual(konamiReader(library, 213326, "test").rules.listed, {
+    mentionsArchetypes: [12296],
+  });
+
+  // CHANGE_CODE and ADD_FUSION_CODE
+  assert.ok(konamiReader(library, 23893227, "test").rules.listed?.mentions?.includes(70095154));
+  assert.ok(konamiReader(library, 875572, "test").rules.listed?.mentions?.includes(86120751));
+
+  // Materials: Kewl Tune RS lists Kewl Tune Reco (89392810) in materials, not mentions
+  assert.deepEqual(konamiReader(library, 15665977, "test").rules.listed, {
+    materials: [89392810],
+  });
+
+  // Ritual Monster's Ritual Spell: Black Luster Soldier (5405694) -> Black Luster Ritual (55761792)
+  assert.deepEqual(konamiReader(library, 5405694, "test").rules.listed, {
+    mentions: [55761792],
+  });
+
+  // A Token Special Summoned by name is mentioned (QA#23344): Motor Shell (78394032) -> Engine Token (82556059)
+  assert.deepEqual(konamiReader(library, 78394032, "test").rules.listed, {
+    mentions: [82556059],
+  });
+
+  // A name a filter asks other cards to list as material is mentioned: Springans Kitt (45484331)'s "a Fusion Monster
+  // that mentions "Fallen of Albaz" as material" -> Fallen of Albaz (68468459)
+  assert.deepEqual(konamiReader(library, 45484331, "test").rules.listed, {
+    mentions: [68468459],
+    mentionsArchetypes: [349],
+  });
+});
+
+test("rules.listed warns when a Ritual Summon reminder disagrees with the database", async () => {
+  const lib = await openLibrary();
+  lib.db.run(`UPDATE datas SET type = ${lib.constants.value("TYPE_SPELL")} WHERE id = 55761792`);
+  const warnings: TextWarning[] = [];
+  konamiReader(lib, 5405694, "test", warnings);
+  assert.ok(warnings.some((w) => w.reason.includes("Ritual Spell")));
 });
