@@ -1,20 +1,31 @@
 {
   "$schema": "../rulings.schema.json",
   "id": "a-traps-trigger-effects-are-spell-speed-2",
-  "statement": "Every effect of a Trap Card is Spell Speed 2: its Trigger Effects too, one on a phase included, and in the GY as on the field.",
+  "statement": "Every effect of a Trap Card is Spell Speed 2: its Trigger Effects too, one on a phase included, and in the GY as on the field. Not the effects it has as a monster, Special Summoned by its own effect: those are monster effects (in the Monster Zone, or on its Summon), and a monster's Trigger Effect is Spell Speed 1.",
   "kind": "ADDITION",
   "sources": [
     {
       "from": "PLAYER",
       "by": "Cheesestrat",
       "date": "2026-11-16"
+    },
+    {
+      "from": "FAQ",
+      "card": 12504,
+      "name": "Dimension Reflector",
+      "effect": "2",
+      "date": "2016-04-23",
+      "says": "Its ② (\"If this monster is Summoned this way: Inflict damage ...\") is a Trigger Effect the card has once ① made it a monster card (①の効果によってモンスターカード扱いとなったこのカードが持つ誘発効果です). Krystal Avatar's FAQ (12494, ②, 2019-02-09) says the same of its trigger, and Zoma the Spirit's (5935, ②) says its trigger once destroyed, in the GY, is the Trap Card's effect (罠カードの効果として扱われます) (read by Claude, 2026-11-25, from db-ygoresources-com/yugioh-faq-history)."
     }
   ],
   "gives": [
     {
       "card": { "printed": { "kind": "TRAP" } },
       "each": "effects/*",
-      "where": { "kind": "TRIGGER" },
+      "where": {
+        "kind": "TRIGGER",
+        "$not": { "$any": [{ "from": { "$has": "MZONE" } }, { "event": "SPSUMMON_SUCCESS", "eventOf": "SELF" }] }
+      },
       "sets": { "speed": 2 }
     }
   ],

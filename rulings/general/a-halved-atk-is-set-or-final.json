@@ -1,11 +1,48 @@
 {
   "$schema": "../rulings.schema.json",
   "id": "a-halved-atk-is-set-or-final",
-  "statement": "\"Their ATK become halved\" is a change of ATK.",
+  "statement": "An activated effect that halves, doubles or switches a monster's current ATK/DEF, or makes it become a value, sets it to that value: Limiter Removal doesn't add to Cannon Soldier's 1400 ATK, it makes it become 2800. The value overwrites every earlier change, even one it is worked out from (the current ATK it halves or doubles), and those changes aren't applied again: an earlier continuous effect's change comes back only when the new value stops applying, and an earlier activated effect's never does. Barrel Dragon equipped with Mage Power is 3600/3200 with Limiter Removal in the Spell & Trap Zone; Limiter Removal makes its ATK 7200, which stays 7200 after Limiter Removal leaves the field and even if Mage Power is destroyed, while its DEF drops to 2700 and still follows Mage Power. A change applied after the value is applied to it.",
   "kind": "MEANING",
   "region": "OCG",
-  "status": "WAITING",
-  "question": "Is it applied in order with the other changes (SET_ATTACK, like \"change its ATK to 0\"), or to the final value (SET_ATTACK_FINAL)?",
-  "meanwhile": "RML reads it as a change of the final value (SET_ATTACK_FINAL).",
-  "sources": []
+  "status": "APPLIED",
+  "sources": [
+    {
+      "from": "QA",
+      "id": 9829,
+      "date": "2017-03-24",
+      "says": "Half Shut halves Blue-Eyes White Dragon's current 3500 ATK to 1750; destroying Wicked-Breaking Flamberge - Baou afterward leaves its ATK locked at 1750 until the End Phase."
+    },
+    {
+      "from": "QA",
+      "id": 9502,
+      "date": "2017-03-24",
+      "says": "Inverse Universe switches current ATK and DEF including Axe of Despair's boost and locks them in even after Axe of Despair is destroyed."
+    },
+    {
+      "from": "QA",
+      "id": 6415,
+      "date": "2026-07-19",
+      "says": "Setting a monster's ATK to 0 or halving it overwrites earlier stat-setting effects, including Medicurius / Zero-Ice Mayakashi / Token stat-setting effects."
+    },
+    {
+      "from": "PLAYER",
+      "by": "Cheesestrat (2026-12-09: halve, double, switch and become all mean the same thing; they lock in the ATK/DEF at the new value, as in the Limiter Removal, Cannon Soldier, Barrel Dragon and Mage Power examples)",
+      "date": "2026-12-09"
+    }
+  ],
+  "scripts": "That is ocgcore's EFFECT_SET_ATTACK_FINAL, as MyCard writes Limiter Removal and the halved ATK of Medicurius the Power Patron of Illusions, Artmage Finmel, Borrelsword Dragon and Forbidden Droplet. EFFECT_SET_ATTACK isn't: ocgcore adds an earlier continuous effect's change to it again, so a 3000 ATK monster equipped with Axe of Despair and then halved has 3000 ATK, not 2000 (test/ygoproWaitingRulings.test.ts). The question this ruling had, \"in order with the other changes (SET_ATTACK) or to the final value (SET_ATTACK_FINAL)\", had the two codes backwards. RML now writes \"change that opponent's monster's ATK to 0\" (Linkuriboh) and \"double its ATK\" (Maliss <Q> Hearts Crypter, Supay) the same way, where MyCard's Maliss <Q> Hearts Crypter and Supay scripts write SET_ATTACK. A Token's \"?\" ATK/DEF given as it is Summoned (Nibiru, the Primal Being's \"this Token's ATK/DEF become\") overwrites nothing and isn't such an effect: it stays SET_ATTACK, as MyCard writes it, so a Field Spell still changes it. The effects are given as the card resolves, which checkScript doesn't compare, so no DIFFERS count changes.",
+  "examples": [
+    {
+      "card": 34541940,
+      "name": "Artmage Finmel",
+      "path": "effects/2/does/1/moves/0/effect/applies/0/effect",
+      "value": "SET_ATTACK_FINAL"
+    },
+    {
+      "card": 41999284,
+      "name": "Linkuriboh",
+      "path": "effects/0/does/0/moves/0/effect/applies/0/effect",
+      "value": "SET_ATTACK_FINAL"
+    }
+  ]
 }

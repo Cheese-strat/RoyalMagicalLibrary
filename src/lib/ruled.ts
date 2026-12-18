@@ -295,6 +295,32 @@ function inside(from: Found): Found[] {
     .flatMap((item) => [item, ...inside(item)]);
 }
 
+const EFFECT_KINDS = new Set([
+  "ACTIVATE",
+  "IGNITION",
+  "QUICK",
+  "TRIGGER",
+  "FLIP",
+  "CONTINUOUS",
+  "AUTO",
+  "UNCLASSIFIED",
+  "CONDITION",
+]);
+
+/** The nearest enclosing EffectSchema in above, or undefined if not inside an effect. */
+function effectOf(above: unknown[]): unknown {
+  return [...above]
+    .reverse()
+    .find(
+      (value) =>
+        !!value &&
+        typeof value === "object" &&
+        !Array.isArray(value) &&
+        typeof (value as { kind?: unknown }).kind === "string" &&
+        EFFECT_KINDS.has((value as { kind: string }).kind),
+    );
+}
+
 /**
  * The move that says what a move's cards are (a Like's $pick): itself, when it says where they are picked from, or the
  * first move of its effect (or Summon) that took the same pick. Nothing, for a move whose cards aren't a pick.
@@ -352,6 +378,7 @@ function like(value: unknown, pattern: unknown, above: unknown[]): boolean {
         (Array.isArray(value) && value.every((entry) => like(entry, item, above)))
       );
     if (!holder) return false;
+    if (word === "$effect") return like(effectOf(above), item, above);
     if (word === "$pick") return like(pickOf(holder, above), item, above);
     return like(holder[word], item, [...above, value]);
   });

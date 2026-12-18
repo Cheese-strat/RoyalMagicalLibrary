@@ -1,0 +1,118 @@
+{
+  "$schema": "../rulings.schema.json",
+  "id": "a-non-continuous-spell-or-trap-activation-excludes-itself",
+  "statement": "The activation of a Spell or Trap that doesn't stay on the field (any Spell that isn't Continuous, Field or Equip, and any Trap that isn't Continuous) cannot target, choose or otherwise pick itself on the field (including for its cost). Continuous, Field and Equip cards are not excluded this way and can target themselves even in the same Chain Link as their card activation.",
+  "kind": "ADDITION",
+  "region": "OCG",
+  "status": "APPLIED",
+  "sources": [
+    {
+      "from": "FAQ",
+      "card": 4909,
+      "name": "Mystical Space Typhoon",
+      "effect": "1",
+      "date": "2022-04-29",
+      "says": "You cannot target this card itself when activating this effect (この効果を発動する際に、このカード自身を対象にすることはできません。), and you cannot activate this card if there are no other cards in the Spell & Trap Zones (魔法&罠ゾーンにこのカード以外のカードが存在しない場合は発動できません。)."
+    },
+    {
+      "from": "FAQ",
+      "card": 15299,
+      "name": "Forbidden Droplet",
+      "effect": "1",
+      "date": "2024-06-08",
+      "says": "When activating this effect, send any number of cards other than this card from your hand and/or field to the GY as cost (この効果を発動する際にコストとして、自分の手札やフィールドから、このカード以外のカードを任意の数…墓地へ送ります。)."
+    },
+    {
+      "from": "FAQ",
+      "card": 5350,
+      "name": "Emergency Provisions",
+      "effect": "0",
+      "date": "2015-12-12",
+      "says": "When activating this card, send 1 or more Spell/Trap Cards you control other than Emergency Provisions itself to the GY as cost (発動する際に、コストとして、「非常食」自身以外の自分フィールドの魔法・罠カードを1枚以上（任意の枚数）を墓地へ送ります。)."
+    },
+    {
+      "from": "FAQ",
+      "card": 12993,
+      "name": "Unending Nightmare",
+      "effect": "1",
+      "date": "2020-03-09",
+      "says": "The contrast: a Continuous Trap's effect can be activated in the same Chain Link as the card's activation, and in that case it can target the activated card itself (このカードの発動と同じチェーンブロックでこの効果を発動することもできます。その場合、発動したこのカードを対象に選択することもできます。)."
+    },
+    {
+      "from": "PLAYER",
+      "by": "Cheesestrat",
+      "date": "2026-12-10"
+    }
+  ],
+  "gives": [
+    {
+      "card": {
+        "$any": [
+          { "printed": { "kind": "SPELL", "subType": { "$nin": ["CONTINUOUS", "FIELD", "EQUIP"] } } },
+          { "printed": { "kind": "TRAP", "subType": { "$nin": ["CONTINUOUS"] } } }
+        ]
+      },
+      "each": "effects/*/**",
+      "where": {
+        "$effect": { "kind": "ACTIVATE" },
+        "move": { "$exists": true },
+        "pick": { "$in": ["TARGETED", "CHOSEN", "ALL"] },
+        "from": { "own": { "$has": { "$in": ["ONFIELD", "SZONE"] } } },
+        "card": { "$exists": true }
+      },
+      "adds": [
+        { "path": "card/states", "entry": "NOT_SELF" }
+      ]
+    },
+    {
+      "card": {
+        "$any": [
+          { "printed": { "kind": "SPELL", "subType": { "$nin": ["CONTINUOUS", "FIELD", "EQUIP"] } } },
+          { "printed": { "kind": "TRAP", "subType": { "$nin": ["CONTINUOUS"] } } }
+        ]
+      },
+      "each": "effects/*/**",
+      "where": {
+        "$effect": { "kind": "ACTIVATE" },
+        "move": { "$exists": true },
+        "pick": { "$in": ["TARGETED", "CHOSEN", "ALL"] },
+        "from": { "own": { "$has": { "$in": ["ONFIELD", "SZONE"] } } },
+        "card": null
+      },
+      "sets": {
+        "card": { "states": ["NOT_SELF"] }
+      }
+    },
+    {
+      "card": {
+        "$any": [
+          { "printed": { "kind": "SPELL", "subType": { "$nin": ["CONTINUOUS", "FIELD", "EQUIP"] } } },
+          { "printed": { "kind": "TRAP", "subType": { "$nin": ["CONTINUOUS"] } } }
+        ]
+      },
+      "each": "effects/*/legal/**",
+      "where": {
+        "$effect": { "kind": "ACTIVATE" },
+        "targetable": true,
+        "from": { "own": { "$has": { "$in": ["ONFIELD", "SZONE"] } } },
+        "card": { "$exists": true }
+      },
+      "adds": [
+        { "path": "card/states", "entry": "NOT_SELF" }
+      ]
+    }
+  ],
+  "scripts": "MyCard's scripts pass e:GetHandler() as the excluded card in Duel.IsExistingTarget / Duel.SelectTarget / Duel.IsExistingMatchingCard / Duel.SelectMatchingCard (and chkc~=e:GetHandler() in chkc) for non-Continuous/non-Field/non-Equip Spell and non-Continuous Trap activations (e.g. Mystical Space Typhoon, c5318639), while Continuous Trap activations pass nil (Unending Nightmare, c12993).",
+  "examples": [
+    {
+      "card": 5318639,
+      "name": "Mystical Space Typhoon",
+      "path": "effects/0/does/0/moves/0/card/states/NOT_SELF"
+    },
+    {
+      "card": 1073952,
+      "name": "Magic Planter",
+      "path": "effects/0/cost/0/card/states/NOT_SELF"
+    }
+  ]
+}

@@ -46,6 +46,7 @@ export const LIKE_WORDS = new Set([
   "$exists",
   "$has",
   "$only",
+  "$effect",
   "$pick",
 ]);
 

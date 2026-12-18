@@ -1,0 +1,65 @@
+{
+  "$schema": "../rulings.schema.json",
+  "id": "a-summon-treated-as-with-a-card-is-with-it",
+  "statement": "A monster that \"Must be Special Summoned with\" a card (Masked HERO Vapor's \"Mask Change\") can be Special Summoned by that card, or by any card whose own text treats its Special Summon as one with that card (Mask Change II's and Form Change's \"(This is treated as a Special Summon with \"Mask Change\".)\"). The treating card's text is what makes it one, so the monster's condition names only the card, and a new card that treats its Summon the same way needs nothing of the monster. Any move a card's text treats as done by another card's effect is read the same way, as done by that card (and that effect of it, when the text says which): \"(This is treated as a Special Summon by the effect of \"Monster Reborn\".)\", \"(This is treated as a Fusion Summon with \"Dark Fusion\".)\", \"(This is treated as a Special Summon by a \"Gladiator Beast\" monster's effect.)\", \"(This is treated as being placed by the effect of \"Destiny Board\".)\".",
+  "kind": "MEANING",
+  "region": "OCG",
+  "status": "APPLIED",
+  "sources": [
+    {
+      "from": "FAQ",
+      "card": 9069,
+      "name": "Masked HERO Vapor",
+      "effect": "0.5",
+      "date": "2017-11-23",
+      "says": "Special Summons by Mask Change, or treated as a Special Summon with Mask Change by Mask Change II or Form Change, satisfy its Summoning condition."
+    },
+    {
+      "from": "FAQ",
+      "card": 9271,
+      "name": "Mask Change II",
+      "effect": "1",
+      "date": "2016-09-29",
+      "says": "Special Summons a Masked HERO monster from the Extra Deck treated as a Special Summon with Mask Change."
+    },
+    {
+      "from": "FAQ",
+      "card": 9068,
+      "name": "Form Change",
+      "effect": "1",
+      "date": "2014-06-20",
+      "says": "Special Summons a Masked HERO monster from the Extra Deck treated as a Special Summon with Mask Change."
+    },
+    {
+      "from": "PLAYER",
+      "by": "Cheesestrat (2026-12-09: the other cards treat their Special Summon as a Summon by \"Mask Change\"; to account for custom or future cards, it is handled entirely by the card that treats it, Mask Change II)",
+      "date": "2026-12-09"
+    },
+    {
+      "from": "PLAYER",
+      "by": "Cheesestrat (2026-12-14: the treating card needs a flag of its own, generic enough to say \"as if done by this card, with its effect number N\", so that other cards can use it)",
+      "date": "2026-12-14"
+    }
+  ],
+  "scripts": "YGOPro marks a Summon treated as one with \"Mask Change\" with SUMMON_VALUE_MASK_CHANGE (Mask Change II, Form Change), and aux.MaskChangeLimit accepts it or a Summon by \"Mask Change\" itself, so the writer writes \"Must be Special Summoned with \"Mask Change\"\" as aux.MaskChangeLimit: the 3 \"Masked HERO\" monsters that read (Vapor, Goka, Dian) now register what MyCard's do. EDOPro's \"Masked HERO\" monsters can't be Special Summoned (aux.FALSE), and its Mask Change cards Summon them ignoring that. RML says it on the treating card's move (Move.asIfBy: the card, and its effect when the text says which), and the YGOPro writer Summons with the mark YGOPro has for that card, as MyCard's script of each treating card does: SUMMON_VALUE_MASK_CHANGE (Mask Change II, Form Change), _MONSTER_REBORN (Monster Rebirth), _ASSAULT_MODE (Assault Mode Zero), _DARK_FUSION (Dark Calling, Dark Contact), _FOSSIL_FUSION (Time Stream), _GLADIATOR (Test Bear, Test Panther), _EVOLTILE (Evo-Force). A card YGOPro has no mark for (Bonding - D2O's \"with the effect of \"Bonding - H2O\"\"), a placement (Sentence of Doom) and every such move in EDOPro stop with unwritten(...). Of the 12 cards with such a sentence, Monster Rebirth and Evo-Force read and are written with MyCard's marks (each differs from MyCard's on other atoms only); the other 10 stop at another sentence first.",
+  "examples": [
+    {
+      "card": 10920352,
+      "name": "Masked HERO Vapor",
+      "path": "effects/0/applies/0/requires/0/effect/card/names",
+      "value": [21143940]
+    },
+    {
+      "card": 54564198,
+      "name": "Monster Rebirth",
+      "path": "effects/0/does/0/moves/0/asIfBy",
+      "value": { "card": { "names": [83764718] } }
+    },
+    {
+      "card": 5338223,
+      "name": "Evo-Force",
+      "path": "effects/0/does/0/moves/0/asIfBy",
+      "value": { "card": { "archetypes": [12366], "types": ["MONSTER"] } }
+    }
+  ]
+}

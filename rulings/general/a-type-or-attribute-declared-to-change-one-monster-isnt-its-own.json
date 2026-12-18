@@ -1,0 +1,584 @@
+{
+  "$schema": "../rulings.schema.json",
+  "id": "a-type-or-attribute-declared-to-change-one-monster-isnt-its-own",
+  "statement": "An effect that declares a Type and/or an Attribute so that one monster (this card, or the monster it targets or equips) becomes it can't declare what that monster already is: an Attribute declared alone isn't the monster's Attribute (a Type alone, its Type), and of a Type and an Attribute declared together, at least one differs from the monster's. An effect that changes every monster on the field or in the GY (DNA Surgery, Rebirth Judgment, Maple Maiden, Hyperinvoked Aeon) can declare any Type or Attribute, even with no monster there.",
+  "kind": "ADDITION",
+  "region": "OCG",
+  "status": "APPLIED",
+  "sources": [
+    {
+      "from": "FAQ",
+      "card": 22526,
+      "name": "Spiritual Art Familiars",
+      "effect": "2",
+      "date": "2026-01-23",
+      "says": "When you declare 1 Type and 1 Attribute to change this card, at least one of the declared Type and Attribute must differ from this card's Type and Attribute (宣言する種族・属性のうち少なくとも片方は、このカードの種族・属性と異なる必要があります) (Cheesestrat, 2026-12-10)."
+    },
+    {
+      "from": "FAQ",
+      "card": 21466,
+      "name": "Theorealize",
+      "effect": "2",
+      "date": "2025-04-26",
+      "says": "When you declare 1 Type and 1 Attribute for the targeted monster, at least one of them must differ from that monster's Type and Attribute (Cheesestrat, 2026-12-10)."
+    },
+    {
+      "from": "FAQ",
+      "card": 11579,
+      "name": "Nephe Shaddoll Fusion",
+      "effect": "1",
+      "date": "2019-12-07",
+      "says": "You declare 1 Attribute as you activate this card, and you can't activate it by declaring the same Attribute as the target monster (対象のモンスターと同じ属性を宣言して発動することはできません) (read by Claude, 2026-11-25, from db-ygoresources-com/yugioh-faq-history)."
+    },
+    {
+      "from": "FAQ",
+      "card": 4951,
+      "name": "DNA Surgery",
+      "effect": "0",
+      "date": "2020-04-01",
+      "says": "The contrast: a field-wide continuous changer can declare any Type, even with no monster on the field (Cheesestrat, 2026-12-10)."
+    },
+    {
+      "from": "FAQ",
+      "card": 16408,
+      "name": "Rebirth Judgment",
+      "effect": "1",
+      "date": "2021-06-12",
+      "says": "The contrast: a GY-wide changer can declare any Type, even with no monster in the GYs (Cheesestrat, 2026-12-10)."
+    },
+    {
+      "from": "PLAYER",
+      "by": "Cheesestrat (2026-12-10: promoted from Nephe Shaddoll Fusion's card ruling into a general one; Crowley, the Magistus of Grimoires, with no FAQ line of its own, follows it, as MyCard's script does)",
+      "date": "2026-12-10"
+    }
+  ],
+  "gives": [
+    {
+      "each": "effects/*",
+      "where": {
+        "onActivation": [
+          {
+            "move": "DECLARE",
+            "declare": [
+              "ATTRIBUTE"
+            ]
+          }
+        ],
+        "does": {
+          "$has": {
+            "moves": {
+              "$has": {
+                "move": "GIVE_EFFECT",
+                "cards": {
+                  "who": "THIS_CARD"
+                },
+                "effect": {
+                  "applies": {
+                    "$has": {
+                      "effect": "CHANGE_ATTRIBUTE",
+                      "to": "THIS_CARD",
+                      "value": {
+                        "fixed": {
+                          "declared": "ATTRIBUTE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "sets": {
+        "onActivation/0/requires": [
+          {
+            "not": {
+              "is": {
+                "cards": {
+                  "who": "THIS_CARD"
+                },
+                "filter": {
+                  "attributes": [
+                    "DECLARED"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "each": "effects/*",
+      "where": {
+        "onActivation": [
+          {
+            "move": "DECLARE",
+            "declare": [
+              "RACE"
+            ]
+          }
+        ],
+        "does": {
+          "$has": {
+            "moves": {
+              "$has": {
+                "move": "GIVE_EFFECT",
+                "cards": {
+                  "who": "THIS_CARD"
+                },
+                "effect": {
+                  "applies": {
+                    "$has": {
+                      "effect": "CHANGE_RACE",
+                      "to": "THIS_CARD",
+                      "value": {
+                        "fixed": {
+                          "declared": "RACE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "sets": {
+        "onActivation/0/requires": [
+          {
+            "not": {
+              "is": {
+                "cards": {
+                  "who": "THIS_CARD"
+                },
+                "filter": {
+                  "races": [
+                    "DECLARED"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "each": "effects/*",
+      "where": {
+        "onActivation": [
+          {
+            "move": "DECLARE",
+            "declare": [
+              "RACE",
+              "ATTRIBUTE"
+            ]
+          }
+        ],
+        "does": {
+          "$has": {
+            "moves": {
+              "$has": {
+                "move": "GIVE_EFFECT",
+                "cards": {
+                  "who": "THIS_CARD"
+                },
+                "effect": {
+                  "applies": {
+                    "$all": [
+                      {
+                        "$has": {
+                          "effect": "CHANGE_RACE",
+                          "to": "THIS_CARD",
+                          "value": {
+                            "fixed": {
+                              "declared": "RACE"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "$has": {
+                          "effect": "CHANGE_ATTRIBUTE",
+                          "to": "THIS_CARD",
+                          "value": {
+                            "fixed": {
+                              "declared": "ATTRIBUTE"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "sets": {
+        "onActivation/0/requires": [
+          {
+            "not": {
+              "is": {
+                "cards": {
+                  "who": "THIS_CARD"
+                },
+                "filter": {
+                  "races": [
+                    "DECLARED"
+                  ],
+                  "attributes": [
+                    "DECLARED"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "each": "effects/*",
+      "where": {
+        "onActivation": [
+          {
+            "move": "DECLARE",
+            "declare": [
+              "ATTRIBUTE"
+            ]
+          }
+        ],
+        "does": {
+          "$has": {
+            "moves": {
+              "$has": {
+                "move": "GIVE_EFFECT",
+                "cards": {
+                  "ref": "TARGET"
+                },
+                "effect": {
+                  "applies": {
+                    "$has": {
+                      "effect": "CHANGE_ATTRIBUTE",
+                      "to": "THIS_CARD",
+                      "value": {
+                        "fixed": {
+                          "declared": "ATTRIBUTE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "sets": {
+        "onActivation/0/requires": [
+          {
+            "not": {
+              "is": {
+                "cards": {
+                  "ref": "TARGET"
+                },
+                "filter": {
+                  "attributes": [
+                    "DECLARED"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "each": "effects/*",
+      "where": {
+        "onActivation": [
+          {
+            "move": "DECLARE",
+            "declare": [
+              "RACE"
+            ]
+          }
+        ],
+        "does": {
+          "$has": {
+            "moves": {
+              "$has": {
+                "move": "GIVE_EFFECT",
+                "cards": {
+                  "ref": "TARGET"
+                },
+                "effect": {
+                  "applies": {
+                    "$has": {
+                      "effect": "CHANGE_RACE",
+                      "to": "THIS_CARD",
+                      "value": {
+                        "fixed": {
+                          "declared": "RACE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "sets": {
+        "onActivation/0/requires": [
+          {
+            "not": {
+              "is": {
+                "cards": {
+                  "ref": "TARGET"
+                },
+                "filter": {
+                  "races": [
+                    "DECLARED"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "each": "effects/*",
+      "where": {
+        "onActivation": [
+          {
+            "move": "DECLARE",
+            "declare": [
+              "RACE",
+              "ATTRIBUTE"
+            ]
+          }
+        ],
+        "does": {
+          "$has": {
+            "moves": {
+              "$has": {
+                "move": "GIVE_EFFECT",
+                "cards": {
+                  "ref": "TARGET"
+                },
+                "effect": {
+                  "applies": {
+                    "$all": [
+                      {
+                        "$has": {
+                          "effect": "CHANGE_RACE",
+                          "to": "THIS_CARD",
+                          "value": {
+                            "fixed": {
+                              "declared": "RACE"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "$has": {
+                          "effect": "CHANGE_ATTRIBUTE",
+                          "to": "THIS_CARD",
+                          "value": {
+                            "fixed": {
+                              "declared": "ATTRIBUTE"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "sets": {
+        "onActivation/0/requires": [
+          {
+            "not": {
+              "is": {
+                "cards": {
+                  "ref": "TARGET"
+                },
+                "filter": {
+                  "races": [
+                    "DECLARED"
+                  ],
+                  "attributes": [
+                    "DECLARED"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "card": {
+        "effects": {
+          "$has": {
+            "kind": "CONTINUOUS",
+            "applies": {
+              "$has": {
+                "effect": "CHANGE_ATTRIBUTE",
+                "to": "EQUIPPED_MONSTER",
+                "value": {
+                  "value": {
+                    "declared": "ATTRIBUTE"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "each": "effects/*",
+      "where": {
+        "kind": "ACTIVATE",
+        "onActivation": [
+          {
+            "move": "DECLARE",
+            "declare": [
+              "ATTRIBUTE"
+            ]
+          }
+        ],
+        "does": {
+          "$has": {
+            "moves": {
+              "$has": {
+                "move": "EQUIP",
+                "cards": {
+                  "who": "THIS_CARD"
+                },
+                "to": {
+                  "ref": "TARGET"
+                }
+              }
+            }
+          }
+        }
+      },
+      "sets": {
+        "onActivation/0/requires": [
+          {
+            "not": {
+              "is": {
+                "cards": {
+                  "ref": "TARGET"
+                },
+                "filter": {
+                  "attributes": [
+                    "DECLARED"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "card": {
+        "effects": {
+          "$has": {
+            "kind": "CONTINUOUS",
+            "applies": {
+              "$has": {
+                "effect": "CHANGE_RACE",
+                "to": "EQUIPPED_MONSTER",
+                "value": {
+                  "value": {
+                    "declared": "RACE"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "each": "effects/*",
+      "where": {
+        "kind": "ACTIVATE",
+        "onActivation": [
+          {
+            "move": "DECLARE",
+            "declare": [
+              "RACE"
+            ]
+          }
+        ],
+        "does": {
+          "$has": {
+            "moves": {
+              "$has": {
+                "move": "EQUIP",
+                "cards": {
+                  "who": "THIS_CARD"
+                },
+                "to": {
+                  "ref": "TARGET"
+                }
+              }
+            }
+          }
+        }
+      },
+      "sets": {
+        "onActivation/0/requires": [
+          {
+            "not": {
+              "is": {
+                "cards": {
+                  "ref": "TARGET"
+                },
+                "filter": {
+                  "races": [
+                    "DECLARED"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "scripts": "MyCard's scripts agree on every card it reaches: Crowley, the Magistus of Grimoires, Mudragon of the Swamp and Mixousia the Confounder announce ATTRIBUTE_ALL&~c:GetAttribute() (c being this card, or the target); Spiritual Art Familiars and Theorealize announce a Type, then an Attribute other than the monster's when the Type declared is its own (RACE_ALL&~c:GetRace(), ATTRIBUTE_ALL&~c:GetAttribute()), and can't be activated on a monster with nothing left to declare; Nephe Shaddoll Fusion announces ATTRIBUTE_ALL&~g:GetFirst():GetAttribute(). DNA Surgery, Rebirth Judgment and Maple Maiden announce from RACE_ALL / ATTRIBUTE_ALL. The writer writes a DECLARE with these requires as MyCard does (src/builders/scriptWriters/library/moves.ts, writeDeclare).",
+  "examples": [
+    {
+      "card": 9505425,
+      "name": "Crowley, the Magistus of Grimoires",
+      "path": "effects/1/onActivation/0/requires"
+    },
+    {
+      "card": 45538320,
+      "name": "Spiritual Art Familiars",
+      "path": "effects/2/onActivation/0/requires"
+    },
+    {
+      "card": 48739627,
+      "name": "Theorealize",
+      "path": "effects/1/onActivation/0/requires"
+    },
+    {
+      "card": 60226558,
+      "name": "Nephe Shaddoll Fusion",
+      "path": "effects/0/onActivation/0/requires"
+    }
+  ]
+}

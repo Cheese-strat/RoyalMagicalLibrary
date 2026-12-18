@@ -1,18 +1,205 @@
 {
   "$schema": "../rulings.schema.json",
   "id": "which-effects-target-a-player",
-  "statement": "An effect that targets a player says so to what responds to that (Mystical Refpanel, Muko).",
+  "statement": "An activated effect whose resolution makes one player draw, take damage or gain LP, as the first thing it does (not after \"then\"), targets that player: Mystical Refpanel can apply it to the other player instead, and Muko and similar cards respond to it. An effect that makes both players draw, or makes one player take damage and the other gain LP, targets neither. Of an effect with modes (\"Activate 1 of these effects\"), each mode that does so targets that player.",
   "kind": "ADDITION",
   "region": "OCG",
-  "status": "WAITING",
-  "question": "Which effects target a player (a draw, damage)? It is decided card by card: the closest thing to a rule is the list of cards Mystical Refpanel can respond to.",
-  "meanwhile": "RML has no flag for it: no effect targets a player.",
+  "status": "APPLIED",
   "sources": [
     {
       "from": "PLAYER",
-      "by": "Cheesestrat",
-      "date": "2026-11-16"
+      "by": "Cheesestrat (2026-12-09: Konami decides it card by card, and the lists players use are community-made and unverified, so RML follows the ones that make sense, as MyCard's scripts do)",
+      "date": "2026-12-09"
     }
   ],
-  "scripts": "The scripts of 41 cards that read flag a draw or damage as targeting a player (PLAYER_TARGET)."
+  "gives": [
+    {
+      "each": "effects/*",
+      "where": {
+        "kind": {
+          "$in": [
+            "ACTIVATE",
+            "IGNITION",
+            "QUICK",
+            "TRIGGER",
+            "FLIP"
+          ]
+        },
+        "flags": {
+          "$not": {
+            "$has": "PLAYER_TARGET"
+          }
+        },
+        "modes": null,
+        "$any": [
+          {
+            "does": {
+              "$all": [
+                {
+                  "$has": {
+                    "level": "EFFECT",
+                    "moves": {
+                      "$has": {
+                        "move": {
+                          "$in": [
+                            "DRAW",
+                            "DAMAGE",
+                            "GAIN_LP"
+                          ]
+                        },
+                        "player": "OWN"
+                      }
+                    }
+                  }
+                },
+                {
+                  "$not": {
+                    "$has": {
+                      "moves": {
+                        "$has": {
+                          "move": {
+                            "$in": [
+                              "DRAW",
+                              "DAMAGE",
+                              "GAIN_LP"
+                            ]
+                          },
+                          "player": {
+                            "$in": [
+                              "OPPONENT",
+                              "BOTH"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "does": {
+              "$all": [
+                {
+                  "$has": {
+                    "level": "EFFECT",
+                    "moves": {
+                      "$has": {
+                        "move": {
+                          "$in": [
+                            "DRAW",
+                            "DAMAGE",
+                            "GAIN_LP"
+                          ]
+                        },
+                        "player": "OPPONENT"
+                      }
+                    }
+                  }
+                },
+                {
+                  "$not": {
+                    "$has": {
+                      "moves": {
+                        "$has": {
+                          "move": {
+                            "$in": [
+                              "DRAW",
+                              "DAMAGE",
+                              "GAIN_LP"
+                            ]
+                          },
+                          "player": {
+                            "$in": [
+                              "OWN",
+                              "BOTH"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "adds": [
+        {
+          "path": "flags",
+          "entry": "PLAYER_TARGET"
+        }
+      ]
+    },
+    {
+      "each": "effects/*",
+      "where": {
+        "kind": {
+          "$in": [
+            "ACTIVATE",
+            "IGNITION",
+            "QUICK",
+            "TRIGGER",
+            "FLIP"
+          ]
+        },
+        "flags": {
+          "$not": {
+            "$has": "PLAYER_TARGET"
+          }
+        },
+        "modes": {
+          "$exists": true
+        },
+        "does": {
+          "$has": {
+            "level": "EFFECT",
+            "moves": {
+              "$has": {
+                "move": {
+                  "$in": [
+                    "DRAW",
+                    "DAMAGE",
+                    "GAIN_LP"
+                  ]
+                },
+                "player": {
+                  "$in": [
+                    "OWN",
+                    "OPPONENT"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "adds": [
+        {
+          "path": "flags",
+          "entry": "PLAYER_TARGET"
+        }
+      ]
+    }
+  ],
+  "scripts": "MyCard's scripts flag an effect PLAYER_TARGET by their own list, which mostly agrees: before this ruling, 97 differences on 91 cards that read were MyCard's PLAYER_TARGET where ours had none (on 57 cards the only difference); after it, 10 are, and 54 on 44 cards are ours where MyCard's has none. MyCard's flags some effects whose draw comes after \"then\" (Moray of Greed, Gladiator Beast's Respite, Blaze Accelerator Reload), which this ruling doesn't, leaves the flag off some whose first move is a draw, damage or LP gain (Supply Squad, Fossil Tusker, Rock Bombardment, Recall), and excludes Konami's card-by-card exceptions such as Solar Recharge (QA#7746) and Pot of Extravagance (QA#22215). Where an effect has it, the target function names the player (Duel.SetTargetPlayer) and the operation's draw, damage or LP gain for that player acts on the chain's target player (CHAININFO_TARGET_PLAYER), as MyCard's do, so Mystical Refpanel changes who it acts on (test/ygoproWaitingRulings.test.ts). Of an effect with modes, only the modes that draw, damage or give LP get it, as each mode's own SetProperty.",
+  "examples": [
+    {
+      "card": 57847269,
+      "name": "Clown Crew Matinee Operatics",
+      "path": "effects/2/flags/PLAYER_TARGET"
+    },
+    {
+      "card": 55144522,
+      "name": "Pot of Greed",
+      "path": "effects/0/flags/PLAYER_TARGET"
+    },
+    {
+      "card": 8842266,
+      "name": "Poison of the Old Man",
+      "path": "effects/0/flags/PLAYER_TARGET"
+    }
+  ]
 }

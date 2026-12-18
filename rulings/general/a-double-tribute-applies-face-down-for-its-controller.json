@@ -1,0 +1,68 @@
+{
+  "$schema": "../rulings.schema.json",
+  "id": "a-double-tribute-applies-face-down-for-its-controller",
+  "statement": "\"This card can be treated as 2 Tributes for the Tribute Summon of a ... monster\" also applies while the card is face-down, when its controller Tributes it for their Tribute Summon (a face-down card's effects aren't negated by Skill Drain, so it still applies then). Face-up, it applies to any Tribute Summon it is Tributed for.",
+  "kind": "ADDITION",
+  "region": "OCG",
+  "status": "APPLIED",
+  "sources": [
+    {
+      "from": "FAQ",
+      "card": 5409,
+      "name": "Kaiser Sea Horse",
+      "effect": "1",
+      "date": "2020-04-01",
+      "says": "When this card is Tributed for the Tribute Summon of a LIGHT monster, its controller chooses whether it is 1 or 2 Tributes. It can be applied when this card is Tributed face-down in Defense Position too (裏側守備表示のこのカードをリリースしてアドバンス召喚する場合にも適用できます。)."
+    },
+    {
+      "from": "FAQ",
+      "card": 6040,
+      "name": "Double Coston",
+      "effect": "1",
+      "date": "2020-04-01",
+      "says": "The same for a DARK monster: it can be applied when this card is Tributed face-down in Defense Position too (裏側守備表示のこのカードをリリースしてアドバンス召喚する場合にも適用できます。)."
+    },
+    {
+      "from": "QA",
+      "id": 12811,
+      "date": "2017-03-24",
+      "says": "A face-down Kaiser Sea Horse can be Tributed as 2 monsters for the Tribute Summon of a LIGHT monster."
+    },
+    {
+      "from": "QA",
+      "id": 12812,
+      "date": "2020-12-07",
+      "says": "While Skill Drain applies, a face-up Kaiser Sea Horse has its effect negated and can't be Tributed as 2 monsters, but a face-down one's effect isn't negated, so it can."
+    },
+    {
+      "from": "PLAYER",
+      "by": "Cheesestrat",
+      "date": "2026-12-10"
+    }
+  ],
+  "gives": [
+    {
+      "each": "effects/*/applies/*",
+      "where": { "effect": "DOUBLE_TRIBUTE", "to": "THIS_CARD" },
+      "adds": [
+        {
+          "path": "requires",
+          "entry": {
+            "any": [
+              { "is": { "cards": { "who": "THIS_CARD" }, "filter": { "states": ["FACEUP"] } } },
+              { "is": { "cards": { "who": "CHECKED_CARD" }, "filter": { "controller": "OWN" } } }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "scripts": "MyCard's scripts agree (Kaiser Sea Horse, c17444133: c:IsAttribute(ATTRIBUTE_LIGHT) and (ec:IsFaceup() or c:GetControler()==ec:GetControler())). Their EFFECT_DOUBLE_TRIBUTE has no SINGLE_RANGE, so ocgcore applies it face-down. That a face-down one doesn't apply to the opponent's Tribute Summon is MyCard's and Cheesestrat's (2026-12-10); no Konami source found says it either way.",
+  "examples": [
+    {
+      "card": 17444133,
+      "name": "Kaiser Sea Horse",
+      "path": "effects/0/applies/0/requires/1"
+    }
+  ]
+}

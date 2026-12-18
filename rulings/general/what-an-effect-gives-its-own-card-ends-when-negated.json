@@ -1,13 +1,32 @@
 {
   "$schema": "../rulings.schema.json",
   "id": "what-an-effect-gives-its-own-card-ends-when-negated",
-  "statement": "What a card's effect gives that card for as long as it stays face-up on the field (ATK, a Level) is lost when the card's effects are negated.",
+  "statement": "What an effect gives its own card for its stats (ATK/DEF, Level/Rank, Type/Attribute) while it stays face-up on the field is lost when the card's effects are negated (RESET_DISABLE), whereas copied card names/effects/original ATK, extra attacks, self-Tuner status, battle/effect protection, and granted triggered effects are not.",
   "kind": "ADDITION",
   "sources": [
     {
-      "from": "PLAYER",
-      "by": "Claude (from how the scripts of Clear Wing Synchro Dragon and Golden Cloud Beast - Malong reset it; no official source yet)",
-      "date": "2026-11-14"
+      "from": "QA",
+      "id": 18191,
+      "date": "2026-06-13",
+      "says": "Self-only ATK/DEF changes applied to a monster revert when that monster's effects are negated."
+    },
+    {
+      "from": "QA",
+      "id": 21800,
+      "date": "2026-06-18",
+      "says": "Self-only Level changes applied to a monster revert when that monster's effects are negated."
+    },
+    {
+      "from": "QA",
+      "id": 13647,
+      "date": "2017-03-24",
+      "says": "Outer Entity Nyarla's self Rank, Type, and Attribute changes revert to its original values when Skill Drain negates its effects."
+    },
+    {
+      "from": "QA",
+      "id": 13788,
+      "date": "2017-03-24",
+      "says": "Illusion Snatch's self Type, Attribute, and Level changes revert permanently to its original values when Skill Drain negates its effects."
     }
   ],
   "gives": [
@@ -16,7 +35,30 @@
       "where": {
         "move": "GIVE_EFFECT",
         "cards": { "who": "THIS_CARD" },
-        "until": { "$has": "LEAVES_FIELD_OR_FLIPS" }
+        "until": { "$has": "LEAVES_FIELD_OR_FLIPS" },
+        "effect": {
+          "applies": {
+            "$has": { "effect": { "$exists": true } },
+            "$only": {
+              "effect": {
+                "$in": [
+                  "UPDATE_ATTACK",
+                  "UPDATE_DEFENSE",
+                  "SET_ATTACK",
+                  "SET_ATTACK_FINAL",
+                  "SET_DEFENSE",
+                  "SET_DEFENSE_FINAL",
+                  "UPDATE_LEVEL",
+                  "CHANGE_LEVEL",
+                  "UPDATE_RANK",
+                  "CHANGE_RANK",
+                  "CHANGE_RACE",
+                  "CHANGE_ATTRIBUTE"
+                ]
+              }
+            }
+          }
+        }
       },
       "adds": [
         { "path": "until", "entry": "RESET_DISABLE", "after": "LEAVES_FIELD_OR_FLIPS" }

@@ -153,6 +153,7 @@ export interface RulingAdd {
  *   - $exists: boolean: true when value !== undefined, false when value === undefined;
  *   - $has: like: value is a list with an entry matching like;
  *   - $only: like: value is undefined or a list where every entry matches like;
+ *   - $effect: like: the nearest enclosing EffectSchema in the card matches like (e.g. { kind: "ACTIVATE" });
  *   - $pick: like, on a move: the move that says what its cards are matches like (itself, or the earlier move of its
  *     effect that took the same pick).
  */

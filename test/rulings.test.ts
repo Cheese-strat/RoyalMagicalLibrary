@@ -8,6 +8,7 @@ import {
   type TextWarning,
 } from "../src/builders/EnglishReader/konamiReader.js";
 import { TextStop } from "../src/builders/EnglishReader/parts.js";
+import { effectCategories } from "../src/builders/scriptWriters/library/categories.js";
 import type { CardSchema } from "../src/lib/cardSchema.js";
 import { DEFAULT_PATHS, openLibrary } from "../src/lib/library.js";
 import { textAlone, valueAt } from "../src/lib/ruled.js";
@@ -30,6 +31,16 @@ const all = loadRulings();
 const tcg = library.rulings;
 /** A value as it is written to a file: without what is undefined. */
 const written = (value: unknown) => JSON.parse(JSON.stringify(value));
+/**
+ * A value as JSON with every object's keys sorted: an object's keys have no order in RML, and a key a ruling unsets
+ * comes back last when its tag is undone (Shattered Axe's speed).
+ */
+const canonical = (value: unknown): string =>
+  JSON.stringify(written(value), (_, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
 /** A card as read, or undefined when its text doesn't read yet. */
 function read(
   code: number,
@@ -379,10 +390,7 @@ test("a card's tags undone give the card as its text alone reads: read with no r
     const alone = read(code, meanings);
     assert.ok(alone, `${card.name} doesn't read without the rulings`);
     assert.equal(alone.ruled, undefined);
-    if (
-      JSON.stringify(written(textAlone(card))) !==
-      JSON.stringify(written(alone))
-    )
+    if (canonical(textAlone(card)) !== canonical(alone))
       different.push(`${code} ${card.name}`);
   }
   assert.deepEqual(different, []);
@@ -432,7 +440,8 @@ const tagsOf = (card: CardSchema, id = "a-test-ruling") =>
   card.ruled!.filter((tag) => tag.rulings.includes(id));
 
 test("a ruling gives what its file says: to the cards like its card, at each value like its where, what it sets and adds, tagged", () => {
-  // Scrap Recycler's third effect is an Ignition Effect with a limit for this copy; its first two are its triggers
+  // Scrap Recycler's third effect is an Ignition Effect with a limit for this copy, whose draw targets its player
+  // (which-effects-target-a-player); its first two are its triggers
   const machines = {
     printed: { kind: "MONSTER", race: { $any: ["MACHINE", "ROCK"] } },
   };
@@ -443,7 +452,7 @@ test("a ruling gives what its file says: to the cards like its card, at each val
       where: {
         kind: "IGNITION",
         limit: { shared: "COPY" },
-        flags: null,
+        flags: ["PLAYER_TARGET"],
         cost: { $has: { move: "TO_DECK" } },
         $not: { mandatory: true },
       },
@@ -471,7 +480,7 @@ test("a ruling gives what its file says: to the cards like its card, at each val
   const [first, , third] = card.effects!;
   assert.deepEqual(
     [third.speed, third.limit!.count, third.flags, third.requires],
-    [3, 2, ["CANNOT_DISABLE"], [{ turn: "OWN" }]],
+    [3, 2, ["PLAYER_TARGET", "CANNOT_DISABLE"], [{ turn: "OWN" }]],
   );
   assert.deepEqual(first.flags, ["CARD_TARGET", "DAMAGE_STEP", "UNCOPYABLE"]);
   assert.deepEqual(tagsOf(card), [
@@ -683,22 +692,16 @@ test("toggling MEANING and WAITING rulings in JSON immediately updates reader be
       .effects!.some((e) => e.event === "MSET"),
     false,
   );
-  // 2. Flipping a-special-summon-from-the-deck-is-declared to APPLIED adds DECKDES to Special Summons from Deck
+  // 2. Categories are neither a ruling's nor RML's: the writers declare DECKDES for Concours de Cuisine's Special Summon
+  // from the Deck from its move (scriptWriters/library/categories.ts)
   const CONCOURS = 14283055;
-  assert.ok(!read(CONCOURS)!.effects![0].categories?.includes("DECKDES"));
-  assert.ok(
-    read(CONCOURS, withStatus("a-special-summon-from-the-deck-is-declared", "APPLIED"))!
-      .effects![0].categories?.includes("DECKDES"),
-  );
-  // 3. Flipping a-halved-atk-is-set-or-final to APPLIED switches halved ATK from SET_ATTACK_FINAL to SET_ATTACK
-  const MEDICURIUS = 4063756;
-  assert.ok(JSON.stringify(read(MEDICURIUS)!.effects![0]).includes("SET_ATTACK_FINAL"));
-  const medicuriusApplied = read(
-    MEDICURIUS,
-    withStatus("a-halved-atk-is-set-or-final", "APPLIED"),
-  )!;
-  assert.ok(!JSON.stringify(medicuriusApplied.effects![0]).includes("SET_ATTACK_FINAL"));
-  assert.ok(JSON.stringify(medicuriusApplied.effects![0]).includes('"SET_ATTACK"'));
+  const concours = read(CONCOURS)!;
+  assert.ok(!("categories" in concours.effects![0]));
+  assert.ok(effectCategories(concours, concours.effects![0]).includes("DECKDES"));
+  // 3. Taking what-an-equip-by-effect-gives-the-monster out stops Sari of the Silverwing Axe at "It gains 100 ATK/DEF."
+  const SARI = 99801464;
+  assert.ok(read(SARI));
+  assert.equal(read(SARI, withStatus("what-an-equip-by-effect-gives-the-monster", "WAITING")), undefined);
   // 4. Disabling if-triggers-do-not-miss-timing removes DELAY
   const JUNOLDO = 10266279;
   assert.ok(read(JUNOLDO)!.effects![0].flags?.includes("DELAY"));
@@ -765,4 +768,258 @@ test("simplified gives syntax supports object sets, unsets, $in/$lte/$gte/$exist
   assert.equal(card.summons![1].method, "NORMAL");
   // Existing tag on NORMAL shifted from summons/0 to summons/1 cleanly, so textAlone still matches plain
   assert.deepEqual(written(textAlone(card)), written(textAlone(plain)));
+});
+
+// ---- task 031: the rulings settled on 2026-12-09 ----
+
+const flagsOf = (code: number, at: number) => read(code)!.effects![at].flags ?? [];
+
+test("which-effects-target-a-player: a draw, damage or LP gain for one player, as the resolution's first move, targets that player", () => {
+  // Given: a draw for its player, damage to the opponent, an LP gain for its player, and each mode that does one
+  assert.ok(flagsOf(55144522, 0).includes("PLAYER_TARGET"), "Pot of Greed's draw");
+  assert.ok(flagsOf(46130346, 0).includes("PLAYER_TARGET"), "Hinotama's damage");
+  assert.ok(flagsOf(98299011, 0).includes("PLAYER_TARGET"), "Gift of The Mystical Elf's LP gain");
+  assert.ok(flagsOf(8842266, 0).includes("PLAYER_TARGET"), "Poison of the Old Man's modes");
+  assert.ok(flagsOf(55991637, 0).includes("PLAYER_TARGET"), "Dragon's Gunfire's damage mode");
+  // Not given: a draw after "then" (Moray of Greed), both players drawing (Jormungandr), and both players affected across parts (Upstart Goblin)
+  assert.ok(!flagsOf(22123627, 0).includes("PLAYER_TARGET"), "Moray of Greed draws after then");
+  assert.ok(!flagsOf(2665273, 1).includes("PLAYER_TARGET"), "Jormungandr makes both players draw");
+  assert.ok(!flagsOf(70368879, 0).includes("PLAYER_TARGET"), "Upstart Goblin also gives the opponent LP");
+  // Tagged with the ruling, and gone without it
+  const pot = read(55144522)!;
+  assert.ok(pot.ruled?.some((tag) => tag.path === "effects/0/flags/PLAYER_TARGET" && tag.rulings.includes("which-effects-target-a-player")));
+  assert.ok(!read(55144522, withStatus("which-effects-target-a-player", "WAITING"))!.effects![0].flags?.includes("PLAYER_TARGET"));
+});
+
+test("a-halved-atk-is-set-or-final: halving, doubling and \"change its ATK to\" overwrite the ATK; a Token's given ATK doesn't", () => {
+  const codes = (code: number) =>
+    [...JSON.stringify(read(code)).matchAll(/"effect":"(SET_(?:ATTACK|DEFENSE)(?:_FINAL)?)"/g)].map((match) => match[1]);
+  assert.deepEqual(codes(4063756), ["SET_ATTACK_FINAL"], "Medicurius halves");
+  assert.deepEqual(codes(41999284), ["SET_ATTACK_FINAL"], "Linkuriboh changes the ATK to 0");
+  assert.deepEqual(codes(78552773), ["SET_ATTACK_FINAL"], "Supay doubles");
+  assert.deepEqual(codes(27204311), ["SET_ATTACK", "SET_DEFENSE"], "Nibiru gives its Token its ATK/DEF");
+});
+
+test("a-monster-that-only-cannot-be-normal-summoned stays WAITING: Rare Metal Dragon's pre-PSCT wording isn't read", () => {
+  assert.equal(tcg.holds("a-monster-that-only-cannot-be-normal-summoned"), false);
+  assert.equal(read(25236056), undefined);
+});
+
+test("a-summon-treated-as-with-a-card-is-with-it: a Masked HERO's condition names only \"Mask Change\"", () => {
+  const vapor = read(10920352)!;
+  assert.deepEqual(vapor.effects![0].applies![0].requires, [{ effect: { card: { names: [21143940] } } }]);
+});
+
+/** A card read with this text in place of its own (its frame and stats stay the database's). */
+function readAs(code: number, text: string): CardSchema {
+  const exec = library.db.exec.bind(library.db);
+  const db = {
+    ...library.db,
+    exec: (sql: string) => {
+      const rows = exec(sql);
+      if (sql.includes(`FROM texts WHERE id = ${code}`)) rows[0].values[0][2] = text;
+      return rows;
+    },
+  };
+  return konamiReader({ ...library, db } as typeof library, code, "test");
+}
+
+test("a-summon-treated-as-with-a-card-is-with-it: a move treated as done by another card's effect is its asIfBy, in each wording", () => {
+  const MASK_CHANGE = { card: { names: [21143940] } };
+  const lastMove = (card: CardSchema) => card.effects!.at(-1)!.does!.at(-1)!.moves!.at(-1)!;
+  const masked = 'Special Summon 1 "Masked HERO" monster from your Extra Deck.';
+  const cases: [string, number, string, Record<string, unknown>][] = [
+    ["Mask Change II", 93600443, `${masked} (This is treated as a Special Summon with "Mask Change".)`, { asIfBy: MASK_CHANGE }],
+    ["Form Change", 84536654, `${masked} (This Special Summon is treated as a Special Summon with "Mask Change".)`, { asIfBy: MASK_CHANGE }],
+    [
+      "Monster Rebirth",
+      54564198,
+      'Special Summon 1 monster from your GY. (This is treated as a Special Summon by the effect of "Monster Reborn".)',
+      { asIfBy: { card: { names: [83764718] } } },
+    ],
+    [
+      "Bonding - D2O",
+      79402185,
+      'Special Summon 1 "Water Dragon" from your GY. (This is treated as a Special Summon with the effect of "Bonding - H2O".)',
+      { asIfBy: { card: { names: [45898858] } } },
+    ],
+    [
+      "Dark Calling",
+      12071500,
+      'Special Summon 1 Fusion Monster from your Extra Deck. (This is treated as a Fusion Summon with "Dark Fusion".)',
+      { asIfBy: { card: { names: [94820406] } }, summonType: ["FUSION"] },
+    ],
+    [
+      "Evo-Force",
+      5338223,
+      'Special Summon 1 "Evolsaur" monster from your Deck. (This is treated as a Special Summon by the effect of an "Evoltile" monster.)',
+      { asIfBy: { card: { archetypes: [0x304e], types: ["MONSTER"] } } },
+    ],
+    [
+      "Evo-Force",
+      5338223,
+      'Special Summon 1 "Gladiator Beast" monster from your Deck. (This is treated as a Special Summon by a "Gladiator Beast" monster\'s effect.)',
+      { asIfBy: { card: { archetypes: [0x1019], types: ["MONSTER"] } } },
+    ],
+    [
+      "Sentence of Doom",
+      40771118,
+      'Place 1 "Destiny Board" from your Deck face-up in your Spell & Trap Zone. (This is treated as being placed by the effect of "Destiny Board".)',
+      { move: "PLACE", asIfBy: { card: { names: [94212438] } } },
+    ],
+  ];
+  for (const [name, code, text, expected] of cases) {
+    assert.equal(library.cardName(code), name);
+    const move = lastMove(readAs(code, text)) as unknown as Record<string, unknown>;
+    for (const [key, value] of Object.entries({ move: "SPECIAL_SUMMON", ...expected }))
+      assert.deepEqual(move[key], value, `${name}: ${key} of "${text}"`);
+  }
+  // Only after an effect that makes that move
+  assert.throws(
+    () => readAs(93600443, 'Draw 1 card. (This is treated as a Special Summon with "Mask Change".)'),
+    (error) => error instanceof TextStop && /treated as done by another card, after an effect that doesn't make it/.test(String(error.message)),
+  );
+});
+
+// ---- task 049: the general DECLARE ruling (Cheesestrat, 2026-12-10) ----
+
+test("a-type-or-attribute-declared-to-change-one-monster-isnt-its-own: one monster changed can't be declared what it is; field-wide and GY-wide changers declare anything", () => {
+  const ID = "a-type-or-attribute-declared-to-change-one-monster-isnt-its-own";
+  const not = (cards: object, filter: object) => [{ not: { is: { cards, filter } } }];
+  const declaring = (code: number, at: number, rulings: Rulings = tcg) => read(code, rulings)!.effects![at].onActivation![0];
+  const cases: [string, number, number, unknown][] = [
+    // This card: an Attribute alone (FAQ 11579's rule, which Crowley has no FAQ line of its own for)
+    ["Crowley, the Magistus of Grimoires", 9505425, 1, not({ who: "THIS_CARD" }, { attributes: ["DECLARED"] })],
+    // This card, a Type and an Attribute: at least one differs (FAQ 22526)
+    ["Spiritual Art Familiars", 45538320, 2, not({ who: "THIS_CARD" }, { races: ["DECLARED"], attributes: ["DECLARED"] })],
+    // The target, a Type and an Attribute (FAQ 21466)
+    ["Theorealize", 48739627, 1, not({ ref: "TARGET" }, { races: ["DECLARED"], attributes: ["DECLARED"] })],
+    // The monster the Equip Spell targets and becomes equipped to (FAQ 11579)
+    ["Nephe Shaddoll Fusion", 60226558, 0, not({ ref: "TARGET" }, { attributes: ["DECLARED"] })],
+    // The target, and this card, of one card (MyCard's Mixousia: ATTRIBUTE_ALL&~...:GetAttribute() both times)
+    ["Mixousia the Confounder", 80843006, 0, not({ ref: "TARGET" }, { attributes: ["DECLARED"] })],
+    ["Mixousia the Confounder", 80843006, 2, not({ who: "THIS_CARD" }, { attributes: ["DECLARED"] })],
+  ];
+  for (const [name, code, at, requires] of cases) {
+    assert.equal(library.cardName(code), name);
+    const declare = declaring(code, at);
+    assert.deepEqual(declare.requires, requires, name);
+    assert.ok(
+      read(code)!.ruled!.some((tag) => tag.path === `effects/${at}/onActivation/0/requires` && tag.rulings.includes(ID)),
+      `${name}: tagged with the ruling`,
+    );
+    // Gone without it: the text alone says nothing of which can be declared
+    assert.equal(declaring(code, at, withStatus(ID, "WAITING")).requires, undefined, `${name} without the ruling`);
+  }
+  // Not given: DNA Surgery (every face-up monster, FAQ 4951), Rebirth Judgment (every monster in the GYs, FAQ 16408),
+  // Maple Maiden (every face-up monster) and Hyperinvoked Aeon (every other monster)
+  for (const [name, code, at] of [
+    ["DNA Surgery", 74701381, 0],
+    ["Rebirth Judgment", 45064756, 1],
+    ["Maple Maiden", 73104892, 0],
+    ["Hyperinvoked Aeon", 33166263, 1],
+  ] as const) {
+    assert.equal(library.cardName(code), name);
+    const declare = declaring(code, at);
+    assert.equal(declare.move, "DECLARE", name);
+    assert.equal(declare.requires, undefined, name);
+    assert.ok(!read(code)!.ruled?.some((tag) => tag.rulings.includes(ID)), `${name} isn't given it`);
+  }
+  // Nephe's own card ruling is gone: the general one covers it
+  assert.ok(!all.some((ruling) => ruling.id === "nephe-shaddoll-fusion-declares-another-attribute"));
+});
+
+// ---- task 030: a Fusion Summon with no materials (Cheesestrat, 2026-12-10) ----
+
+const ID_NO_MATERIALS = "a-fusion-summon-can-use-no-materials";
+const fusionOf = (code: number, rulings: Rulings = tcg) => read(code, rulings)!.summons!.find((s) => s.method === "FUSION")!;
+const taggedNoMaterials = (code: number) =>
+  read(code)!.ruled?.some((tag) => tag.path.endsWith("/withoutMaterials") && tag.rulings.includes(ID_NO_MATERIALS)) ?? false;
+
+test("a-fusion-summon-can-use-no-materials: a Fusion Monster whose text doesn't restrict its materials can be Fusion Summoned with none (Q&A 18666, 15340)", () => {
+  // Named materials (Fusionist), materials by kind (Allvain) and "Must first be Fusion Summoned" alone (El Shaddoll Apkallone, Q&A 18666 Ⓐ)
+  for (const [name, code] of [
+    ["Fusionist", 1641882],
+    ["Allvain the Essence of Vanity", 3544583],
+    ["El Shaddoll Apkallone", 50907446],
+  ] as const) {
+    assert.equal(library.cardName(code), name);
+    assert.equal(fusionOf(code).withoutMaterials, true, name);
+    assert.ok(taggedNoMaterials(code), `${name}: tagged with the ruling`);
+    // Gone without it: the text alone says nothing of a Fusion Summon with no materials
+    assert.equal(fusionOf(code, withStatus(ID_NO_MATERIALS, "WAITING")).withoutMaterials, undefined, `${name} without the ruling`);
+  }
+  // A Special Summon by the card's own procedure isn't a Fusion Summon: Gladiator Beast Essedarii is given nothing
+  assert.ok(!read(73285669)!.summons!.some((s) => s.withoutMaterials !== undefined));
+});
+
+test('"A Fusion Summon of this card can only be done with the above Fusion Materials": no Fusion Summon with no materials, read from the text (FAQ 6397, 6901)', () => {
+  for (const [name, code] of [
+    ["Cyber End Dragon", 1546123],
+    ["Cyber Twin Dragon", 74157028],
+  ] as const) {
+    assert.equal(library.cardName(code), name);
+    const fusion = fusionOf(code);
+    assert.equal(fusion.withoutMaterials, false, name);
+    assert.equal(fusion.substitutes, false, name);
+    assert.ok(!taggedNoMaterials(code), `${name}: the text's, not the ruling's`);
+    assert.equal(fusionOf(code, withStatus(ID_NO_MATERIALS, "WAITING")).withoutMaterials, false, `${name} without the ruling`);
+  }
+});
+
+test('"Must (first) be Fusion Summoned with the above Fusion Materials": no Fusion Summon with no materials, read from the text (Q&A 18666)', () => {
+  for (const [name, code] of [
+    ["Gem-Knight Topaz", 49597193],
+    ["Gem-Knight Lady Lapis Lazuli", 47611119],
+    ["Invoked Elysium", 11270236],
+  ] as const) {
+    assert.equal(library.cardName(code), name);
+    const fusion = fusionOf(code);
+    assert.equal(fusion.withoutMaterials, false, name);
+    assert.equal(fusion.substitutes, false, name);
+    assert.ok(!taggedNoMaterials(code), `${name}: the text's, not the ruling's`);
+  }
+});
+
+// ---- task 046: $effect scoping and non-Continuous Spell/Trap activation self-exclusion ----
+
+test("a where can inspect the nearest enclosing effect ($effect), without leaking into other effects or GIVE_EFFECT", () => {
+  // Clown Crew Malabarisme (83232904): Quick-Play Spell with ACTIVATE (effects/0) and GY IGNITION (effects/1)
+  const MALABARISM = 83232904;
+  const onlyActivate = giving([
+    {
+      each: "effects/*/**",
+      where: { $effect: { kind: "ACTIVATE" }, move: { $exists: true } },
+      sets: { times: 2 },
+    },
+  ]);
+  const card = read(MALABARISM, withRuling(onlyActivate))!;
+  const tags = tagsOf(card);
+  assert.ok(tags.length > 0);
+  assert.ok(tags.every((t) => t.path.startsWith("effects/0/") && !t.path.includes("/effect/")));
+});
+
+test("a-non-continuous-spell-or-trap-activation-excludes-itself: non-Continuous/Field/Equip activations get NOT_SELF on own-field moves; GY effects and Continuous cards do not", () => {
+  const ID = "a-non-continuous-spell-or-trap-activation-excludes-itself";
+  // Mystical Space Typhoon (5318639): Quick-Play Spell targeting on field
+  const mst = read(5318639)!;
+  assert.ok(mst.effects![0].does![0].moves![0].card?.states?.includes("NOT_SELF"));
+  assert.ok(mst.ruled?.some((t) => t.path === "effects/0/does/0/moves/0/card/states/NOT_SELF" && t.rulings.includes(ID)));
+  assert.ok(!read(5318639, withStatus(ID, "WAITING"))!.effects![0].does![0].moves![0].card?.states?.includes("NOT_SELF"));
+  // Magic Planter (1073952): Normal Spell sending own field card as cost
+  const planter = read(1073952)!;
+  assert.ok(planter.effects![0].cost![0].card?.states?.includes("NOT_SELF"));
+  assert.ok(planter.ruled?.some((t) => t.path === "effects/0/cost/0/card/states/NOT_SELF" && t.rulings.includes(ID)));
+  // Forbidden Droplet (24299458): text already says "other", so NOT_SELF is the text's, not tagged by the ruling
+  const droplet = read(24299458)!;
+  assert.ok(droplet.effects![0].cost![0].card?.states?.includes("NOT_SELF"));
+  assert.ok(!droplet.ruled?.some((t) => t.rulings.includes(ID)));
+  // Clown Crew Malabarisme (83232904): GY IGNITION effect targeting on field is NOT tagged
+  const malabarism = read(83232904)!;
+  assert.ok(!malabarism.effects![1].does![0].moves![0].card?.states?.includes("NOT_SELF"));
+  assert.ok(!malabarism.ruled?.some((t) => t.rulings.includes(ID)));
+  // Unending Nightmare (69452756): Continuous Trap is NOT excluded (FAQ cid 12993)
+  const nightmare = read(69452756)!;
+  assert.ok(!nightmare.effects![1].does![0].moves![0].card?.states?.includes("NOT_SELF"));
+  assert.ok(!nightmare.ruled?.some((t) => t.rulings.includes(ID)));
 });
